@@ -21,7 +21,7 @@
 .rpg-equip{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}.rpg-equip button{min-height:120px;text-align:center;display:grid;justify-items:center;gap:4px;padding:8px}
 .rpg-equip .item-glyph{width:60px;height:60px}.rpg-note{font-size:12px;color:#bdb2cd}
 @media(max-width:680px){.rpg-shell{grid-template-columns:1fr}.rpg-grid{grid-template-columns:repeat(5,1fr)}}
-.md-title{font-family:Georgia,serif;letter-spacing:.15em;text-transform:uppercase;color:#ffe2a3;text-shadow:0 2px 20px #b565d880}.md-kicker{font-size:11px;letter-spacing:.3em;color:#b5a1d5;text-transform:uppercase}.md-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.md-card{border:1px solid #9774ba88;border-radius:9px;background:linear-gradient(155deg,#241e38,#111725);padding:13px;text-align:left}.md-card.active{border-color:#ffd68a;box-shadow:inset 0 0 20px #c18b4622}.md-card:hover{border-color:#eac78b}.md-field{display:grid;gap:5px;font-size:12px;color:#c8b4da;margin:8px 0}.md-field input,.md-field select{width:100%;background:#0c1020;border:1px solid #795d9b;color:#fff3de;border-radius:6px;padding:10px}.md-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.md-stat{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:4px 0}.md-hero{display:flex;align-items:center;gap:12px}.md-portrait{width:66px;height:82px;border-radius:10px;background:#100e20;display:grid;place-items:center;border:2px solid var(--md-accent,#9d75df);font-size:38px}.md-status{font-size:12px;color:#d6bfa7}.md-slot{display:flex;align-items:center;justify-content:space-between;border:1px solid #6c547c;background:#111628;padding:11px;margin:7px 0;border-radius:7px}.md-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.md-actions button{flex:1}.md-class{cursor:pointer;width:100%;color:#eee}.md-class h3{margin:0 0 5px;color:#ffe2a3}.md-class p{margin:0;font-size:12px}.md-badge{display:inline-block;padding:3px 8px;border:1px solid #bba0d8;border-radius:30px;font-size:11px}.md-warning{color:#ffca8c;font-size:12px}.md-theme{border-top:2px solid #d9b77d}@media(max-width:650px){.md-layout{grid-template-columns:1fr}}</style><link rel="stylesheet" href="beta/dungeon-theme.css?v=32"><link rel="stylesheet" href="beta/dungeon-boss.css?v=6"><style>#dungeon-loading{position:fixed;inset:0;z-index:3000;display:grid;background-color:#100d17;color:#f5e5ba;box-sizing:border-box}#dungeon-loading[hidden]{display:none}</style><style id="mobile-touch-style">
+.md-title{font-family:Georgia,serif;letter-spacing:.15em;text-transform:uppercase;color:#ffe2a3;text-shadow:0 2px 20px #b565d880}.md-kicker{font-size:11px;letter-spacing:.3em;color:#b5a1d5;text-transform:uppercase}.md-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.md-card{border:1px solid #9774ba88;border-radius:9px;background:linear-gradient(155deg,#241e38,#111725);padding:13px;text-align:left}.md-card.active{border-color:#ffd68a;box-shadow:inset 0 0 20px #c18b4622}.md-card:hover{border-color:#eac78b}.md-field{display:grid;gap:5px;font-size:12px;color:#c8b4da;margin:8px 0}.md-field input,.md-field select{width:100%;background:#0c1020;border:1px solid #795d9b;color:#fff3de;border-radius:6px;padding:10px}.md-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.md-stat{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff15;padding:4px 0}.md-hero{display:flex;align-items:center;gap:12px}.md-portrait{width:66px;height:82px;border-radius:10px;background:#100e20;display:grid;place-items:center;border:2px solid var(--md-accent,#9d75df);font-size:38px}.md-status{font-size:12px;color:#d6bfa7}.md-slot{display:flex;align-items:center;justify-content:space-between;border:1px solid #6c547c;background:#111628;padding:11px;margin:7px 0;border-radius:7px}.md-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.md-actions button{flex:1}.md-class{cursor:pointer;width:100%;color:#eee}.md-class h3{margin:0 0 5px;color:#ffe2a3}.md-class p{margin:0;font-size:12px}.md-badge{display:inline-block;padding:3px 8px;border:1px solid #bba0d8;border-radius:30px;font-size:11px}.md-warning{color:#ffca8c;font-size:12px}.md-theme{border-top:2px solid #d9b77d}@media(max-width:650px){.md-layout{grid-template-columns:1fr}}</style><link rel="stylesheet" href="beta/dungeon-theme.css?v=32"><link rel="stylesheet" href="beta/dungeon-creator.css?v=1"><link rel="stylesheet" href="beta/dungeon-boss.css?v=6"><style>#dungeon-loading{position:fixed;inset:0;z-index:3000;display:grid;background-color:#100d17;color:#f5e5ba;box-sizing:border-box}#dungeon-loading[hidden]{display:none}</style><style id="mobile-touch-style">
 #mobile-stick{display:none}#mobile-buttons{display:contents}#mobileRoll,#mobileSneak{display:none}
 body.mobile-iso #mobile{display:none;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:100%;padding:0 14px;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 @media(pointer:coarse){body.mobile-iso.mobile-playing #mobile{display:flex}}
@@ -1389,7 +1389,7 @@ let mdNavigatingToNewCharacter=false,deathPending=false;function persist(){if(pu
  save.quickSlots=slots;if(!paused)updateQuickBar();return true;
 }setInterval(()=>{persist()},12000);
 function tell(t){$('#notice').textContent=t;$('#notice').style.opacity=1;noticeUntil=performance.now()+2100}
-let unmountTitleGlow=null;
+let unmountTitleGlow=null,unmountCreatorPreview=null;
 let conversation=null;
 let renderedView=null,dialogueView=null;
 const gameMusicScene=()=>!atTitle&&world.inSanctuary(player.x,player.y)?'shrine':null;
@@ -1399,6 +1399,7 @@ function show(content,type='menu'){
  if(alley){alleyRoute=alleyMove=alleyMarker=alleyRoll=alleySwing=alleyQueuedLight=alleyChest=alleyPickup=null;player.attack=0;}
  if(type!=='dialogue')endConversation();
  unmountTitleGlow?.();unmountTitleGlow=null;
+ unmountCreatorPreview?.();unmountCreatorPreview=null;
  if(!paused&&type!=='quiz'&&performance.now()-lastUiSound>48)soundUI('ui_open');
  const readingSite=type==='quiz'&&(['rocky-altar','rocky-door'].includes(pending?.reason)||generationMode&&pending?.reason==='brew');
  const live=!atTitle&&type!=='death'&&type!=='game-error'&&(type==='quiz'&&!readingSite||type==='coop-watch'||Boolean(coopRoom));
@@ -1428,7 +1429,7 @@ function show(content,type='menu'){
  (replacement&&!replacement.disabled?replacement:panel.querySelector('button[aria-pressed="true"]:not(:disabled),button:not(:disabled)'))?.focus({preventScroll:true});
  if(type==='death')panel.scrollTop=0;
 }
-function resumeGame(){if(publicMenu){if(hasSavedHero)startCampaign(save);else mdCreator();return;}atTitle=false;close();}
+function resumeGame(){if(publicMenu){if(hasSavedHero)startCampaign({...storedCampaign??legacySave,packs:save.packs,activePack:save.activePack});else mdCreator();return;}atTitle=false;close();}
 function close(){
  if(pending?.reason==='rocky-altar'&&save.rockySites?.[pending.gateId]?.uses>=2){
   const plan=window.AlleyGenerator.levelSites,site=plan.sites.find(s=>s.id===pending.gateId);
@@ -6490,7 +6491,7 @@ function mdTitle(){
  mountPortrait($('#md-title-portrait'),hero,save.equipment.weapon,save.equipment.armor);
  window.DungeonVersion.attach(()=>persist());
  if(authorityAPI?.origin)authorityAPI.warm().catch(()=>{});
- mdButton('md-continue',()=>startCampaign(save));
+ mdButton('md-continue',()=>startCampaign({...storedCampaign??legacySave,packs:save.packs,activePack:save.activePack}));
  mdButton('md-settings',mdSettings);mdButton('md-create',mdCreator);mdButton('md-coop',enterAuthorityLobby);mdButton('md-packs',()=>packMenu());
  mdButton('md-trophies',()=>trophyMenu());mdButton('md-journal',journal);mdButton('md-saves',mdSaves);mdButton('md-login',mdAccount);
 }
@@ -6506,7 +6507,8 @@ show('<section class="character-creator"><h2 class="md-title">Charakter erschaff
  '<div class="creator-colors"><label class="md-field">Gewand<input type="color" id="md-color" value="#7652a9"></label>'+
  '<label class="md-field">Haut<input type="color" id="md-skin" value="#d4a785"></label>'+
  '<label class="md-field">Haare<input type="color" id="md-hair" value="#392b4e"></label></div></div>'+
- '<div id="md-preview" class="md-portrait" role="img" aria-label="Charaktervorschau"></div></div>'+
+ '<div class="creator-preview-stage"><div id="md-preview" role="img" aria-label="Drehbare 3D-Charaktervorschau" tabindex="0"></div>'+
+ '<p id="md-preview-status" role="status">3D-Modell wird geladen …</p><div class="creator-view-controls"><button type="button" id="md-turn-left" aria-label="Nach links drehen">↶</button><button type="button" id="md-view-reset">Vorderansicht</button><button type="button" id="md-turn-right" aria-label="Nach rechts drehen">↷</button></div><small>Zum Drehen ziehen oder Pfeiltasten verwenden.</small></div></div>'+
  '<h3>Startklasse</h3><div class="creator-classes">'+classes.map((c,i)=>
   '<button class="md-class" data-md-class="'+i+'" aria-pressed="'+(i===0)+'"><b>'+
   iconImage('weapon-item',weaponArtId(c.weapon_id)).replace('<img ','<img class="class-glyph" ')+mdEscape(c.name_de)+'</b>'+
@@ -6516,6 +6518,8 @@ show('<section class="character-creator"><h2 class="md-title">Charakter erschaff
  '<p class="md-warning">Ein neuer Charakter ersetzt den aktuellen lokalen Spielstand. Bestehende Cloud-Spielstände bleiben erhalten, bis du einen Slot überschreibst.</p>'+
  '<div class="md-actions"><button class="primary" id="md-begin">Charakter erstellen</button><button id="md-back">Zurück</button></div></section>','creator');
 let selected=0;
+const previewElement=$('#md-preview'),previewStatus=$('#md-preview-status');
+let previewRig=null,previewClips=null,previewFrame=0,previewDisposed=false,previewYaw=.35,drag=null;
 function drawClass(){
  const c=classes[selected],kit=items.armorSets[items.classArmorSets[c.id]];
  document.querySelectorAll('[data-md-class]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
@@ -6526,21 +6530,34 @@ function drawClass(){
   '<li>'+mdEscape(kit?kit.name+'-Set':'Leinenkleidung')+'</li></ul>';
 }
 document.querySelectorAll('[data-md-class]').forEach(b=>b.onclick=()=>{selected=Number(b.dataset.mdClass);drawClass();updatePreview()});drawClass();
-function updatePreview(){
+function previewLook(){return {color:$('#md-color').value,skin:$('#md-skin').value,hair:$('#md-hair').value,gender:$('#md-gender').value};}
+function updatePreview(){if(previewRig)previewStatus.textContent=classes[selected].name_de+' · 3D-Vorschau';}
+function previewLoop(now){
+ if(previewDisposed||!previewElement.isConnected)return;
  const c=classes[selected];
- mountPortrait($('#md-preview'),{
-  color:$('#md-color').value,skin:$('#md-skin').value,hair:$('#md-hair').value,gender:$('#md-gender').value
- },c.weapon_id,items.startingArmor(c.id));
+ previewRig.render('idle',previewClips.idle,(now/1300)%1,previewYaw,c.weapon_id,now/1000,null,items.startingArmor(c.id),previewLook());
+ const label=previewRig.equipmentState?.armorReady?c.name_de+' · 3D-Vorschau':'Rüstung wird geladen …';if(previewStatus.textContent!==label)previewStatus.textContent=label;
+ previewFrame=requestAnimationFrame(previewLoop);
 }
+unmountCreatorPreview=()=>{previewDisposed=true;cancelAnimationFrame(previewFrame);previewRig?.dispose();};
+previewElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,yaw:previewYaw};previewElement.setPointerCapture(e.pointerId);});
+previewElement.addEventListener('pointermove',e=>{if(drag)previewYaw=drag.yaw+(e.clientX-drag.x)*.012;});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])previewElement.addEventListener(type,()=>{drag=null;});
+previewElement.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();previewYaw+=(e.key==='ArrowLeft'?-1:1)*.35;}});
+mdButton('md-turn-left',()=>{previewYaw-=Math.PI/4;});mdButton('md-turn-right',()=>{previewYaw+=Math.PI/4;});mdButton('md-view-reset',()=>{previewYaw=0;});
+guardianArt.load('beta/art/player-study/',{preview:true}).then(data=>{
+ if(previewDisposed||!previewElement.isConnected){data.rig.dispose();return;}
+ previewRig=data.rig;previewClips=data.atlas.clips;previewElement.replaceChildren(previewRig.canvas);previewFrame=requestAnimationFrame(previewLoop);
+}).catch(error=>{if(!previewDisposed){previewStatus.textContent='3D-Vorschau nicht verfügbar. Bitte Seite neu laden.';console.warn(error);}});
 for(const id of ['md-color','md-skin','md-hair','md-gender'])document.getElementById(id).oninput=updatePreview;
 updatePreview();
 mdButton('md-back',mdTitle);mdButton('md-begin',()=>{const name=document.getElementById('md-name').value.trim();if(!name){alert('Bitte gib einen Namen ein.');return}if(hasSavedHero&&!confirm('Neuen Charakter beginnen? Der aktuelle lokale 3D-Spielstand wird ersetzt.'))return;
 const c=classes[selected],attrs=classAttributes(c),armor=items.startingArmor(c.id);
-const newSave={ingredients:[],hp:32+(attrs.vigor||10)*3,x:5.5*TILE,y:6.5*TILE,xp:0,gold:0,kills:0,solved:{},packs:save.packs||[],opened:[],floor:1,gates:{},gateProgress:{},gateQuestions:{},level:1,attributes:attrs,inventory:[{kind:'weapon',id:c.weapon_id},...(c.starting_item_id?[{kind:'ring',id:c.starting_item_id}]:[]),...Object.values(armor).map(id=>({kind:'armor',id})),emptyCup('Startausrüstung')],equipment:{weapon:c.weapon_id,rings:[c.starting_item_id||null,null],armor},pendingLevels:0,enemyTier:1,playtime:0,character:{name,classId:c.id,className:c.name_de,gender:$('#md-gender').value,color:document.getElementById('md-color').value,skin:document.getElementById('md-skin').value,hair:document.getElementById('md-hair').value}};
+const newSave={ingredients:[],bones:0,rubies:0,hp:32+(attrs.vigor||10)*3,x:5.5*TILE,y:6.5*TILE,xp:0,gold:0,kills:0,solved:{},packs:save.packs||[],opened:[],floor:1,gates:{},gateProgress:{},gateQuestions:{},level:1,attributes:attrs,inventory:[{kind:'weapon',id:c.weapon_id},...(c.starting_item_id?[{kind:'ring',id:c.starting_item_id}]:[]),...Object.values(armor).map(id=>({kind:'armor',id})),{kind:'food',id:'bread',source:'Startausrüstung'},emptyCup('Startausrüstung')],equipment:{weapon:c.weapon_id,rings:[c.starting_item_id||null,null],armor},pendingLevels:0,enemyTier:1,playtime:0,character:{name,classId:c.id,className:c.name_de,gender:$('#md-gender').value,color:document.getElementById('md-color').value,skin:document.getElementById('md-skin').value,hair:document.getElementById('md-hair').value}};
 startCampaign({...newSave,...run.freshRun(run.freshSeed()),activePack:save.activePack,trophies:save.trophies})})}
 function mdSaves(){
 show('<div class="md-kicker">Chroniken der Wanderer</div><h2 class="md-title">Spielstände</h2><p class="md-status">Lokal wird immer der aktuelle Charakter gesichert. Cloud-Slots sind an dein Konto gebunden.</p><div class="md-slot"><div><b>Lokaler Spielstand</b><br><small>'+mdEscape(save.character?.name||'Wanderer')+' · '+mdDuration(save.playtime)+'</small></div><button id="md-local">Fortsetzen</button></div><div id="md-cloud-slots"><p>Cloud-Spielstände werden geladen …</p></div><div class="md-actions"><button id="md-account">Konto</button><button id="md-back">Zurück</button></div>','saves');
-mdButton('md-local',()=>hasSavedHero?startCampaign(save):mdCreator());mdButton('md-back',mdTitle);mdButton('md-account',mdAccount);
+mdButton('md-local',()=>hasSavedHero?startCampaign({...storedCampaign??legacySave,packs:save.packs,activePack:save.activePack}):mdCreator());mdButton('md-back',mdTitle);mdButton('md-account',mdAccount);
 const el=document.getElementById('md-cloud-slots');if(!mdSession){el.innerHTML='<p class="md-warning">Für Cloud-Spielstände bitte anmelden.</p>';return}
 (async()=>{try{const rows=await mdRest('character_saves?select=slot,data,updated_at&order=slot.asc');const by=new Map(rows.map(r=>[r.slot,r]));el.innerHTML=[1,2,3].map(slot=>{const r=by.get(slot),d=r?.data;return '<div class="md-slot"><div><b>Cloud-Slot '+slot+'</b><br><small>'+(d?mdEscape(d.character?.name||'Wanderer')+' · '+mdDuration(d.playtime):'Leer')+'</small></div><div class="md-row"><button data-save="'+slot+'">Speichern</button>'+(d?'<button data-load="'+slot+'">Laden</button>':'')+'</div></div>'}).join('');
 el.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const slot=Number(b.dataset.save);if(!confirm('Lokalen Spielstand in Cloud-Slot '+slot+' speichern und vorhandenen Inhalt überschreiben?'))return;mdSlot=slot;localStorage.setItem(saveStorageKey+'-slot',String(slot));persist();try{await syncSave();mdSaves()}catch(err){alert('Cloud-Speichern fehlgeschlagen: '+err.message)}});
