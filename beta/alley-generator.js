@@ -52,7 +52,7 @@ function makeShape(rnd,kind,dx){
  }
  return connected(mask)?{mask,kind,style,w,h}:null;
 }
-const pack=dungeonLevel===1?window.AlleyRoomPack:null;
+const pack=(dungeonLevel===1||window.CoastalChambers&&dungeonLevel>=2&&dungeonLevel<=4)?window.AlleyRoomPack:null;
 function generate(n){
  const rnd=rgen(n),occ=new Map();
  const start={id:0,kind:'start',style:'Gasse',cells:[[11,3],[11,4],[11,5],[11,6]],exits:[],level:0};
@@ -133,7 +133,7 @@ function generate(n){
   });
  }
  const layout={rooms,doors,occ:expandedOccupancy};
- return pack?pack.attach(layout,rnd,prison.count):layout;
+ return pack?pack.attach(layout,rnd,prison.count,dungeonLevel):layout;
 }
 let result=null,actualSeed=seed;
 for(let i=0;i<15&&!result;i++){actualSeed=(seed+i*7919)>>>0;result=generate(actualSeed);}
@@ -148,7 +148,7 @@ const entrance={name:'Eingang',roomId:1,x:12,y:5,dx:-1,dy:0};
 const depths=[0];
 for(const room of rooms.slice(1))depths[room.id]=depths[room.parent]+1;
 const exteriorCandidates=[];
-for(const room of rooms.filter(room=>room.kind==='raum')){
+for(const room of rooms.filter(room=>room.kind==='raum'&&(!hasOutdoorExit||!room.authored))){
  for(const [x,y] of room.cells)for(const [dx,dy] of dirs){
   const sx=dy?1:0,sy=dx?1:0;
   if(occ.get(key(x+sx,y+sy))!==room.id)continue;
@@ -484,4 +484,5 @@ const generator={
 generator.extend(window.AlleyStudyMap);
 window.AlleyGenerator=generator;
 })();
+
 

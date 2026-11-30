@@ -139,6 +139,7 @@ function sanitize(raw){
   id:String(raw.id||'untitled-room').slice(0,90),
   name:String(raw.name||'Unbenannter Raum').slice(0,80),
   width:raw.width,height:raw.height,
+  ...(Number.isInteger(raw.level)&&raw.level>=1&&raw.level<=4?{level:raw.level}:{}),
   floorStyle:cat.floors[raw.floorStyle]?raw.floorStyle:'dungeon-ashlar',
   wallStyle:cat.walls[raw.wallStyle]?raw.wallStyle:'stone',
   tiles:[],walls:[],furniture:[],notes:String(raw.notes||'').slice(0,2000)};
@@ -1194,6 +1195,17 @@ $('importFile').onchange=async e=>{
   $('editorStatus').textContent='Raumdatei geladen · '+file.name;
  }catch(error){alert('Raum konnte nicht importiert werden: '+error.message)}
  e.target.value='';
+};
+const chamberSelect=$('coastalRoom');
+for(const template of Object.values(window.CoastalChambers)){
+ chamberSelect.add(new Option('E'+template.level+' · '+template.name,template.id));
+}
+chamberSelect.onchange=()=>{
+ const template=window.CoastalChambers[chamberSelect.value];
+ chamberSelect.selectedIndex=0;
+ if(!template||!confirm('Aktuellen Entwurf durch „'+template.name+'“ ersetzen?'))return;
+ room=sanitize(template);resetHistory();fit();
+ $('editorStatus').textContent='Generatorraum geladen · '+template.name;
 };
 $('presetBtn').onclick=async()=>{
  if(!confirm('Musterzelle laden und aktuellen Entwurf ersetzen?'))return;

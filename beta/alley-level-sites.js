@@ -46,7 +46,8 @@
       p.atStorey(floor+1,()=>g.blocked(u,w,.68))||doors.some(([x,y])=>Math.hypot(x+.5-u,y+.5-w)<3)||
       exits.some(e=>Math.hypot(e.x-u,e.y-w)<4)||
       sites.some(s=>s.floor===floor&&Math.hypot(s.x/48-u,s.y/48-w)<3))continue;
-    const value=roll()+(authored?.t.id.startsWith('shrine_')&&kind==='altar'?1:0)-(roomCounts.get(room.id)||0);
+    const preferred=authored?.t.data.furniture.some(o=>o.type==='focus-'+kind&&Math.floor(o.x)===a-authored.x&&Math.floor(o.y)===b-authored.y);
+    const value=(preferred?4:0)+roll()+(authored?.t.id.startsWith('shrine_')&&kind==='altar'?1:0)-(roomCounts.get(room.id)||0);
     if(value>score){score=value;best={room:room.id,u,w};}
    }
   }
@@ -68,7 +69,7 @@
   const from=g.roomAt?.(c.bottom?.x,c.bottom?.y)??c.roomId,to=g.roomAt?.(c.top?.x,c.top?.y)??c.roomId;
   if(from!=null&&to!=null)verticalLinks.push({fromFloor:floor,fromRoom:from,toFloor:floor+1,toRoom:to,kind:c.kind});
  }
- const check=progression?.validate({rooms:g.rooms,doors:g.doors,verticalLinks,count,startFloor:0,startRoom:0,levers:authoredLevers,gates:authoredGates})||
+ const check=progression?.validate({rooms:g.rooms,doors:g.doors,verticalLinks,count,startFloor:0,startRoom:g.outdoorEntrance?0:1,levers:authoredLevers,gates:authoredGates})||
   {ok:authoredGates.length===0&&authoredLevers.length===0,reason:'Progressionsprüfung nicht verfügbar',unreachableLevers:[],gateCount:authoredGates.length,leverCount:authoredLevers.length};
  for(const gate of authoredGates){gate.open=!check.ok;gate.invalid=!check.ok;add('gate',gate.floor,gate.room,gate.x,gate.y,{sourceId:gate.id,halfX:gate.halfX,halfY:gate.halfY,rot:gate.rot,open:gate.open,invalid:gate.invalid});}
  for(const lever of authoredLevers)add('lever',lever.floor,lever.room,lever.x,lever.y,{sourceId:lever.id,localReachable:lever.localReachable,note:lever.note});
@@ -76,7 +77,7 @@
  if(!check.ok&&progressionState.hasMechanisms)console.warn('Mind Dungeon progression validation failed; all authored fallgates stay open:',check.reason,check.unreachableLevers);
  for(let i=0;i<2;i++){
   const floor=i%count;
-  const candidates=g.doors.filter(d=>d.from>1&&g.rooms[d.to].kind==='raum'&&
+  const candidates=g.doors.filter(d=>d.from>1&&g.rooms[d.to].kind==='raum'&&!authoredGates.some(gate=>gate.floor===floor&&gate.from===d.from&&gate.to===d.to)&&
    !floorRooms[floor].has(d.from)&&!floorRooms[floor].has(d.to)&&
    !sites.some(s=>s.kind==='door'&&s.room===d.to)&&
    d.edges.every(pair=>pair.every(([u,w])=>exits.every(e=>Math.hypot(e.x-u,e.y-w)>4))));
@@ -114,4 +115,5 @@
  function active(){return v.state.floor||v.state.transition||v.state.stairRide?[]:sites.filter(s=>s.floor===floor());}
  g.levelSites={sites,labels,active,unlock,strike,remove,activateLever,progression:progressionState};
 })();
+
 

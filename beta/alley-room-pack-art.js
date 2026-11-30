@@ -72,9 +72,21 @@ function append(sprites,a,iso,z,alpha){
  for(const o of t.data.furniture){
   if(a.removed.has(o.id))continue;
   const pt=world(o.x,o.y),clutter=cat.furniture[o.type].category==='floor-clutter';
+  const spec=cat.furniture[o.type];
+  if(['liquid','ceiling','atmosphere'].includes(spec.category)){
+   const phase=spec.category==='ceiling'?0:Math.floor(performance.now()/220)%8;
+   const key='detail/'+o.type+'/'+o.rot+'/'+phase;
+   const stamp=bitmap(key,240,240,ctx=>{
+    const project=(x,y,z)=>({x:120+((x-o.x)-(y-o.y))*sx,y:160+((x-o.x)+(y-o.y))*sy-z*48});
+    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,phase*.22,true,null,false,null);
+   });
+   layer(stamp,key,pt.x-120,pt.y-160,depth+(spec.category==='liquid'?-.3:pt.y+.15));
+   continue;
+  }
   const obj=furniture(o,pt,depth+(clutter?-.2:pt.y+.1));
   if(obj){obj.alpha=alpha;sprites.push(obj);}
  }
 }
 root.AlleyRoomPackArt={append,lift};
 })(window);
+

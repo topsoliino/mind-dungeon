@@ -49,9 +49,9 @@ function geometry(data){
  return {cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
 }
 let templates;
-function attach(layout,random,count){
+function attach(layout,random,count,level=1){
  const {rooms,doors,occ}=layout;
- templates??=Object.entries(root.RockyRoomPack).map(([id,data])=>({id,data,...geometry(data)}));
+ templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers}).map(([id,data])=>({id,data,...geometry(data)}));
  const hosts=rooms.filter(r=>r.kind==='raum');
  const borders=hosts.flatMap(room=>room.cells.flatMap(([x,y])=>Object.entries(normals)
   .filter(([, [dx,dy]])=>!occ.has(key(x+dx,y+dy))).map(([side])=>({room,x,y,side}))));
@@ -62,7 +62,13 @@ function attach(layout,random,count){
   return room;
  }
  let index=0;
- for(const t of shuffled(templates,random)){
+ const pool=templates.filter(({data})=>{
+  if(data.level)return data.level===level;
+  const prisonProps=data.furniture.some(o=>o.type.startsWith('torture-')||o.type==='dungeon-torture-bench');
+  return !root.CoastalChambers||level===(prisonProps?2:1);
+ });
+ for(const t of shuffled(pool,random)){
+  if(index===7)break;
   if(t.orphanGates?.length)return null;
   let placed=false;
   for(const host of shuffled(borders,random)){
@@ -77,14 +83,14 @@ function attach(layout,random,count){
     const x=dest[0]-port.x,y=dest[1]-port.y,cells=t.cells.map(([u,v])=>[x+u,y+v]);
     if(!cells.every(clear))continue;
     const hall=append('gang','Verbindungsgang',passage,host.room,a,passage[0],host.side);
-    const room=append('raum','Kammer',cells,hall,passage[2],dest,host.side);
+    const room=append('raum',t.data.level?t.data.name:'Kammer',cells,hall,passage[2],dest,host.side);
     room.authored={t,x,y,floor:index++%count,removed:new Set(),port};placed=true;break;
    }
    if(placed)break;
   }
-  if(!placed)return null;
+
  }
- return layout;
+ return index===7?layout:null;
 }
 const images=new Map();
 function image(path){
@@ -99,3 +105,4 @@ function furniture(o,pt,depth){
 }
 root.AlleyRoomPack={attach,cat,image,furniture,shuffled};
 })(window);
+
