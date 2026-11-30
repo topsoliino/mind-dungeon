@@ -7,6 +7,9 @@ on:
       - beta/index.html
       - beta/dungeon-campaign.js
       - beta/dungeon-creator.css
+      - beta/dungeon-guardian*.js
+      - beta/guardian-body.js
+      - tools/check-guardian-equipment-browser.cjs
       - tools/check-unified-campaign*.cjs
   pull_request:
     paths:
@@ -15,6 +18,8 @@ on:
       - beta/dungeon-campaign.js
       - beta/dungeon-creator.css
       - beta/dungeon-guardian*.js
+      - beta/guardian-body.js
+      - tools/check-guardian-equipment-browser.cjs
       - beta/art/player-study/guardian-*.glb
       - tools/check-unified-campaign*.cjs
   workflow_dispatch:

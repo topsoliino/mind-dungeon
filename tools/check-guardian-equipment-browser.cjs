@@ -16,8 +16,8 @@ const {chromium}=require('playwright');
    const slots=['helmet','chest','legs','boots'];
    const kit=set=>Object.fromEntries(slots.map(slot=>[slot,set+'-'+slot]));
    let time=0;
-   function sample(weapon,armor,clip='idle',t=.1,angle=0){
-    rig.render(clip,clips[clip]??clips.idle,t,angle,weapon,time+=.12,null,armor);
+   function sample(weapon,armor,clip='idle',t=.1,angle=0,look=undefined){
+    rig.render(clip,clips[clip]??clips.idle,t,angle,weapon,time+=.12,null,armor,look);
     const data=rig.canvas.getContext('2d').getImageData(0,0,rig.canvas.width,rig.canvas.height).data;
     let hash=0,solid=0;
     for(let i=0;i<data.length;i+=4)if(data[i+3]>24){solid++;hash=(Math.imul(hash,31)^data[i]^data[i+1]<<8^data[i+2]<<16^i)>>>0;}
@@ -40,6 +40,16 @@ const {chromium}=require('playwright');
    if(Object.values(mixed).some(id=>!rig.equipmentState.armor.includes(id)))throw Error('Mixed armor mismatch');
    sample('spear',{helmet:'hunter-helmet'});
    if(!rig.equipmentState.armor.includes('plain-chest')||!rig.equipmentState.armor.includes('plain-legs')||!rig.equipmentState.armor.includes('plain-boots'))throw Error('Empty slots not replaced by underclothes');
+   const man={gender:'male',skin:'#c49275',hair:'#392b4e'},woman={...man,gender:'female'};
+   const male=sample('rust',{},'idle',.1,0,man);
+   if(!['plain-helmet','plain-chest','plain-legs','plain-boots'].every(id=>rig.equipmentState.armor.includes(id)))throw Error('Male underclothes missing');
+   const female=sample('rust',{},'idle',.1,0,woman);
+   if(!['plain-helmet','female-plain-chest','female-plain-legs','female-plain-boots','female-long-hair'].every(id=>rig.equipmentState.armor.includes(id))||male===female)throw Error('Female body or long hair missing');
+   const femaleEquipped=sample('rust',kit('knight'),'idle',.1,0,woman);
+   if(rig.equipmentState.armor.includes('female-long-hair')||slots.some(slot=>!rig.equipmentState.armor.includes('knight-'+slot)))throw Error('Hair or underwear clips through armor');
+   if(femaleEquipped===sample('rust',kit('knight'),'idle',.1,0,man))throw Error('Armored silhouette did not change');
+   sample('rust',{helmet:'hunter-helmet'},'idle',.1,0,woman);
+   if(!rig.equipmentState.armor.includes('female-plain-chest')||rig.equipmentState.armor.includes('female-long-hair'))throw Error('Mixed female gear mismatch');
    const weapons={};
    for(const id of ['spear','farm-scythe','dark-scythe','great-scythe']){
     const hashes=[.05,.30,.51,.75,.98].map(t=>sample(id,mixed,'down',t,.42));
@@ -50,7 +60,7 @@ const {chromium}=require('playwright');
    const span=rig.displaySize;sample('rust',mixed);
    if(!(span>rig.displaySize))throw Error('Long weapon framing not applied');
    rig.dispose();
-   return {sets:all.length,weapons:Object.keys(weapons),mixed:true,emptySlots:true};
+   return {sets:all.length,weapons:Object.keys(weapons),mixed:true,emptySlots:true,genderVariants:true};
   });
   assert.deepEqual(errors,[]);
   console.log(result);

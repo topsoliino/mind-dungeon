@@ -5,6 +5,7 @@ import {
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
 import {createCanvasRenderer} from './guardian-canvas.js';
+import {installGuardianBody,feminineArmorGeometry} from './guardian-body.js?v=1';
 
 const gameRenderSize=176;
 const displaySize=110;
@@ -120,7 +121,8 @@ export async function loadRig(url,clips={},options={}){
   }
   // Equipment is exported from the original rig's rest pose. Preserve
   // each mesh's transform relative to its actual skeleton joint.
-  const originalArmor=new Map(), modularArmor=new Map();
+  const originalArmor=new Map(), modularArmor=new Map(), feminineMeshes=new Map(), originalHands=[];
+  let bodyMeshes=null;
   const normalized=name=>name.toLowerCase().replace(/[^a-z]/g,'');
   const originals={
    helmet:/^(closehelm|visorandcheekplates|visorslit|raisedbrow|visorcenterridge|visorvent|crimsoncrest)/,
@@ -130,6 +132,7 @@ export async function loadRig(url,clips={},options={}){
   };
   gltf.scene.traverse(node=>{
    if(node.isBone||node.userData.guardian_part)return;
+   if(/^gauntlet/.test(normalized(node.name)))originalHands.push(node);
    for(const [slot,pattern] of Object.entries(originals)){
     if(pattern.test(normalized(node.name))){originalArmor.set(node,slot);break;}
    }
@@ -148,7 +151,15 @@ export async function loadRig(url,clips={},options={}){
      rows.push({id,node,to,local:from.matrixWorld.clone().invert().multiply(node.matrixWorld)});
     });
     if(new Set(rows.map(row=>row.id)).size!==40)throw Error('Incomplete modular equipment export');
+    // Build shape variants in asset rest space, before reparenting to animated joints.
+    for(const {id,node} of rows){
+     if(id.startsWith('plain-'))continue;
+     const bone=node.userData.guardian_bone;
+     node.traverse(mesh=>{if(!mesh.isMesh)return;const geometry=feminineArmorGeometry(mesh,bone);if(geometry)feminineMeshes.set(mesh,{male:mesh.geometry,female:geometry});});
+    }
+    bodyMeshes=installGuardianBody(asset.scene,gltf.scene,modularArmor,dyeMaterials);
     for(const {id,node,to,local} of rows){
+     if(['plain-chest','plain-legs','plain-boots'].includes(id))continue;
      to.add(node);local.decompose(node.position,node.quaternion,node.scale);
      node.visible=false;
      node.traverse(mesh=>{
@@ -167,18 +178,23 @@ export async function loadRig(url,clips={},options={}){
     armorReady=true;appliedArmor='';previousPose='';
    }).catch(error=>{console.warn('Modular Guardian armor unavailable',error);});
   }
-  function applyArmor(armor){
+  function applyArmor(armor,look){
    if(armor===undefined||!armorReady)return;
-   const key=armorKey(armor);if(appliedArmor===key)return;
+   const female=look?.gender==='female';
+   const key=armorKey(armor)+'|'+female;if(appliedArmor===key)return;
    appliedArmor=key;
    const selected=new Set(armorSlots.map(slot=>{
-    const id=armor?.[slot];return id?.endsWith('-'+slot)&&modularArmor.has(id)?id:'plain-'+slot;
+    const id=armor?.[slot];return id?.endsWith('-'+slot)&&!id.startsWith('plain-')&&modularArmor.has(id)?id:(female&&slot!=='helmet'?'female-plain-':'plain-')+slot;
    }));
+   if(female&&selected.has('plain-helmet'))selected.add('female-long-hair');
    for(const [id,nodes] of modularArmor)for(const node of nodes)node.visible=selected.has(id);
+   for(const node of originalHands)node.visible=!selected.has('plain-chest')&&!selected.has('female-plain-chest');
+   for(const [mesh,shape] of feminineMeshes)mesh.geometry=female?shape.female:shape.male;
    for(const [node,slot] of originalArmor)node.visible=![...selected].some(id=>id.endsWith('-'+slot));
   }
   function applyAppearance(look){
-   if(!look||!armorReady)return;
+   if(!armorReady)return;
+   look=look??{};
    const key=[look.color,look.skin,look.hair,look.gender].join('|');
    if(key===appliedLook)return;appliedLook=key;
    for(const [material,{type,base}] of dyeMaterials){
@@ -188,8 +204,7 @@ export async function loadRig(url,clips={},options={}){
      else material.color.set(value);
     }
    }
-   // Retain the same armature and equipment sockets for either silhouette.
-   gltf.scene.scale.x=look.gender==='female'?.91:1;
+   // Body and equipment geometry changes, not skeleton or weapon sockets.
   }
   // Two-link IK keeps both gloves attached while the torso turns or walks.
   function reachHand(side,goal,pole){
@@ -472,7 +487,7 @@ export async function loadRig(url,clips={},options={}){
     fitPolearmFrame(armed);
     if(armoryIds.includes(armed)&&!armoryRequest)loadArmory();
     if(armor!==undefined&&!armorRequest)loadArmor();
-    applyArmor(armor);applyAppearance(look);
+    applyArmor(armor,look);applyAppearance(look);
     const visible=visibleParts(clip,progress,armed);
     if(['rapier','blade'].includes(armed)&&!attachments.some(node=>node.userData.guardian_part===armed))visible.add('sword');
     for(const node of attachments)node.visible=visible.has(node.userData.guardian_part)&&!(armorReady&&armor!==undefined&&node.userData.guardian_part==='face');
@@ -557,6 +572,8 @@ export async function loadRig(url,clips={},options={}){
    dispose(){
     action.stop();
     mixer.uncacheRoot(gltf.scene);
+    bodyMeshes?.dispose();
+    for(const {female} of feminineMeshes.values())female.dispose();
     for(const material of dyeMaterials.keys())material.dispose();
     renderer.dispose?.();
     renderer.forceContextLoss?.();
