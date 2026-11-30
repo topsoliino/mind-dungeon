@@ -124,10 +124,18 @@ export async function loadRig(url,clips={}){
   function aimBow(t,shoot,charge,release){
    if(!bow)return;
    const active=charge||shoot;
-   const draw=charge?clamp(t):shoot?1-ease((t-release)/.14):0;
+   const heldShot=release===.28;
+   const tension=charge?ease(t):shoot?(heldShot?1:ease(t/(release*.78))):0;
+   const settle=shoot?ease((t-release-.10)/Math.max(.1,1-release-.10)):0;
+   const extension=tension*(1-.45*settle);
    if(active){
-    reachHand('L',pivot.localToWorld(new Vector3(-.16,1.48,.51)),pivot.localToWorld(new Vector3(-.8,1.2,.1)));
-    reachHand('R',pivot.localToWorld(new Vector3(.03+draw*.14,1.46,.31-draw*.32)),pivot.localToWorld(new Vector3(.79,1.43,-.28)));
+    const recoil=shoot?arch(t,release,release+.09,1):0;
+    turn('Chest',-.035*extension,-.52*extension,0);
+    turn('Head',0,.38*extension,0);
+    reachHand('L',pivot.localToWorld(new Vector3(-.035,1.43+.11*extension,.53+.24*extension)),
+     pivot.localToWorld(new Vector3(-.48,1.25,.33)));
+    reachHand('R',pivot.localToWorld(new Vector3(.05+.075*extension,1.43+.14*extension,.43-.40*extension-.12*recoil)),
+     pivot.localToWorld(new Vector3(.55,1.49,-.47)));
    }
    const orientation=pivot.getWorldQuaternion(new Quaternion());
    bow.quaternion.copy(bow.parent.getWorldQuaternion(new Quaternion()).invert().multiply(orientation));
@@ -332,17 +340,32 @@ export async function loadRig(url,clips={}){
      (clips.idle??[0,4]):[start,count];
     restoreJoints();
     const bowShot=armed==='bow'&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
-    mixer.setTime((bowShot?clips.idle[0]:playingStart+clamp(progress)*(playingCount-1))/frameRate);
+    const staffCast=armed==='staff'&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
+    mixer.setTime(((bowShot||staffCast)?clips.idle[0]:playingStart+clamp(progress)*(playingCount-1))/frameRate);
     const strike=lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('roll-attack');
-    if(armed!=='bow')attackPose(clip,clamp(progress),armed==='hammer'||armed==='greatsword');
+    if(armed!=='bow'&&armed!=='staff')attackPose(clip,clamp(progress),armed==='hammer'||armed==='greatsword');
     if(strike){
      const arc=Math.sin(Math.PI*clamp(progress)*2)*Math.sin(Math.PI*clamp(progress));
      if(armed==='greatsword'){turn('Chest',0,-.47*arc,0);turn('ArmR',-.16*arc,0,-.32*arc);}
      if(armed==='dagger'){turn('ForearmR',.48*arc,0,0);turn('Chest',-.15*arc,.17*arc,0);}
-     if(armed==='staff'){turn('GloveR',.46*arc,.20*arc,0);turn('ArmR',-.29*arc,0,0);}
+
     }
-    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
+
     if(gait&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-')))movingLegs(gait,yaw);
+    if(staffCast){
+     const t=clamp(progress),charging=clip.startsWith('charge-'),heavy=clip.startsWith('heavy-');
+     const hit=heavy?.28:clip==='up'?.43:.51;
+     const gather=charging?ease(t):heavy?(1-ease(t/hit)):arch(t,0,hit*.58,hit);
+     const sweep=charging?0:arch(t,hit*.46,hit+.055,1);
+     const trail=charging?0:arch(t,hit,hit+.19,1);
+     const size=heavy||charging?1.25:1;
+     turn('Hips',0,.14*gather-.12*sweep,0);
+     turn('Chest',-.07*gather,.33*gather-.30*sweep,.05*trail);
+     turn('ArmL',-.23*gather,.12*sweep,-.24*trail);
+     const hand=new Vector3(.28+size*(.18*gather-.17*sweep),1.19+size*(.31*gather+.19*trail),.19+size*(.39*sweep-.12*gather));
+     reachHand('R',pivot.localToWorld(hand),pivot.localToWorld(new Vector3(.73,1.0,.04)));
+     turn('GloveR',-.55*gather+.44*sweep+.26*trail,.20*gather-.26*trail,.45*gather-.31*sweep);
+    }
     if(strike&&armed==='greatsword'){
      const grip=gltf.scene.getObjectByName('GripR');
      reachHand('L',grip.localToWorld(new Vector3(0,-.17,0)),pivot.localToWorld(new Vector3(-.75,1.05,.20)));
@@ -368,6 +391,7 @@ export async function loadRig(url,clips={}){
      }
      if(t===1)transition=null;
     }
+    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
     book.visible=clip==='knowledge'&&progress>.18;
     if(book.visible){
      if(hands.length===2){
