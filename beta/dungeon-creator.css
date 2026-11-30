@@ -1,0 +1,13 @@
+/* Character creator — full-height, neutral-lit rotatable model. */
+#modalWrap[data-screen="creator"] #modal{width:min(1120px,96vw);max-width:1120px}
+.character-creator .creator-layout{grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr)}
+.character-creator .creator-appearance{grid-template-columns:minmax(150px,1fr) minmax(220px,1.5fr);align-items:start}
+.creator-preview-stage{min-width:0;padding:10px;background:radial-gradient(ellipse at 50% 80%,#343338,#15171c 55%,#090a0d 90%);border:1px solid #71614c;border-radius:4px;text-align:center;color:#e3cda5}
+#md-preview{display:grid;place-items:center;aspect-ratio:1/1;width:100%;touch-action:none;cursor:grab;overflow:hidden}
+#md-preview:active{cursor:grabbing}
+#md-preview canvas{display:block;width:100%;height:auto;image-rendering:auto;filter:drop-shadow(0 8px 8px #0008)}
+#md-preview-status{font-size:12px;min-height:1.5em;margin:5px 0}
+.creator-view-controls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.creator-view-controls button{min-height:40px;padding:5px 10px}
+.creator-preview-stage small{display:block;margin-top:8px;color:#c1b6a7;font-size:11px}
+@media(max-width:700px){.character-creator .creator-layout,.character-creator .creator-appearance{grid-template-columns:1fr}.creator-preview-stage{width:min(100%,360px);margin:auto}.character-creator .creator-classes{grid-template-columns:repeat(2,minmax(0,1fr))}}
