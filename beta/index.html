@@ -156,6 +156,11 @@ const enemyRigReady=alley?skeletonReady.then(async()=>{
   });
 }):Promise.resolve();
 const ratReady=alley?ratArt.load():Promise.resolve();
+let merchantRig=null,merchantTurnFrame=null,merchantTurnDuration=1650;
+const merchantReady=alley?import('./dungeon-merchant-rig.js?v=1').then(module=>{
+ merchantRig=module.createMerchantRig();
+ merchantTurnFrame=module.turnFrame;merchantTurnDuration=module.TURN_MS;
+}).catch(error=>console.warn('3D-Händler konnte nicht geladen werden:',error)):Promise.resolve();
 const guardianReady=alley?guardianArt.load('beta/art/player-study/').then(async data=>{
  guardian=data;
  window.__mindGuardianRig=data.rig||null;
@@ -2884,7 +2889,10 @@ function useLevelSite(site){
  }else if(site.kind==='brew'){
   player.dir=Math.atan2(site.y-player.y,site.x-player.x);
   breweryMenu();
- }else tell('Fledermaushändler · Handelsplatz');
+ }else if(site.kind==='merchant'){
+  player.dir=Math.atan2(site.y-player.y,site.x-player.x);
+  merchantDialogue(site);
+ }else tell('Hier gibt es nichts zu untersuchen');
 }
 function interact(){if(bossIntro()||modalType||paused||vault||alleyPickup||isConsuming()||heroFallProgress()>=0||mdNavigatingToNewCharacter)return;
 if(alley){
@@ -4169,10 +4177,11 @@ let forgeBusy=false;
 const dialogueLines={
  smith:[{text:'Setz dich kurz ans Feuer, wenn du müde bist.',duration:2800},
   {text:'Wenn deine Klinge etwas braucht, leg sie hierhin.',duration:3000}],
- merchant:[{text:'Willkommen, Wanderer. Schau dich um, was du brauchen kannst.',duration:3400}]
+ merchant:[{text:'…',duration:3000}]
 };
 function dialoguePose(focus,view){
- const offset=(center,position,scroll)=>Math.max(-center*.12,Math.min(center*.12,(center-position+scroll)*1.14));
+ const zoom=(view.zoom||1)*1.14;
+ const offset=(center,position,scroll)=>Math.max(-center*.12,Math.min(center*.12,(center-position+scroll)*zoom));
  return {x:offset(cw/2,focus.x,view.x),y:offset(ch/2,focus.y,view.y),zoom:1.14};
 }
 const neutralDialoguePose={x:0,y:0,zoom:1};
@@ -4192,7 +4201,8 @@ function gameCameraView(dt){
    Object.assign(cam,view);
    dialogueView=null;
   }
-  return renderedView={x:view.x-pose.x/pose.zoom,y:view.y-pose.y/pose.zoom,zoom:pose.zoom};
+  const zoom=(view.zoom||1)*pose.zoom;
+  return renderedView={x:view.x-pose.x/zoom,y:view.y-pose.y/zoom,zoom};
  }
  // Adding new rooms must not make the on-screen guardian appear smaller.
  const zoom=alley?Math.max(.85,Math.min(1.35,cw/1104,ch/624))*alleyZoom:1;
@@ -4227,7 +4237,7 @@ function beginConversation(speaker,focus,onEnd){
 }
 function advanceConversation(){
  const current=conversation;
- if(!current||modalType!=='dialogue')return;
+ if(!current||modalType!=='dialogue'||current.turnUntil!=null)return;
  clearTimeout(current.timer);current.timer=null;
  const line=dialogueLines[current.speaker][++current.index];
  if(!line){current.onEnd();return;}
@@ -4241,7 +4251,27 @@ function endConversation(){
  conversation=null;
  document.body.classList.remove('dialogue-open');
 }
-function merchantDialogue(){beginConversation('merchant',market,()=>merchantMenu());}
+function merchantDialogue(site=null){
+ if(!alley||!site){beginConversation('merchant',market,()=>merchantMenu());return;}
+ const focus=iso.toView(site.x,site.y,alleyVertical?.state.z??0);
+ focus.y-=44;
+ focusConversation('merchant',focus,()=>merchantMenu());
+ const current=conversation;
+ current.siteId=site.id;current.turnStart=performance.now();
+ const duration=reducedCameraMotion.matches?0:merchantTurnDuration;
+ current.turnUntil=current.turnStart+duration;
+ show('<div class="dialogue-copy"><p id="dialogue-text" aria-live="polite"></p>'+
+  '<button id="dialogue-advance" aria-label="Weiter" disabled style="visibility:hidden">…</button></div>','dialogue');
+ mdButton('dialogue-advance',advanceConversation);
+ const speak=()=>{
+  if(conversation!==current||modalType!=='dialogue')return;
+  current.turnUntil=null;
+  const button=$('#dialogue-advance');button.disabled=false;button.style.visibility='';
+  button.focus({preventScroll:true});advanceConversation();
+ };
+ if(duration)current.timer=setTimeout(speak,duration);
+ else speak();
+}
 function smithChoices(){
  show('<div class="dialogue-choices"><button id="forge-improve">Waffe verbessern</button>'+
   '<button id="forge-enchant">Waffe verzaubern</button><button id="forge-leave">Gespräch beenden</button></div>','dialogue');
@@ -5458,6 +5488,13 @@ function alleySprites(actor){
    if(prop){prop.alpha=floorAlpha*(s.open?1-fade:1);if(upstairs)prop.depth+=4000;sprites.push(prop);}
    continue;
   }
+  if(kind==='merchant'&&merchantRig){
+   const turning=conversation?.speaker==='merchant'&&conversation.siteId===s.id&&conversation.turnUntil!=null;
+   const index=turning&&merchantTurnFrame?merchantTurnFrame(performance.now()-conversation.turnStart):0;
+   const view=merchantRig.sprite(index);
+   add(view.image,view.key,pt.x,pt.y,view.width,view.height,{originX:view.originX,originY:view.originY,alpha:floorAlpha,depth:pt.y+(upstairs?4000:0)});
+   continue;
+  }
   const image=animatedMerchant[frame];
   const size=kind==='merchant'?80:58;
   add(image,'alley-site-'+kind+'-'+frame,pt.x,pt.y,size,size,{originY:.83,alpha:floorAlpha,depth:pt.y+(upstairs?4000:0)});
@@ -5572,13 +5609,17 @@ function drawAlleySprite(ctx,sprite){
  ctx.translate(x,y);ctx.rotate(angle);if(flip)ctx.scale(-1,1);
  ctx.globalAlpha=alpha;
  ctx.imageSmoothingEnabled=Boolean(sprite.frame)||
-  sprite.key==='alley-guardian-rig'||sprite.key.startsWith('alley-live-enemy-');
+  sprite.key==='alley-guardian-rig'||sprite.key.startsWith('alley-merchant-3d-')||sprite.key.startsWith('alley-live-enemy-');
  const left=-originX*width,top=-originY*height;
  if(sprite.frame)ctx.drawImage(image,sprite.sx,sprite.sy,sprite.w,sprite.h,left,top,width,height);
  else ctx.drawImage(image,left,top,width,height);
  ctx.restore();
 }
 function alleyGroundEffects(ellipse,path){
+ for(const site of window.AlleyGenerator?.levelSites?.active()??[]){
+  if(site.kind!=='merchant')continue;
+  const p=iso.toView(site.x,site.y,0);ellipse(p.x,p.y+1,15,6,'#16101a',.52);
+ }
  if(alleyMarker&&frame<alleyMarker.until){
   const p=iso.toView(alleyMarker.point.x,alleyMarker.point.y,alleyMarker.z??(alleyVertical?.state.floor?alleyVertical.height:0)),color=alleyMarker.valid?'#e3c895':'#c97775';
   const opacity=Math.min(.57,(alleyMarker.until-frame)*2);
@@ -7471,7 +7512,7 @@ guardianReady.then(()=>{
   overlay.querySelector('.loading-note').append(retry);
   return;
  }
- if(window.DungeonLoading)window.DungeonLoading.ready(finishLoading,Promise.allSettled([questionsReady,accountReady,skeletonReady,ratReady,enemyRigReady,window.DungeonPropAtlas?.ready]));
+ if(window.DungeonLoading)window.DungeonLoading.ready(finishLoading,Promise.allSettled([questionsReady,accountReady,skeletonReady,ratReady,enemyRigReady,merchantReady,window.DungeonPropAtlas?.ready]));
  else finishLoading();
 });
 accountReady.then(async()=>{
@@ -7483,6 +7524,7 @@ accountReady.then(async()=>{
  (enemyRig?.stats?.cacheHits??0)+' · GPU '+(enemyRig?.stats?.gpuRenders??0)},500);window.addEventListener('keydown',e=>{if(e.code==='F3'){e.preventDefault();const el=document.querySelector('#perf');el.style.display=el.style.display==='none'?'block':'none'}});window.__mindDiagnostics={get strataShader(){return Boolean(strataFx?.shader)},get engine(){return phaserActive?'Phaser 3':'Canvas-Ersatzrenderer'},get fps(){return renderStats.fps},get gameTime(){return frame},
  get isPlaying(){return !paused&&!atTitle},get draws(){return renderStats.draws},get enemyCount(){return enemies.length},get questions(){return questions.length},
  get guardianQuality(){return guardian?.rig?.backend??'loading'},
+ get merchant3D(){return Boolean(merchantRig)},get merchantCachedFrames(){return merchantRig?.cachedFrames??0},
  get resolutionScale(){return renderScale},
  get adaptiveRenderer(){return phaserActive?'Phaser '+(phaserGame?.renderer?.type===1?'Canvas':'WebGL'):'Canvas2D · adaptiv'},
  get gpuEnemyRenders(){return enemyRig?.stats?.gpuRenders||0},

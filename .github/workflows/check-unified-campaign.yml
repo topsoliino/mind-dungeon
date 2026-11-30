@@ -9,6 +9,8 @@ on:
       - beta/dungeon-creator.css
       - beta/dungeon-guardian*.js
       - beta/guardian-body.js
+      - beta/dungeon-merchant-rig.js
+      - tools/check-merchant-browser.cjs
       - tools/check-guardian-equipment-browser.cjs
       - tools/check-unified-campaign*.cjs
   pull_request:
@@ -19,6 +21,8 @@ on:
       - beta/dungeon-creator.css
       - beta/dungeon-guardian*.js
       - beta/guardian-body.js
+      - beta/dungeon-merchant-rig.js
+      - tools/check-merchant-browser.cjs
       - tools/check-guardian-equipment-browser.cjs
       - beta/art/player-study/guardian-*.glb
       - tools/check-unified-campaign*.cjs
@@ -42,6 +46,7 @@ jobs:
       - name: Check actual 3D creator and campaign load
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/campaign-http.log 2>&1 &
+          node tools/check-merchant-browser.cjs
           node tools/check-guardian-equipment-browser.cjs
           node tools/check-unified-campaign-browser.cjs
       - uses: actions/upload-artifact@v4
