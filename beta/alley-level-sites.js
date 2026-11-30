@@ -5,7 +5,7 @@
  if(!g?.enabled||!v?.enabled)return;
  const count=p.enabled?p.count:1,sites=[];
  const catalog=window.MindRoomKit?.catalog,design=window.MindRoomLevelDesign,progression=window.AlleyProgression;
- const authoredLevers=[],authoredGates=[],reservedMarkers=[];
+ const authoredLevers=[],authoredGates=[],reservedMarkers=[],soulMarkers=[];
  const floorRooms=Array.from({length:count},(_,i)=>{
   const links=[...v.connectorsAt(i),...(i?v.connectorsAt(i-1):[])];
   return new Set(links.map(c=>c.roomId));
@@ -17,6 +17,13 @@
  for(const room of g.rooms){const a=room.authored;if(!a||!catalog||!design)continue;
   for(const marker of a.t.data.furniture||[]){const spec=catalog.furniture[marker.type];if(!spec?.designKind)continue;
    const x=a.x+marker.x,y=a.y+marker.y,floor=a.floor;
+   if(spec.designKind==='soul'){
+    const cell=Math.floor(marker.x)+','+Math.floor(marker.y);
+    if(a.port.reachable?.has(cell)&&!a.t.blocked(marker.x,marker.y,.20,true)&&!doors.some(([u,w])=>Math.hypot(u+.5-x,w+.5-y)<1.5)&&!exits.some(e=>Math.hypot(e.x-x,e.y-y)<2)){
+     const rec={id:prefix+'-soul-'+floor+'-'+room.id+'-'+marker.id,floor,room:room.id,x:x*48,y:y*48,design:design.normalize(spec,marker.design)};
+     soulMarkers.push(rec);reservedMarkers.push({...rec,x,y});
+    }
+   }
    if(spec.designKind==='lever'){const cell=Math.floor(marker.x)+','+Math.floor(marker.y);
     const localReachable=Boolean(a.port.reachable?.has(cell))&&!a.t.blocked(marker.x,marker.y,.28,true);
     const rec={id:marker.id,floor,room:room.id,x,y,localReachable,note:marker.design?.note||''};authoredLevers.push(rec);reservedMarkers.push(rec);}
@@ -113,7 +120,7 @@
   return s.hp;
  }
  function active(){return v.state.floor||v.state.transition||v.state.stairRide?[]:sites.filter(s=>s.floor===floor());}
- g.levelSites={sites,labels,active,unlock,strike,remove,activateLever,progression:progressionState};
+ g.levelSites={sites,labels,active,unlock,strike,remove,activateLever,soulMarkers,progression:progressionState};
 })();
 
 

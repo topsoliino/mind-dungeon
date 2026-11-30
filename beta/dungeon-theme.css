@@ -764,3 +764,16 @@ body.dialogue-open :is(#hud,#xpHud,#wallet,#quickBar,#right,#coop-peer-tag,#noti
  #modal .ledger-tabs{gap:3px}
  #modal .ledger-tabs button{font-size:11px;padding:4px 6px}
 }
+
+.rocky-compact{display:none}
+@media(pointer:coarse),(max-width:760px){
+ #rocky-level-status .rocky-full{display:none}
+ #rocky-level-status .rocky-compact{display:inline}
+ body.mobile-iso.mobile-playing #mobile-stick{background:#211c2380;border-color:#b9a89160;box-shadow:none}
+ body.mobile-iso.mobile-playing #mobile-buttons button{box-shadow:none;background:#322b2be0;border-color:#97816c}
+ body.mobile-iso.mobile-playing #mobile-buttons #attack{background:linear-gradient(160deg,#774852e8,#39252de8);border-color:#b78f84}
+ body.mobile-iso.mobile-playing #mobile-buttons #mobileInteract.context-ready{background:#355d58;border-color:#9bc8b1}
+ body.mobile-iso.mobile-playing #mobile-buttons #mobileSneak[aria-pressed=true]{background:#435e69;border-color:#91dde3}
+ #modal .ledger .rpg-right>button{min-height:44px}
+}
+body:not(.mobile-playing).mobile-iso #rocky-level-status{visibility:hidden}

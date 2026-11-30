@@ -10,6 +10,11 @@ on:
       - beta/dungeon-guardian*.js
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
+      - beta/dungeon-soul-rig.js
+      - beta/dungeon-loot.js
+      - beta/dungeon-theme.css
+      - beta/alley-level-sites.js
+      - tools/check-dungeon-loot.cjs
       - tools/check-merchant-browser.cjs
       - tools/check-guardian-equipment-browser.cjs
       - tools/check-unified-campaign*.cjs
@@ -22,6 +27,11 @@ on:
       - beta/dungeon-guardian*.js
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
+      - beta/dungeon-soul-rig.js
+      - beta/dungeon-loot.js
+      - beta/dungeon-theme.css
+      - beta/alley-level-sites.js
+      - tools/check-dungeon-loot.cjs
       - tools/check-merchant-browser.cjs
       - tools/check-guardian-equipment-browser.cjs
       - beta/art/player-study/guardian-*.glb
@@ -36,7 +46,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check routing and save migration
-        run: node tools/check-unified-campaign.cjs
+        run: |
+          node tools/check-unified-campaign.cjs
+          node tools/check-dungeon-loot.cjs
       - name: Verify baked equipment files
         run: python3 tools/check-guardian-equipment.py
       - name: Install browser
