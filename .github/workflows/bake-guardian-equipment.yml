@@ -2,7 +2,7 @@ name: Bake modular Guardian equipment
 on:
   workflow_dispatch:
   push:
-    branches: [main, guardian-modular-equipment]
+    branches: [main, guardian-modular-equipment, unified-3d-character-creator]
     paths:
       - .github/workflows/bake-guardian-equipment.yml
       - tools/build-guardian-equipment.py
