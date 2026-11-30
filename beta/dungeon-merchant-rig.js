@@ -100,20 +100,26 @@ export function createMerchantModel(){
  bar('Long neck',[0,1.85,0],[0,2.07,.011],.074,.07,skin);
  const head=new Group();head.name='Bat head';root.add(head);
  oval('Angular skull',0,2.12,.025,.134,.172,.12,skin,head);
- oval('Forward snout',0,2.058,.133,.085,.064,.10,muzzle,head);
- oval('Bat nose',0,2.079,.218,.039,.028,.025,black,head);
- oval('Lower jaw',0,2.017,.142,.065,.028,.071,skin,head);
+ oval('Short broad bat snout',0,2.058,.118,.089,.057,.063,muzzle,head);
+ oval('Bat nose',0,2.085,.176,.045,.023,.020,black,head);
+ wedge('Raised nose leaf',[[-.026,2.08,.188],[0,2.152,.163],[.026,2.08,.188],[0,2.072,.204]],muzzle,head);
+ oval('Lower jaw',0,2.017,.113,.065,.026,.057,skin,head);
  for(const sign of [-1,1]){
   oval('Cheekbone',sign*.095,2.098,.097,.046,.066,.041,muzzle,head);
-  oval('Deep eye socket',sign*.069,2.158,.122,.041,.028,.025,black,head);
-  oval('Amber eye',sign*.069,2.157,.143,.019,.014,.010,eye,head);
-  oval('Pupil',sign*.069,2.157,.152,.006,.012,.004,black,head);
+  oval('Deep eye socket',sign*.069,2.158,.122,.037,.023,.025,black,head);
+  oval('Amber eye',sign*.069,2.157,.143,.016,.010,.010,eye,head);
+  oval('Pupil',sign*.069,2.157,.152,.005,.009,.004,black,head);
   bar('Brow', [sign*.035,2.19,.137],[sign*.109,2.175,.117],.018,.022,skin,head);
   // Thick tapered ear with a recessed membrane, not a flat icon.
   const x=sign;
-  wedge('Outer ear',[[x*.052,2.22,.025],[x*.122,2.47,.025],[x*.235,2.66,-.014],[x*.205,2.36,-.032],[x*.13,2.21,.008]],skin,head);
-  wedge('Inner ear',[[x*.086,2.25,.04],[x*.142,2.46,.04],[x*.214,2.61,.008],[x*.177,2.35,.007]],ear,head);
-  bar('Ear rim',[x*.13,2.23,.017],[x*.235,2.66,-.014],.021,.004,skin,head);
+  const outer=[[x*.078,2.19,.028],[x*.087,2.36,.018],[x*.185,2.53,-.018],[x*.303,2.47,-.065],[x*.278,2.33,-.018],[x*.173,2.205,.019]];
+  const back=outer.map(([a,b,c])=>[a,b,c-.027]);
+  wedge('Outer bat ear',outer,skin,head);wedge('Ear back',back,skin,head);
+  for(let i=0;i<outer.length;i++){const j=(i+1)%outer.length;wedge('Ear edge',[outer[i],outer[j],back[j],back[i]],skin,head);}
+  wedge('Recessed ear membrane',[[x*.117,2.24,.037],[x*.116,2.355,.032],[x*.188,2.485,.001],[x*.265,2.44,-.039],[x*.238,2.34,.005],[x*.172,2.24,.034]],ear,head);
+  bar('Ear cartilage',[x*.145,2.235,.041],[x*.188,2.45,.012],.018,.008,skin,head);
+  oval('Tragus',x*.129,2.238,.057,.035,.057,.022,skin,head);
+  wedge('Cheek fur tuft',[[x*.10,2.115,.063],[x*.168,2.073,.04],[x*.122,2.025,.054]],skin,head);
  }
  return root;
 }

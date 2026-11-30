@@ -157,7 +157,7 @@ const enemyRigReady=alley?skeletonReady.then(async()=>{
 }):Promise.resolve();
 const ratReady=alley?ratArt.load():Promise.resolve();
 let merchantRig=null,merchantTurnFrame=null,merchantTurnDuration=1650;
-const merchantReady=alley?import('./beta/dungeon-merchant-rig.js?v=1').then(module=>{
+const merchantReady=alley?import('./beta/dungeon-merchant-rig.js?v=2').then(module=>{
  merchantRig=module.createMerchantRig();
  merchantTurnFrame=module.turnFrame;merchantTurnDuration=module.TURN_MS;
 }).catch(error=>console.warn('3D-Händler konnte nicht geladen werden:',error)):Promise.resolve();
