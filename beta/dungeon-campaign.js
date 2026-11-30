@@ -17,7 +17,7 @@
   for(const key of ['solved','questionReview','questionSeen','questionCount','bones','rubies'])if(data[key]!==undefined)next[key]=data[key];
   for(const key of ['x','y','fall','floorEnemies','deathRecap','startHammerTaken','startWeaponsTaken','underpass'])delete next[key];
   // The internal world builder needs empty collections, not deleted keys.
-  next.opened=[];next.gates={};next.access={};next.floorArchives={};next.defeated=[];
+  next.opened=[];next.gates={};next.access={};next.floorArchives={};next.defeated=[];next.floorEnemies=null;
   return next;
  }
  function menuURL(base){const url=new URL('beta/index.html',base);url.searchParams.set('menu','1');url.searchParams.set('v','artwork2');return url;}
