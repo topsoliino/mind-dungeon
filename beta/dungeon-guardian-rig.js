@@ -1,6 +1,6 @@
 import {
  ACESFilmicToneMapping, AnimationMixer, BoxGeometry, Mesh, MeshStandardMaterial, DirectionalLight, Group, HemisphereLight,
- LoopOnce, OrthographicCamera, Scene, Quaternion, Vector3, WebGLRenderer
+ LoopOnce, Matrix4, OrthographicCamera, Scene, Quaternion, Vector3, WebGLRenderer
 } from './vendor/guardian-three/three.js';
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
@@ -19,9 +19,13 @@ function light(scene,color,intensity,x,y,z){
  scene.add(lamp);
 }
 
+const polearms=new Set(['spear','farm-scythe','dark-scythe','great-scythe']);
+const armoryIds=['greatsword','dagger','staff','bow',...polearms];
+const armorSlots=['helmet','chest','legs','boots'];
+const armorKey=armor=>armorSlots.map(slot=>armor?.[slot]||'plain-'+slot).join('|');
 function visibleParts(clip,progress,armed){
  const visible=new Set();
- if(armed)visible.add(['hammer','greatsword','dagger','bow','staff'].includes(armed)?armed:'sword');
+ if(armed)visible.add(['hammer',...armoryIds].includes(armed)?armed:'sword');
  if(clip.startsWith('eat')){
   if(progress>=.1&&progress<.86)visible.add('face');
   if(progress>=.24&&progress<.80)visible.add(progress<.53?'bread':'bite');
@@ -81,25 +85,84 @@ export async function loadRig(url,clips={}){
   camera.position.set(0,1.01+6*Math.sin(elevation),6*Math.cos(elevation));
   camera.lookAt(0,1.01,0);
   camera.updateMatrixWorld();
-  const ground=displaySize*(.5-new Vector3().project(camera).y/2);
+  let currentDisplaySize=displaySize,ground=displaySize*(.5-new Vector3().project(camera).y/2);
+  let largeFrame=false;
+  function fitPolearmFrame(armed){
+   const large=polearms.has(armed);if(large===largeFrame)return;
+   largeFrame=large;
+   const span=large?4.7:field;
+   camera.left=camera.bottom=-span/2;camera.right=camera.top=span/2;
+   camera.updateProjectionMatrix();
+   currentDisplaySize=displaySize*span/field;
+   ground=currentDisplaySize*(.5-new Vector3().project(camera).y/2);
+  }
   const attachments=[];
   pivot.traverse(node=>{if(node.userData.guardian_part)attachments.push(node);});
 
   let armoryRequest,bow,arrow;
   const strings=[];
   function loadArmory(){
-   armoryRequest??=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-armory.glb',import.meta.url).href).then(asset=>{
-    for(const id of ['greatsword','dagger','staff','bow']){
+   armoryRequest??=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-armory.glb?v=polearms1',import.meta.url).href).then(asset=>{
+    for(const id of armoryIds){
      const part=asset.scene.getObjectByName(id);
+     if(!part)continue;
      gltf.scene.getObjectByName(id==='bow'?'GloveL':'GripR').add(part);
      part.userData.guardian_part=id;part.visible=false;attachments.push(part);
      if(id==='bow')bow=part;
     }
-    arrow=asset.scene.getObjectByName('nockedArrow');bow.add(arrow);
+    arrow=asset.scene.getObjectByName('nockedArrow');if(!bow||!arrow)return;bow.add(arrow);
     const cord=new MeshStandardMaterial({color:0xc1ae8d});
     for(let i=0;i<2;i++){const strand=new Mesh(new BoxGeometry(.006,1,.006),cord);bow.add(strand);strings.push(strand);}
     previousPose='';
    }).catch(error=>{armoryRequest=null;console.warn(error);});
+  }
+  // Equipment is exported from the original rig's rest pose. Preserve
+  // each mesh's transform relative to its actual skeleton joint.
+  const originalArmor=new Map(), modularArmor=new Map();
+  const normalized=name=>name.toLowerCase().replace(/[^a-z]/g,'');
+  const originals={
+   helmet:/^(closehelm|visorandcheekplates|visorslit|raisedbrow|visorcenterridge|visorvent|crimsoncrest)/,
+   chest:/^(quiltedgambeson|waistandfauld|battlecuirass|ridgedbreastplate|etchedbreastplatecrest|waistbelt|bronzeclasp|beltrivet|tabard|ribbedgorget|halfmantle|paddedupperarm|segmentedpauldron|pauldronplate|vambrace)/,
+   legs:/^(upperlegplate|ribbedgreave|kneeboss)/,
+   boots:/^(sabatons|articulatedtoeplate)/
+  };
+  gltf.scene.traverse(node=>{
+   if(node.isBone||node.userData.guardian_part)return;
+   for(const [slot,pattern] of Object.entries(originals)){
+    if(pattern.test(normalized(node.name))){originalArmor.set(node,slot);break;}
+   }
+  });
+  let armorRequest,armorReady=false,appliedArmor='';
+  function loadArmor(){
+   armorRequest??=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-equipment.glb?v=1',import.meta.url).href).then(asset=>{
+    asset.scene.updateMatrixWorld(true);
+    const rows=[];
+    asset.scene.traverse(node=>{
+     const id=node.userData.guardian_equipment,bone=node.userData.guardian_bone;
+     if(!id||!bone)return;
+     const from=asset.scene.getObjectByName(bone),to=gltf.scene.getObjectByName(bone);
+     if(!from||!to)throw Error('Missing equipment joint '+bone);
+     rows.push({id,node,to,local:from.matrixWorld.clone().invert().multiply(node.matrixWorld)});
+    });
+    if(new Set(rows.map(row=>row.id)).size!==40)throw Error('Incomplete modular equipment export');
+    for(const {id,node,to,local} of rows){
+     to.add(node);local.decompose(node.position,node.quaternion,node.scale);
+     node.visible=false;
+     if(!modularArmor.has(id))modularArmor.set(id,[]);
+     modularArmor.get(id).push(node);
+    }
+    armorReady=true;appliedArmor='';previousPose='';
+   }).catch(error=>{console.warn('Modular Guardian armor unavailable',error);});
+  }
+  function applyArmor(armor){
+   if(armor===undefined||!armorReady)return;
+   const key=armorKey(armor);if(appliedArmor===key)return;
+   appliedArmor=key;
+   const selected=new Set(armorSlots.map(slot=>{
+    const id=armor?.[slot];return id?.endsWith('-'+slot)&&modularArmor.has(id)?id:'plain-'+slot;
+   }));
+   for(const [id,nodes] of modularArmor)for(const node of nodes)node.visible=selected.has(id);
+   for(const [node,slot] of originalArmor)node.visible=![...selected].some(id=>id.endsWith('-'+slot));
   }
   // Two-link IK keeps both gloves attached while the torso turns or walks.
   function reachHand(side,goal,pole){
@@ -154,6 +217,38 @@ export async function loadRig(url,clips={}){
     strand.position.copy(nock).lerp(tip,.5);strand.scale.y=line.length();
     strand.quaternion.setFromUnitVectors(new Vector3(0,1,0),line.normalize());
    });
+  }
+  // Align both hands with the rigid shaft on every combat frame.
+  function polearmPose(id,clip,t){
+   const grip=gltf.scene.getObjectByName('GripR');
+   if(!grip)return;
+   const thrust=id==='spear',heavy=clip.startsWith('heavy-'),charge=clip.startsWith('charge-');
+   const roll=clip==='roll-attack-sword'||clip==='roll-attack-hammer',strike=lightClip(clip)||heavy||roll;
+   if(!charge&&!strike&&!/^(idle|walk|gait|sprint|sneak|crouch-idle)/.test(clip))return;
+   const hit=roll?.46:heavy?.28:clip==='up'?.43:.51,sign=clip==='up'?-1:1;
+   let yaw=thrust?.14:sign*.75,extension=0,lift=0;
+   if(charge){yaw=thrust?.06:sign*(id==='great-scythe'?1.65:1.45);extension=-.10*ease(t);lift=.08*ease(t);}
+   if(strike){
+    const pre=t<hit;
+    const wind=arch(t,0,hit*.47,hit),drive=pre?ease(t/hit):1-ease((t-hit)/(1-hit));
+    if(thrust){yaw=0;extension=.22*drive-.12*wind;lift=.035*drive;}
+    else {
+     const arc=id==='great-scythe'?1.68:id==='dark-scythe'?1.49:1.34;
+     yaw=sign*(pre?arc*(1-ease(t/hit)): -arc*Math.sin(Math.PI*ease((t-hit)/(1-hit))));
+     extension=.045*drive;lift=.11*wind-.045*drive;
+     turn('Hips',0,yaw*.13,0);turn('Chest',0,yaw*.25,0);
+    }
+    if(thrust){turn('Chest',-.12*drive,0,0);turn('Hips',-.045*drive,0,0);}
+   }
+   const axis=new Vector3(Math.sin(yaw),thrust?.10:.20+lift,Math.cos(yaw)).normalize();
+   const center=new Vector3(.015,1.18+lift,.12+extension);
+   reachHand('R',pivot.localToWorld(center.clone().addScaledVector(axis,-.14)),pivot.localToWorld(new Vector3(.72,.94,.06)));
+   saveJoint(grip);
+   const tangent=new Vector3(axis.z,0,-axis.x).normalize();
+   const basis=new Matrix4().makeBasis(tangent,axis,new Vector3().crossVectors(tangent,axis).normalize());
+   const rotation=pivot.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromRotationMatrix(basis));
+   grip.quaternion.copy(grip.parent.getWorldQuaternion(new Quaternion()).invert().multiply(rotation));
+   reachHand('L',grip.localToWorld(new Vector3(0,thrust?.36:.35,0)),pivot.localToWorld(new Vector3(-.72,1.02,.08)));
   }
   let hammerRequest;
   function prepareHammer(){
@@ -298,11 +393,14 @@ export async function loadRig(url,clips={}){
   turn('Hips',0,steer,0);turn('Chest',0,-steer,0);
  }
  let yaw=null,previousTime=null,previousPose='',previousClip=null,transition=null;
- let lastDrawTime=-Infinity,lastArmed=null;
+ let lastDrawTime=-Infinity,lastArmed=null,lastArmor='';
   return {
-   canvas,displaySize,ground,prepareHammer,
+   canvas,prepareHammer,
+   get displaySize(){return currentDisplaySize;},
+   get ground(){return ground;},
+   get equipmentState(){return {armorReady,armor:[...modularArmor].filter(([,nodes])=>nodes.some(node=>node.visible)).map(([id])=>id),weapon:attachments.filter(node=>node.visible&&armoryIds.includes(node.userData.guardian_part)).map(node=>node.userData.guardian_part)};},
    get backend(){return renderer.isWebGLRenderer?'WebGL':'Canvas 2D';},
-   render(clip,[start,count],progress,viewAngle,armed,time,gait=null){
+   render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined){
     const angle=Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
     // The previous guardian renderer did GPU skinned animation + synchronized
     // GPU->CPU framebuffer readback + a Phaser texture upload on EVERY tick.
@@ -311,11 +409,12 @@ export async function loadRig(url,clips={}){
     // Never delay a new attack clip, gear state or significant turn.
     const measured=window.__mindDiagnostics?.fps||60;
     const interval=1/(measured<22?12:measured<32?18:measured<45?25:36);
-    const urgent=clip!==previousClip||armed!==lastArmed||
+    const nextArmor=armor===undefined?'':armorKey(armor);
+    const urgent=clip!==previousClip||armed!==lastArmed||nextArmor!==lastArmor||
      yaw===null||Math.abs(Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw)))>
       (measured<32?.21:.12);
     if(!urgent&&time-lastDrawTime<interval)return false;
-    lastDrawTime=time;lastArmed=armed;
+    lastDrawTime=time;lastArmed=armed;lastArmor=nextArmor;
     const dt=previousTime===null?0:Math.min(.1,Math.max(0,time-previousTime));
     previousTime=time;
     const difference=yaw===null?0:Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
@@ -326,13 +425,16 @@ export async function loadRig(url,clips={}){
      }))};
     }
     previousClip=clip;
-    const pose=clip+'|'+progress+'|'+yaw+'|'+armed+'|'+(gait?gait.phase+'|'+gait.angle:'');
+    const pose=clip+'|'+progress+'|'+yaw+'|'+armed+'|'+nextArmor+'|'+(gait?gait.phase+'|'+gait.angle:'');
     if(pose===previousPose&&!transition)return false;
     previousPose=pose;
     pivot.rotation.y=yaw;
-    if(['dagger','greatsword','staff','bow'].includes(armed)&&!armoryRequest)loadArmory();
+    fitPolearmFrame(armed);
+    if(armoryIds.includes(armed)&&!armoryRequest)loadArmory();
+    if(armor!==undefined&&!armorRequest)loadArmor();
+    applyArmor(armor);
     const visible=visibleParts(clip,progress,armed);
-    for(const node of attachments)node.visible=visible.has(node.userData.guardian_part);
+    for(const node of attachments)node.visible=visible.has(node.userData.guardian_part)&&!(armorReady&&armor!==undefined&&node.userData.guardian_part==='face');
     action.paused=false;
     action.enabled=true;
     const fallbackLadder=!bakedLadder&&(clip==='climb-up'||clip==='climb-down');
@@ -341,9 +443,10 @@ export async function loadRig(url,clips={}){
     restoreJoints();
     const bowShot=armed==='bow'&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
     const staffCast=armed==='staff'&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
-    mixer.setTime(((bowShot||staffCast)?clips.idle[0]:playingStart+clamp(progress)*(playingCount-1))/frameRate);
+    const polearmAttack=polearms.has(armed)&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
+    mixer.setTime(((bowShot||staffCast||polearmAttack)?clips.idle[0]:playingStart+clamp(progress)*(playingCount-1))/frameRate);
     const strike=lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('roll-attack');
-    if(armed!=='bow'&&armed!=='staff')attackPose(clip,clamp(progress),armed==='hammer'||armed==='greatsword');
+    if(armed!=='bow'&&armed!=='staff'&&!polearms.has(armed))attackPose(clip,clamp(progress),armed==='hammer'||armed==='greatsword');
     if(strike){
      const arc=Math.sin(Math.PI*clamp(progress)*2)*Math.sin(Math.PI*clamp(progress));
      if(armed==='greatsword'){turn('Chest',0,-.47*arc,0);turn('ArmR',-.16*arc,0,-.32*arc);}
@@ -392,6 +495,7 @@ export async function loadRig(url,clips={}){
      if(t===1)transition=null;
     }
     if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
+    if(polearms.has(armed))polearmPose(armed,clip,clamp(progress));
     book.visible=clip==='knowledge'&&progress>.18;
     if(book.visible){
      if(hands.length===2){
