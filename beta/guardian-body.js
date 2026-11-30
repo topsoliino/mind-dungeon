@@ -24,7 +24,7 @@ export function feminineArmorGeometry(mesh,bone){
  }
  attr.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();geometry.computeBoundingBox();return geometry;
 }
-export function installGuardianBody(rest,actor,slots,dyes){
+export function installGuardianBody(rest,actor,slots,dyes,shapes=new Map()){
  const geometries=[],materials=[];
  const material=(name,color,roughness,type)=>{
   const m=new MeshStandardMaterial({name,color,roughness,metalness:0});materials.push(m);
@@ -46,7 +46,13 @@ export function installGuardianBody(rest,actor,slots,dyes){
   const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
   geometry.setIndex(index);geometry.computeVertexNormals();geometry.computeBoundingSphere();geometries.push(geometry);
   const node=new Mesh(geometry,mat);node.name=label;node.visible=false;target.add(node);
-  if(!slots.has(id))slots.set(id,[]);slots.get(id).push(node);return node;
+  if(!slots.has(id))slots.set(id,[]);slots.get(id).push(node);
+  if(/^(Chest|Hips)$/.test(bone)&&/^(wanderer|scholar|hunter|knight|shadow|pathfinder|bastion|emberheart|windstep)-/.test(id)){
+   const female=geometry.clone(),attr=female.attributes.position,v=new Vector3();
+   for(let i=0;i<attr.count;i++){v.fromBufferAttribute(attr,i).applyMatrix4(source.matrixWorld);v.x*=taper(v.y);v.applyMatrix4(inverse);attr.setXYZ(i,v.x,v.y,v.z);}
+   attr.needsUpdate=true;female.computeVertexNormals();female.computeBoundingSphere();female.computeBoundingBox();shapes.set(node,{male:geometry,female});
+  }
+  return node;
  };
  const profile=(id,label,bone,levels,mat,n=16)=>add(id,label,bone,levels.map(([z,cx,cy,rx,ry])=>Array.from({length:n},(_,i)=>{
   const angle=i*2*Math.PI/n;return [cx+rx*Math.cos(angle),cy+ry*Math.sin(angle),z];

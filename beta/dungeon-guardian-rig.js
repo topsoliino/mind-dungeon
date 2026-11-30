@@ -5,7 +5,7 @@ import {
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
 import {createCanvasRenderer} from './guardian-canvas.js';
-import {installGuardianBody,feminineArmorGeometry} from './guardian-body.js?v=2';
+import {installGuardianBody,feminineArmorGeometry} from './guardian-body.js?v=3';
 
 const gameRenderSize=176;
 const displaySize=110;
@@ -157,7 +157,7 @@ export async function loadRig(url,clips={},options={}){
      const bone=node.userData.guardian_bone;
      node.traverse(mesh=>{if(!mesh.isMesh)return;const geometry=feminineArmorGeometry(mesh,bone);if(geometry)feminineMeshes.set(mesh,{male:mesh.geometry,female:geometry});});
     }
-    bodyMeshes=installGuardianBody(asset.scene,gltf.scene,modularArmor,dyeMaterials);
+    bodyMeshes=installGuardianBody(asset.scene,gltf.scene,modularArmor,dyeMaterials,feminineMeshes);
     for(const {id,node,to,local} of rows){
      if(['plain-chest','plain-legs','plain-boots'].includes(id))continue;
      to.add(node);local.decompose(node.position,node.quaternion,node.scale);
@@ -172,7 +172,7 @@ export async function loadRig(url,clips={},options={}){
       });
       mesh.material=Array.isArray(mesh.material)?copies:copies[0];
      });
-     if(id==='plain-helmet'&&/hair cap/i.test(node.name))hairCaps.push(node);
+     if(id==='plain-helmet'&&/hair[\s_.-]*cap/i.test(node.name))hairCaps.push(node);
      if(!modularArmor.has(id))modularArmor.set(id,[]);
      modularArmor.get(id).push(node);
     }
