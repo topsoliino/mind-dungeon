@@ -6,7 +6,8 @@ const fs=require('node:fs');
  const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:900}});
-  const errors=[];page.on('pageerror',err=>errors.push(err.message));
+  const errors=[];page.on('pageerror',err=>{errors.push(err.message);console.error('PAGE ERROR:',err.stack||err.message);});
+  page.on('console',msg=>{if(msg.type()==='error')console.error('BROWSER:',msg.text());});
   page.on('dialog',dialog=>dialog.accept());
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.locator('#md-create').waitFor({timeout:60000});
@@ -32,7 +33,7 @@ const fs=require('node:fs');
   await page.locator('#md-name').fill('Regression Archer');
   await page.locator('#md-begin').click();
   await page.waitForURL(/spiel=1/, {timeout:30000});
-  await page.waitForFunction(()=>window.__mindDiagnostics?.isPlaying&&window.__mindGuardianRig,null,{timeout:90000});
+  try{await page.waitForFunction(()=>window.__mindDiagnostics?.isPlaying&&window.__mindGuardianRig,null,{timeout:90000});}catch(error){console.error('Startup diagnostics:',await page.evaluate(()=>({url:location.href,modal:document.querySelector('#modalWrap')?.dataset.screen,stage:document.querySelector('[data-stage]')?.textContent,loading:!document.querySelector('#dungeon-loading')?.hidden,art:window.__mindArtStatus,diagnostics:!!window.__mindDiagnostics})).catch(String),errors);throw error;}
   const getSave=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mind-dungeon-shadowbound-beta-v08-rocky-campaign-v1')));
   let save=await getSave();
   assert.equal(save.character.name,'Regression Archer');
