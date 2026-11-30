@@ -22,7 +22,7 @@
   root.__mindBuildId=activeId;
  }
  function versionInfo(){
-  return 'Beta v0.8 · Build '+activeId;
+  return 'Shadowbound · Build '+activeId;
  }
  // Deliberately inspect the FINAL embedded game script, not the 30+ small
  // helper scripts, so a cached browser page can be compared with Pages.
@@ -35,12 +35,12 @@
  }
  function panel(){
   return '<section class="md-version-panel" id="md-version-panel" aria-label="Spielversion und Updates">'+
-   '<div class="md-version-label">AKTUELLE TESTVERSION <span id="md-version-local">Build wird erkannt …</span></div>'+
+   '<div class="md-version-label">AKTUELLE VERSION <span id="md-version-local">Build wird erkannt …</span></div>'+
    '<p class="md-version-status" role="status" id="md-version-status">Online-Stand wird geprüft …</p>'+
    '<div class="md-version-actions">'+
    '<button type="button" id="md-version-check">Updates prüfen</button>'+
-   '<button type="button" class="primary" id="md-version-load">▶ Neueste Beta starten</button></div>'+
-   '<small>Startet direkt den aktuellen isometrischen Playtest mit frisch geladenen Skripten und Animationen. Spielstände bleiben erhalten.</small>'+
+   '<button type="button" class="primary" id="md-version-load">▶ Aktuelle Version öffnen</button></div>'+
+   '<small>Öffnet die aktuelle Version mit frisch geladenen Skripten und Animationen. Spielstände bleiben erhalten.</small>'+
    '</section>';
  }
  function latestURL(){
@@ -48,16 +48,8 @@
   const query=new URLSearchParams(location.search);
   // Keep requested world/seed/render mode. Never forward OAuth fragments,
   // auth tokens, or unrelated tracking parameters to the game.
-  for(const key of ['szene','modus','seed','region','level','run','storey','entry','treppe','boss-test','renderer','debug-art','enemy3d']){
+  for(const key of ['spiel','szene','modus','seed','region','level','run','storey','entry','treppe','boss-test','renderer','debug-art','enemy3d']){
    if(query.has(key))target.searchParams.set(key,query.get(key));
-  }
-  // The default title leads to the real procedural test, not another title.
-  // Preserve explicit boss/scene choices for active playtests.
-  if(!target.searchParams.has('szene')&&!target.searchParams.has('boss-test')){
-   target.searchParams.set('szene','gasse');
-   target.searchParams.set('modus','generator');
-   target.searchParams.set('region','rocky-coast');
-   if(!target.searchParams.has('run'))target.searchParams.set('run',String(Date.now()>>>0));
   }
   return target;
  }
@@ -96,7 +88,7 @@
    }
   }catch(error){
    if(status.isConnected){
-    status.textContent='Online-Stand gerade nicht prüfbar. „Neueste Beta starten“ versucht es erneut.';
+    status.textContent='Online-Stand gerade nicht prüfbar. „Aktuelle Version öffnen“ versucht es erneut.';
     status.dataset.state='error';
    }
   }finally{if(button?.isConnected)button.disabled=false;}

@@ -7,15 +7,15 @@
  const clamp=value=>Math.max(0,Math.min(1,value));
  const hitClip=share=>share>=.36?'hit-down':share>=.16?'hit-strong':'hit-light';
 
- async function load(root){
+ async function load(root,options={}){
   const [response,settings]=await Promise.all([
    fetch(root+'guardian-frames.json?v=18'),fetch(root+'guardian-light-attacks.json?v=1').catch(()=>null)
   ]);
   if(!response.ok)throw new Error('Wächter-Animationen konnten nicht geladen werden.');
   const atlas=await response.json();
   if(settings?.ok)light=await settings.json();
-  const {loadRig}=await import('./dungeon-guardian-rig.js?v=weaponpose4');
-  const rig=await loadRig(root+'guardian-rig.glb.gz?v=3',atlas.clips);
+  const {loadRig}=await import('./dungeon-guardian-rig.js?v=creator3d1');
+  const rig=await loadRig(root+'guardian-rig.glb.gz?v=3',atlas.clips,options);
   return {atlas,rig};
  }
  function hitDistance(hit,progress){

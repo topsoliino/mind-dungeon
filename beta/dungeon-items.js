@@ -118,7 +118,7 @@ window.DungeonItems = (() => {
   const id=set+'-'+slot;
   return {id,kind:'armor',slot,set,kg:armorProfile(id).kg,name:name+'-'+label,color};
  }));
- const classArmorSets={guardian:'knight',duelist:'wanderer',scholar:'scholar',pilgrim:'pathfinder',archer:'hunter'};
+ const classArmorSets={guardian:'knight',duelist:'wanderer',scholar:'scholar',pilgrim:'pathfinder',archer:'hunter',shadow:'shadow'};
  function startingArmor(classId){
   return Object.fromEntries(armorItems.filter(piece=>piece.set===classArmorSets[classId]).map(piece=>[piece.slot,piece.id]));
  }
