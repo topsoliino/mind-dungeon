@@ -6,7 +6,7 @@ import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
 import {createCanvasRenderer} from './guardian-canvas.js';
 
-const renderSize=176;
+const gameRenderSize=176;
 const displaySize=110;
 const field=3.23;
 const elevation=Math.atan(1/Math.sqrt(2));
@@ -20,7 +20,7 @@ function light(scene,color,intensity,x,y,z){
 }
 
 const polearms=new Set(['spear','farm-scythe','dark-scythe','great-scythe']);
-const armoryIds=['greatsword','dagger','staff','bow',...polearms];
+const armoryIds=['greatsword','dagger','staff','bow','rapier','blade',...polearms];
 const armorSlots=['helmet','chest','legs','boots'];
 const armorKey=armor=>armorSlots.map(slot=>armor?.[slot]||'plain-'+slot).join('|');
 function visibleParts(clip,progress,armed){
@@ -39,7 +39,8 @@ function visibleParts(clip,progress,armed){
  return visible;
 }
 
-export async function loadRig(url,clips={}){
+export async function loadRig(url,clips={},options={}){
+ const preview=Boolean(options.preview),renderSize=preview?512:gameRenderSize;
  let renderer;
  try{
   renderer=new WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
@@ -82,7 +83,8 @@ export async function loadRig(url,clips={}){
   light(scene,0xffdfb7,3.4,-3,5,4);
   light(scene,0xb8ccff,1.9,3,4,-4);
   const camera=new OrthographicCamera(-field/2,field/2,field/2,-field/2,.1,30);
-  camera.position.set(0,1.01+6*Math.sin(elevation),6*Math.cos(elevation));
+  const tilt=preview?.12:elevation;
+  camera.position.set(0,1.01+6*Math.sin(tilt),6*Math.cos(tilt));
   camera.lookAt(0,1.01,0);
   camera.updateMatrixWorld();
   let currentDisplaySize=displaySize,ground=displaySize*(.5-new Vector3().project(camera).y/2);
@@ -132,7 +134,8 @@ export async function loadRig(url,clips={}){
     if(pattern.test(normalized(node.name))){originalArmor.set(node,slot);break;}
    }
   });
-  let armorRequest,armorReady=false,appliedArmor='';
+  let armorRequest,armorReady=false,appliedArmor='',appliedLook='';
+  const dyeMaterials=new Map();
   function loadArmor(){
    armorRequest??=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-equipment.glb?v=1',import.meta.url).href).then(asset=>{
     asset.scene.updateMatrixWorld(true);
@@ -148,6 +151,16 @@ export async function loadRig(url,clips={}){
     for(const {id,node,to,local} of rows){
      to.add(node);local.decompose(node.position,node.quaternion,node.scale);
      node.visible=false;
+     node.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+      const copies=materials.map(material=>{
+       const name=material.name.toLowerCase(),type=name.endsWith(' face')?'skin':name.endsWith(' hair')?'hair':name.endsWith(' shell')&&material.metalness<.2?'color':null;
+       if(!type)return material;
+       const copy=material.clone();dyeMaterials.set(copy,{type,base:copy.color.clone()});return copy;
+      });
+      mesh.material=Array.isArray(mesh.material)?copies:copies[0];
+     });
      if(!modularArmor.has(id))modularArmor.set(id,[]);
      modularArmor.get(id).push(node);
     }
@@ -163,6 +176,20 @@ export async function loadRig(url,clips={}){
    }));
    for(const [id,nodes] of modularArmor)for(const node of nodes)node.visible=selected.has(id);
    for(const [node,slot] of originalArmor)node.visible=![...selected].some(id=>id.endsWith('-'+slot));
+  }
+  function applyAppearance(look){
+   if(!look||!armorReady)return;
+   const key=[look.color,look.skin,look.hair,look.gender].join('|');
+   if(key===appliedLook)return;appliedLook=key;
+   for(const [material,{type,base}] of dyeMaterials){
+    const value=look[type];material.color.copy(base);
+    if(typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value)){
+     if(type==='color')material.color.lerp(base.clone().set(value),.48);
+     else material.color.set(value);
+    }
+   }
+   // Retain the same armature and equipment sockets for either silhouette.
+   gltf.scene.scale.x=look.gender==='female'?.91:1;
   }
   // Two-link IK keeps both gloves attached while the torso turns or walks.
   function reachHand(side,goal,pole){
@@ -413,16 +440,16 @@ export async function loadRig(url,clips={}){
    get ground(){return ground;},
    get equipmentState(){return {armorReady,armor:[...modularArmor].filter(([,nodes])=>nodes.some(node=>node.visible)).map(([id])=>id),weapon:attachments.filter(node=>node.visible&&armoryIds.includes(node.userData.guardian_part)).map(node=>node.userData.guardian_part)};},
    get backend(){return renderer.isWebGLRenderer?'WebGL':'Canvas 2D';},
-   render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined){
-    const angle=Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
+   render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined,look=undefined){
+    const angle=preview?viewAngle:Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
     // The previous guardian renderer did GPU skinned animation + synchronized
     // GPU->CPU framebuffer readback + a Phaser texture upload on EVERY tick.
     // Animate at up to 40 FPS while the PLAYER POSITION keeps moving at 60.
     // When hardware is under load, lower only the expensive pose sampling.
     // Never delay a new attack clip, gear state or significant turn.
     const measured=window.__mindDiagnostics?.fps||60;
-    const interval=1/(measured<22?12:measured<32?18:measured<45?25:36);
-    const nextArmor=armor===undefined?'':armorKey(armor);
+    const interval=1/(preview?24:measured<22?12:measured<32?18:measured<45?25:36);
+    const nextArmor=(armor===undefined?'':armorKey(armor))+'|'+[look?.color,look?.skin,look?.hair,look?.gender].join('|');
     const urgent=clip!==previousClip||armed!==lastArmed||nextArmor!==lastArmor||
      yaw===null||Math.abs(Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw)))>
       (measured<32?.21:.12);
@@ -445,8 +472,9 @@ export async function loadRig(url,clips={}){
     fitPolearmFrame(armed);
     if(armoryIds.includes(armed)&&!armoryRequest)loadArmory();
     if(armor!==undefined&&!armorRequest)loadArmor();
-    applyArmor(armor);
+    applyArmor(armor);applyAppearance(look);
     const visible=visibleParts(clip,progress,armed);
+    if(['rapier','blade'].includes(armed)&&!attachments.some(node=>node.userData.guardian_part===armed))visible.add('sword');
     for(const node of attachments)node.visible=visible.has(node.userData.guardian_part)&&!(armorReady&&armor!==undefined&&node.userData.guardian_part==='face');
     action.paused=false;
     action.enabled=true;
@@ -529,6 +557,7 @@ export async function loadRig(url,clips={}){
    dispose(){
     action.stop();
     mixer.uncacheRoot(gltf.scene);
+    for(const material of dyeMaterials.keys())material.dispose();
     renderer.dispose?.();
     renderer.forceContextLoss?.();
    }
