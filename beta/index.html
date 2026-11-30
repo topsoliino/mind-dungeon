@@ -232,10 +232,11 @@ function saveRun(data){
  if(coopRoom)sessionStorage.setItem(coopAPI.key(coopRoom),text);
  else localStorage.setItem(saveStorageKey,text);
 }
-const storedCampaign=campaignAPI.read(localStorage,campaignKey);
+let storedCampaign=campaignAPI.read(localStorage,campaignKey);
 const legacySave=publicMenu?(campaignAPI.read(localStorage,sourceSaveKey)??(!accountId?campaignAPI.read(localStorage,'mind-dungeon-shadowbound-v03'):null)):null;
 const hasSavedHero=Boolean((storedCampaign??legacySave)?.character);
-const raw=campaign?JSON.stringify(storedCampaign):publicMenu?JSON.stringify(storedCampaign??legacySave):bossTest?localStorage.getItem(sourceSaveKey):null;
+const menuSource=storedCampaign??legacySave;
+const raw=campaign?JSON.stringify(storedCampaign):publicMenu?JSON.stringify(menuSource?{...menuSource,...run.freshRun(run.freshSeed()),solved:menuSource.solved,questionReview:menuSource.questionReview,questionCount:menuSource.questionCount,bones:menuSource.bones,rubies:menuSource.rubies}:null):bossTest?localStorage.getItem(sourceSaveKey):null;
 let save={hp:100,xp:0,gold:0,kills:0,packs:[]};
 try{if(raw)Object.assign(save,JSON.parse(raw));}catch(e){console.warn('Spielstand ist ungültig',e);}
 const packLibrary=new Map();
@@ -1371,8 +1372,13 @@ function clearAccountSession(){
 }
 async function mdRest(path,options={},authenticated=true){if(!mdConfig)throw Error('Supabase ist noch nicht konfiguriert');if(authenticated){if(!mdSession)throw Error('Bitte zuerst anmelden');if(Date.now()>mdSession.expires_at-60000)await mdRefresh()}const r=await fetch(mdConfig.url+'/rest/v1/'+path,{...options,headers:{apikey:mdConfig.publishableKey,...(authenticated?{Authorization:'Bearer '+mdSession.access_token}:{}),...(options?.headers||{})}});if(!r.ok)throw Error('Datenbankfehler '+r.status+': '+(await r.text()).slice(0,160));if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}
 async function mdAuth(action,email,password){if(!mdConfig)mdConfig=MD_PUBLIC_CONFIG;const url=action==='register'?'/auth/v1/signup?redirect_to='+encodeURIComponent('https://topsoliino.github.io/mind-dungeon/beta/'):'/auth/v1/token?grant_type=password';const r=await fetch(mdConfig.url+url,{method:'POST',headers:{apikey:mdConfig.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.msg||d.error_description||d.message||'Anmeldung fehlgeschlagen');if(d.access_token)mdSetSession(d);return !!d.access_token}
-async function syncSave(){if(testRun||coopRoom||!mdSession||saveBusy)return;saveBusy=true;try{await mdRest('character_saves?on_conflict=user_id,slot',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:mdSession.user.id,slot:mdSlot,data:{...save,packs:undefined,hp:player.hp,x:player.x,y:player.y,playtime:save.playtime},updated_at:new Date().toISOString()})})}catch(err){console.warn('Cloud-Speichern fehlgeschlagen:',err.message);throw err}finally{saveBusy=false}}
-let mdNavigatingToNewCharacter=false,deathPending=false;function persist(){if(publicMenu)return true;if(mdNavigatingToNewCharacter||deathPending||modalType==='game-error')return;
+async function syncSave(){if(testRun||coopRoom||!mdSession||saveBusy||publicMenu&&!hasSavedHero)return;saveBusy=true;try{await mdRest('character_saves?on_conflict=user_id,slot',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:mdSession.user.id,slot:mdSlot,data:publicMenu?{...storedCampaign??legacySave,packs:undefined,activePack:save.activePack}:{...save,packs:undefined,hp:player.hp,x:save.x,y:save.y,playtime:save.playtime},updated_at:new Date().toISOString()})})}catch(err){console.warn('Cloud-Speichern fehlgeschlagen:',err.message);throw err}finally{saveBusy=false}}
+let mdNavigatingToNewCharacter=false,deathPending=false;function persist(){if(publicMenu){
+ if(!hasSavedHero)return true;
+ try{const source=storedCampaign??legacySave;const next={...source,packs:save.packs,activePack:save.activePack};
+  if(storedCampaign){saveRun(next);storedCampaign=next;}return true;
+ }catch(error){console.warn(error);return false;}
+ }if(mdNavigatingToNewCharacter||deathPending||modalType==='game-error')return;
  const slots=save.quickSlots.map((key,i)=>slotItem(i)?key:null);
  save.hp=player.hp;save.x=vault?.start.x??player.x;save.y=vault?.start.y??player.y;
  save.underpass=world.underpassAt(player)?.id;
@@ -6203,7 +6209,7 @@ function packTitle(id=save.activePack){
 function startCampaign(data){
  if(!data?.character){mdCreator();return;}
  try{
-  const next=campaignAPI.migrate(data);
+  const next=campaignAPI.migrate(data,run.freshRun(run.freshSeed()));
   if(!storedCampaign&&legacySave)localStorage.setItem(campaignKey+'-legacy-backup',JSON.stringify(legacySave));
   saveRun(next);mdNavigatingToNewCharacter=true;
   sessionStorage.removeItem(rockyRunKey);
@@ -6211,6 +6217,10 @@ function startCampaign(data){
  }catch(error){alert('Spielstand konnte nicht geöffnet werden: '+error.message);}
 }
 function writeAndReload(data,resume,message='',transitionCue){
+ if(publicMenu){
+  save.activePack=data.activePack??save.activePack;setPackList(data.packs??save.packs);
+  persist();if(resume&&hasSavedHero)startCampaign({...storedCampaign??legacySave,packs:save.packs,activePack:save.activePack});else if(resume)mdCreator();else mdTitle();return;
+ }
  try{
   saveRun(data);
   mdNavigatingToNewCharacter=true;
@@ -6298,6 +6308,7 @@ function archiveRuns(){
  return [...others,{packId:save.activePack,state:run.snapshot(save)}];
 }
 function switchPack(packId,restart=false){
+ if(publicMenu){save.activePack=packId;persist();packMenu('Aktiver Fragenpool: '+packTitle(packId));return;}
  if(packId===save.activePack&&!restart){if(save.completed)trophyMenu(true);else resumeGame();return;}
  persist();
  const archived=archiveRuns();
@@ -6318,7 +6329,7 @@ function packMenu(status=''){
    const state=active?save:save.runs.find(r=>r.packId===id)?.state;
    const label=state?.completed?'Abgeschlossen':state?'Tiefe '+state.floor+'/'+LAST_DEPTH:'Neuer Dungeon';
    return '<div class="md-slot"><div><b>'+qEsc(packTitle(id))+'</b><br><small>'+
-    (active?'Aktiv · ':'')+label+'</small></div><div class="md-row"><button data-pack="'+i+'">'+(state?.completed?'Trophäe ansehen':state?'Fortsetzen':'Dungeon starten')+'</button>'+
+    (active?'Aktiv · ':'')+label+'</small></div><div class="md-row"><button data-pack="'+i+'">'+(publicMenu?(active?'Ausgewählt':'Auswählen'):state?.completed?'Trophäe ansehen':state?'Fortsetzen':'Dungeon starten')+'</button>'+
     (id===DEFAULT_PACK?'':'<button data-remove-pack="'+i+'" aria-label="'+qEsc(packTitle(id)+' entfernen')+'">Entfernen</button>')+'</div></div>';
   }).join('')
   +'<div class="md-actions"><button class="primary" id="md-import-pack">JSON importieren</button><button id="md-back">Zurück</button></div>','packs');
