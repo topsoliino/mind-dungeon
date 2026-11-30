@@ -5,7 +5,7 @@ import {
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
 import {createCanvasRenderer} from './guardian-canvas.js';
-import {installGuardianBody,feminineArmorGeometry} from './guardian-body.js?v=1';
+import {installGuardianBody,feminineArmorGeometry} from './guardian-body.js?v=2';
 
 const gameRenderSize=176;
 const displaySize=110;
@@ -121,7 +121,7 @@ export async function loadRig(url,clips={},options={}){
   }
   // Equipment is exported from the original rig's rest pose. Preserve
   // each mesh's transform relative to its actual skeleton joint.
-  const originalArmor=new Map(), modularArmor=new Map(), feminineMeshes=new Map(), originalHands=[];
+  const originalArmor=new Map(), modularArmor=new Map(), feminineMeshes=new Map(), originalHands=[], hairCaps=[];
   let bodyMeshes=null;
   const normalized=name=>name.toLowerCase().replace(/[^a-z]/g,'');
   const originals={
@@ -166,12 +166,13 @@ export async function loadRig(url,clips={},options={}){
       if(!mesh.isMesh)return;
       const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       const copies=materials.map(material=>{
-       const name=material.name.toLowerCase(),type=name.endsWith(' face')?'skin':name.endsWith(' hair')?'hair':name.endsWith(' shell')&&material.metalness<.2?'color':null;
+       const name=material.name.toLowerCase(),type=name.endsWith(' face')?'skin':name.endsWith(' hair')?'hair':null;
        if(!type)return material;
        const copy=material.clone();dyeMaterials.set(copy,{type,base:copy.color.clone()});return copy;
       });
       mesh.material=Array.isArray(mesh.material)?copies:copies[0];
      });
+     if(id==='plain-helmet'&&/hair cap/i.test(node.name))hairCaps.push(node);
      if(!modularArmor.has(id))modularArmor.set(id,[]);
      modularArmor.get(id).push(node);
     }
@@ -181,13 +182,18 @@ export async function loadRig(url,clips={},options={}){
   function applyArmor(armor,look){
    if(armor===undefined||!armorReady)return;
    const female=look?.gender==='female';
-   const key=armorKey(armor)+'|'+female;if(appliedArmor===key)return;
+   const style=['short','swept','shoulder','long','braid','bun','bald'].includes(look?.hairstyle)?look.hairstyle:(female?'long':'short');
+   const key=armorKey(armor)+'|'+female+'|'+style;if(appliedArmor===key)return;
    appliedArmor=key;
    const selected=new Set(armorSlots.map(slot=>{
     const id=armor?.[slot];return id?.endsWith('-'+slot)&&!id.startsWith('plain-')&&modularArmor.has(id)?id:(female&&slot!=='helmet'?'female-plain-':'plain-')+slot;
    }));
-   if(female&&selected.has('plain-helmet'))selected.add('female-long-hair');
+   if(selected.has('plain-helmet')){
+    const hairId=style==='long'?'female-long-hair':'hair-'+style;
+    if(modularArmor.has(hairId))selected.add(hairId);
+   }
    for(const [id,nodes] of modularArmor)for(const node of nodes)node.visible=selected.has(id);
+   for(const node of hairCaps)node.visible=selected.has('plain-helmet')&&style!=='bald';
    for(const node of originalHands)node.visible=!selected.has('plain-chest')&&!selected.has('female-plain-chest');
    for(const [mesh,shape] of feminineMeshes)mesh.geometry=female?shape.female:shape.male;
    for(const [node,slot] of originalArmor)node.visible=![...selected].some(id=>id.endsWith('-'+slot));
@@ -195,13 +201,12 @@ export async function loadRig(url,clips={},options={}){
   function applyAppearance(look){
    if(!armorReady)return;
    look=look??{};
-   const key=[look.color,look.skin,look.hair,look.gender].join('|');
+   const key=[look.skin,look.hair,look.gender].join('|');
    if(key===appliedLook)return;appliedLook=key;
    for(const [material,{type,base}] of dyeMaterials){
     const value=look[type];material.color.copy(base);
     if(typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value)){
-     if(type==='color')material.color.lerp(base.clone().set(value),.48);
-     else material.color.set(value);
+     material.color.set(value);
     }
    }
    // Body and equipment geometry changes, not skeleton or weapon sockets.
@@ -464,7 +469,7 @@ export async function loadRig(url,clips={},options={}){
     // Never delay a new attack clip, gear state or significant turn.
     const measured=window.__mindDiagnostics?.fps||60;
     const interval=1/(preview?24:measured<22?12:measured<32?18:measured<45?25:36);
-    const nextArmor=(armor===undefined?'':armorKey(armor))+'|'+[look?.color,look?.skin,look?.hair,look?.gender].join('|');
+    const nextArmor=(armor===undefined?'':armorKey(armor))+'|'+[look?.skin,look?.hair,look?.gender,look?.hairstyle].join('|');
     const urgent=clip!==previousClip||armed!==lastArmed||nextArmor!==lastArmor||
      yaw===null||Math.abs(Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw)))>
       (measured<32?.21:.12);

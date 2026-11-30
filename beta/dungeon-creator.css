@@ -15,3 +15,9 @@
 @media(max-width:440px){.creator-appearance{grid-template-columns:1fr;gap:8px}.creator-appearance .creator-preview-stage.md-portrait{width:min(220px,100%);margin:auto}.creator-colors{gap:4px}}
 
 .creator-armor-toggle{display:flex;align-items:center;justify-content:center;gap:5px;font:12px Georgia,serif;color:#e5ceaa;margin-top:6px;cursor:pointer}.creator-armor-toggle input{width:15px;height:15px;accent-color:#b08a54}
+
+/* Natural palette selectors, usable on touch screens and with a keyboard. */
+.creator-appearance .creator-colors{grid-template-columns:1fr;gap:4px}
+.creator-tone{display:grid;grid-template-columns:23px minmax(0,1fr);align-items:center;gap:7px}
+.creator-tone i{width:22px;height:22px;border:1px solid #aa8b65;border-radius:4px;box-shadow:inset 0 0 3px #0005}
+.creator-colors select{width:100%;min-width:0;min-height:34px}

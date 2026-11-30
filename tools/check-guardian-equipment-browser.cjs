@@ -50,6 +50,12 @@ const {chromium}=require('playwright');
    if(femaleEquipped===sample('rust',kit('knight'),'idle',.1,0,man))throw Error('Armored silhouette did not change');
    sample('rust',{helmet:'hunter-helmet'},'idle',.1,0,woman);
    if(!rig.equipmentState.armor.includes('female-plain-chest')||rig.equipmentState.armor.includes('female-long-hair'))throw Error('Mixed female gear mismatch');
+   const styles=['short','swept','shoulder','long','braid','bun','bald'];
+   const styleHashes=styles.map(hairstyle=>sample(null,{},'idle',.1,0,{...woman,hairstyle}));
+   if(new Set(styleHashes).size!==styles.length)throw Error('Hair styles do not render distinctly');
+   const fixedA=sample(null,kit('hunter'),'idle',.1,0,{...man,color:'#ff0000'});
+   const fixedB=sample(null,kit('hunter'),'idle',.1,0,{...man,color:'#00ff00'});
+   if(fixedA!==fixedB)throw Error('Legacy outfit color still overrides equipment');
    const weapons={};
    for(const id of ['spear','farm-scythe','dark-scythe','great-scythe']){
     const hashes=[.05,.30,.51,.75,.98].map(t=>sample(id,mixed,'down',t,.42));

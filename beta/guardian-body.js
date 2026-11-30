@@ -33,7 +33,7 @@ export function installGuardianBody(rest,actor,slots,dyes){
  const skin=material('Base skin',0xb68465,.82,'skin');
  const cloth=material('Natural linen',0x81715b,.95);
  const seam=material('Linen seams',0xb09d80,.95);
- const hair=material('Long hair',0x392b4e,.9,'hair');
+ const hair=material('Natural hair',0x392a21,.88,'hair');
  const add=(id,label,bone,rings,mat)=>{
   const source=rest.getObjectByName(bone),target=actor.getObjectByName(bone);
   if(!source||!target)throw Error('Missing body joint '+bone);
@@ -94,6 +94,80 @@ export function installGuardianBody(rest,actor,slots,dyes){
  }
  for(const x of [-.113,.113]){
   profile('female-long-hair','Side lock '+x,'Head',[[1.31,x*1.22,.026,.008,.013],[1.44,x*1.18,.014,.026,.038],[1.62,x,.008,.030,.049],[1.76,x*.96,.018,.035,.057],[1.82,x*.83,.036,.019,.035]],hair,12);
+ }
+ // Sculpted hairstyle additions use the same head joint and palette.
+ profile('hair-swept','Swept crown','Head',[[1.76,-.019,.025,.113,.104],[1.84,-.016,.016,.122,.115],[1.90,-.027,.023,.080,.08],[1.936,-.04,.025,.021,.031]],hair);
+ for(const x of [-.08,-.035,.015])profile('hair-swept','Swept ridge '+x,'Head',[[1.79,x,-.075,.022,.03],[1.86,x-.01,-.065,.031,.048],[1.917,x-.02,-.018,.027,.05],[1.92,x-.035,.039,.013,.04]],hair,10);
+ profile('hair-shoulder','Shoulder-length hair','Head',[[1.48,0,.12,.105,.055],[1.57,0,.115,.133,.071],[1.73,0,.075,.132,.075],[1.85,0,.025,.102,.09]],hair);
+ for(const x of [-.116,.116])profile('hair-shoulder','Shoulder lock '+x,'Head',[[1.45,x*1.1,.008,.015,.022],[1.57,x*1.08,-.005,.034,.045],[1.71,x,.014,.032,.052],[1.84,x*.72,.024,.027,.033]],hair,12);
+ profile('hair-braid','Pulled back hair','Head',[[1.57,0,.112,.058,.043],[1.68,0,.091,.115,.071],[1.80,0,.039,.109,.089],[1.88,0,.025,.058,.05]],hair);
+ for(let i=0;i<9;i++){const z=1.58-i*.047,x=(i%2?1:-1)*.016;const w=.037-i*.002;
+  profile('hair-braid','Braided segment '+i,'Head',[[z-.035,x,.164,w*.52,w*.55],[z-.013,x,.174,w,w*.9],[z+.02,x,.16,w*.65,w*.7]],hair,10);
+ }
+ profile('hair-braid','Braid tie','Head',[[1.15,0,.167,.017,.018],[1.175,0,.17,.019,.02]],seam,10);
+ profile('hair-bun','Pulled back crown','Head',[[1.66,0,.087,.113,.072],[1.82,0,.038,.113,.09],[1.89,0,.026,.057,.05]],hair);
+ profile('hair-bun','Coiled bun','Head',[[1.73,0,.151,.044,.044],[1.78,0,.171,.077,.064],[1.84,0,.168,.075,.065],[1.89,0,.146,.039,.037]],hair,16);
+ for(const x of [-.04,.04])profile('hair-bun','Bun coil '+x,'Head',[[1.76,x,.189,.022,.026],[1.81,x,.204,.031,.023],[1.86,x,.185,.021,.021]],hair,10);
+ // Distinct fixed-color equipment details. All geometry belongs to its actual
+ // existing armor slot; mixing or unequipping sets hides the relevant pieces.
+ const themes={
+  wanderer:[0x645343,0x35312b,0xb19a71,'duelist'],
+  scholar:[0x423e59,0x292735,0xb7a276,'scholar'],
+  hunter:[0x485743,0x302a22,0x947855,'hunter'],
+  knight:[0x66707a,0x35383b,0xb1a07e,'knight'],
+  shadow:[0x33303c,0x201e27,0x74667d,'shadow'],
+  pathfinder:[0x3e5554,0x303b39,0xa7a07c,'pilgrim'],
+  bastion:[0x81725c,0x49443a,0xc0ad83,'bastion'],
+  emberheart:[0x713d31,0x392827,0xd19c63,'ember'],
+  windstep:[0x486778,0x344653,0xb8c3b9,'wind']
+ };
+ for(const [set,[primary,secondary,accent,style]] of Object.entries(themes)){
+  const chest=set+'-chest',legs=set+'-legs',boots=set+'-boots',helmet=set+'-helmet';
+  const heavy=['knight','bastion','ember','shadow'].includes(style);
+  const a=material(set+' fixed accent',accent,.46),b=material(set+' fixed leather',secondary,.88),c=material(set+' fixed fabric',primary,.78);
+  const plate=(id,label,bone,z,x,y,rx,ry,h,mat)=>profile(id,label,bone,[[z-h,x,y,rx*.83,ry*.80],[z-h*.5,x,y,rx,ry],[z+h*.5,x,y,rx,ry],[z+h,x,y,rx*.84,ry*.84]],mat,10);
+  // Hip pockets, layered cuffs and buckles for light sets; rivets, articulated
+  // plates and forged ridges for heavy sets.
+  for(const [side,sign] of [['L',-1],['R',1]]){
+   const x=Math.sign(rest.getObjectByName('Arm'+side).getWorldPosition(new Vector3()).x)||sign;
+   if(heavy){
+    const wide=style==='bastion'?.142:style==='shadow'?.09:.118;
+    for(let i=0;i<3;i++)profile(chest,'Layered shoulder lame '+side+i,'Pauldron'+side,[[1.31+i*.053,x*(.326-i*.018),-.005,wide*(1-i*.09),.102],[1.35+i*.053,x*(.326-i*.018),.002,wide*(1-i*.09),.105]],i===2?a:c,12);
+    plate(legs,'Forged shin ridge '+side,'Shin'+side,.36,x*.158,-.081,.028,.027,.127,c);
+    plate(legs,'Knee rivet '+side,'Shin'+side,.55,x*.153,-.164,.025,.018,.024,a);
+    for(let i=0;i<3;i++)plate(boots,'Articulated toe '+side+i,'Boot'+side,.075,x*.164,-.15+i*.045,.067,.028,.013,i===2?a:c);
+   }else{
+    for(let i=0;i<2;i++)profile(chest,'Wrapped wrist '+side+i,'Forearm'+side,[[.995+i*.052,x*.387,-.03,.055,.054],[1.017+i*.052,x*.384,-.027,.056,.055]],i===1?a:b,12);
+    plate(legs,'Leather knee patch '+side,'Shin'+side,.55,x*.153,-.106,.054,.017,.065,b);
+    plate(boots,'Boot strap buckle '+side,'Boot'+side,.13,x*.164,-.082,.04,.019,.024,a);
+   }
+  }
+  if(heavy){
+   for(const x of [-.108,0,.108])plate(chest,'Forged chest relief '+x,'Chest',1.31,x,-.178,.026,.021,.086,a);
+   if(style==='bastion')for(const x of [-.09,.09])plate(helmet,'Reinforced brow '+x,'Head',1.79,x,-.137,.063,.029,.035,a);
+   if(style==='ember')plate(helmet,'Ember ridge','Head',1.94,0,.025,.019,.074,.04,a);
+   if(style==='shadow')for(const x of [-.11,.11])plate(helmet,'Dark cheek guard '+x,'Head',1.63,x,-.107,.046,.026,.067,b);
+  }else{
+   if(style==='scholar'){
+    // Book-shaped pouch and gold embroidered bands, no cape.
+    plate(chest,'Bound field journal','Hips',.99,.18,-.101,.062,.032,.083,b);
+    plate(chest,'Journal clasp','Hips',.99,.18,-.138,.023,.011,.026,a);
+    profile(chest,'Embroidered collar','Chest',[[1.43,0,.002,.175,.105],[1.47,0,.012,.135,.099]],a,16);
+    for(const x of [-.07,.07])plate(chest,'Embroidered vertical seam '+x,'Chest',1.25,x,-.147,.014,.015,.12,a);
+   }else if(style==='hunter'){
+    for(let i=0;i<3;i++)plate(chest,'Utility pouch '+i,'Hips',1.02,-.16+i*.064,-.127,.026,.032,.045,i===1?c:b);
+    for(let i=0;i<3;i++)plate(chest,'Layered leather shoulder '+i,'PauldronR',1.33+i*.04,.32-i*.014,-.008,.105,.093,.021,c);
+   }else if(style==='duelist'){
+    plate(chest,'Asymmetric dueling shoulder','PauldronL',1.42,-.30,-.015,.109,.096,.065,a);
+    for(const z of [1.18,1.26,1.34])plate(chest,'Coat fastening '+z,'Chest',z,.045,-.153,.038,.017,.018,a);
+   }else if(style==='pilgrim'){
+    for(const x of [-.16,.16])plate(chest,'Travel pouch '+x,'Hips',1.00,x,-.113,.057,.037,.058,b);
+    plate(chest,'Pilgrim medallion','Chest',1.34,0,-.165,.047,.021,.047,a);
+   }else{
+    profile(chest,'Windstep woven collar','Chest',[[1.43,0,0,.177,.11],[1.48,0,0,.13,.09]],a,16);
+    for(const x of [-.10,.10])plate(chest,'Diagonal woven panel '+x,'Chest',1.27,x,-.146,.035,.019,.10,c);
+   }
+  }
  }
  return {dispose(){for(const g of geometries)g.dispose();for(const m of materials)if(!dyes.has(m))m.dispose();}};
 }
