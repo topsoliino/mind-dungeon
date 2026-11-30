@@ -43,6 +43,10 @@ window.AlleyRat=(()=>{
   const motion=e.ratMotion;
   if(motion&&motion.time>0)
    return {clip:motion.name,t:clamp(1-motion.time/motion.duration)};
+  const sequences=window.DungeonEnemySequences;
+  const special=sequences?.moves[e.ratAttackClip];
+  if(special&&(e.windup>0||e.runAttack>0))
+   return sequences.pose(e.ratAttackClip,e.windup>0?0:special.duration-e.runAttack);
   const spec=rules.attacks[e.type];
   if(!e.moving&&spec&&(e.windup>0||e.runAttack>0||e.recover>0)){
    const clip=e.ratAttackClip==='combo'?'combo':'bite';
@@ -72,6 +76,12 @@ window.AlleyRat=(()=>{
   // possible, without paying its full memory cost during loading.
   if(deathAge===null&&e.max>0&&e.hp>0&&e.hp/e.max<.42&&!sheets.has('death'))
    void ensure('death');
+  // Decode the poses for the next beat while the rat telegraphs this move.
+  const attack=window.DungeonEnemySequences?.moves[e.ratAttackClip];
+  if(deathAge===null&&e.windup>0&&attack&&e.ratPreparedMove!==e.ratAttackClip){
+   e.ratPreparedMove=e.ratAttackClip;
+   for(const clip of new Set(attack.poses.map(beat=>beat[2])))void ensure(clip);
+  }
   const {clip,t}=choose(e,rules,deathAge);
   // Older cached atlases remain valid while Blender CI rebuilds the new
   // gait sheets. Missing directions fall back to the existing run atlas.

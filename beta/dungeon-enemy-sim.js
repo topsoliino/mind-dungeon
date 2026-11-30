@@ -143,6 +143,35 @@ function updateEnemy(e,dt){
  if(!e.skeleton&&e.type!==SNAKE&&e.type!==RAT&&e.type!==ELECTRO_RAT&&e.type!==EAGLE&&clear&&nearActor(e,player,5)&&!(e.runAttack>0)&&!furnitureBetween(e.x,e.y,player.x,player.y))damageActive(origin(e,'Nahkampftreffer'),9+(e.boss?5:0),items.foeAttack[e.type]);
  if(e.runAttack>0){
   if(e.type===RAT){
+   const special=root.DungeonEnemySequences?.moves[e.ratAttackClip];
+   if(special){
+    const from=special.duration-e.runAttack,to=Math.min(special.duration,from+dt);
+    const span=(a,b)=>root.DungeonEnemySequences.windowTime(from,to,a,b);
+    const face=e.ratAttackAngle;
+    let direction=face,step=0,look=face;
+    if(e.ratAttackClip==='spring-bite')step=142*span(.2,.46);
+    if(e.ratAttackClip==='flank-nip'){
+     direction=face+Math.PI*.38;step=84*span(.08,.31);
+     if(from>=.53){direction=face+Math.PI;step=64*span(.53,.82);}
+    }
+    if(e.ratAttackClip==='tail-sweep'){
+     const spin=Math.min(1,Math.max(0,(to-.22)/.48));
+     look=face+TAU*spin;
+    }
+    if(step>0)moveEnemy(e,Math.cos(direction)*step,Math.sin(direction)*step);
+    aimEnemy(e,look);
+    if(!e.ratHits&&to>=special.impact){
+     e.ratHits=1;
+     const dx=player.x-e.x,dy=player.y-e.y;
+     if(clear&&Math.hypot(dx,dy)<=special.reach&&
+        (e.ratAttackClip==='tail-sweep'||Math.cos(Math.atan2(dy,dx)-face)>.42)&&
+        !combatBlocked(e,player)&&!strikeCover(e,special.damage))
+      damageActive(origin(e,special.label),special.damage,{physical:1});
+    }
+    e.runAttack=Math.max(0,e.runAttack-dt);
+    if(!e.runAttack){recover(e,spec.recovery);ratPostAttack(e,face);}
+    return;
+   }
    const combo=e.ratAttackClip==='combo',duration=e.runDuration||.42;
    const elapsed=duration-e.runAttack,after=elapsed+dt;
    const contacts=combo?[.10,.47]:[.17];
@@ -281,9 +310,12 @@ function updateRat(e,dt,spec,d,angle,clear){
  }
  if(e.ratState==='commit'){
   if(e.attack>0){ratState(e,'watch',.26,.60);return;}
-  if(d<=spec.range+7){
+  if(d<=spec.range+7||(root.DungeonEnemySequences&&(e.ratComboIndex||0)%5===1&&d<=75)){
    // Last sniff/anticipation is readable before the charge is committed.
    if(e.ratStateTime>0)return;
+   const attacks=root.DungeonEnemySequences?['bite','spring-bite','combo','flank-nip','tail-sweep']:['bite','bite','combo'];
+   e.ratAttackClip=attacks[(e.ratComboIndex||0)%attacks.length];
+   e.ratAttackAngle=angle;
    e.windup=spec.windup;aimEnemy(e,angle);e.target={x:player.x,y:player.y};
    e.ratReadiness=0;
    ratState(e,'watch',.4,.9);
@@ -451,10 +483,10 @@ function executeEnemyAttack(e,spec){
  if(e.type===RAT){
   // Distinct bite and double-bite actions, each with timed, avoidable contacts.
   e.ratComboIndex=(e.ratComboIndex||0)+1;
-  const combo=e.ratComboIndex%3===0;
-  e.ratAttackClip=combo?'combo':'bite';
+  const special=root.DungeonEnemySequences?.moves[e.ratAttackClip];
+  const combo=e.ratAttackClip==='combo';
   e.ratHits=0;
-  e.runDuration=e.runAttack=combo?.68:.42;
+  e.runDuration=e.runAttack=special?.duration??(combo?.68:.42);
   return;
  }
  if(e.type===ELECTRO_RAT){

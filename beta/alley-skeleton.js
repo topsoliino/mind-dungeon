@@ -14,6 +14,10 @@ window.AlleySkeleton=(()=>{
   }
   else if(e.skeletonAction){
    const a=e.skeletonAction;
+   if(window.DungeonEnemySequences?.moves[a.name]){
+    const pose=window.DungeonEnemySequences.pose(a.name,a.age);
+    return {...pose,kit:e.skeleton};
+   }
    clip=a.name;
    if(clip==='flee'&&e.moving)return {clip:'run',t,kit:e.skeleton};
    if(e.moving&&['shoot','double-shoot','throw','combo','slash','overhead'].includes(clip))
