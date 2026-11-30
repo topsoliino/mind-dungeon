@@ -8,6 +8,7 @@ on:
       - tools/build-guardian-equipment.py
       - tools/build-guardian-armory.py
       - tools/check-guardian-equipment.py
+      - tools/check-guardian-equipment-browser.cjs
       - beta/dungeon-guardian-rig.js
 permissions:
   contents: write
@@ -35,6 +36,14 @@ jobs:
           PYTHONPATH=/usr/lib/python3/dist-packages blender -b --factory-startup --python-exit-code 1 -P tools/build-guardian-armory.py
       - name: Verify actual GLB assets and rig compatibility
         run: python3 tools/check-guardian-equipment.py
+      - name: Install Chromium browser test tools
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Smoke test the live Guardian equipment renderer
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/guardian-equipment-http.log 2>&1 &
+          node tools/check-guardian-equipment-browser.cjs
       - name: Commit only validated generated assets
         run: |
           git config user.name "github-actions[bot]"
