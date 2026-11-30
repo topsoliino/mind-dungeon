@@ -709,3 +709,58 @@ body.dialogue-open :is(#hud,#xpHud,#wallet,#quickBar,#right,#coop-peer-tag,#noti
 .status-header .portrait-3d{width:94px;height:94px;overflow:hidden}
 .merchant-portrait{width:76px;height:76px;flex-shrink:0;overflow:hidden;border:1px solid #806143;background:#1a1415;}
 .portrait-3d[hidden]{display:none!important;}
+
+/* Compact dark HUD and touch-friendly menus. Preserve artwork and dialogue. */
+.bag-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);margin:5px 0 9px}
+.bag-sort select{background:#211b19;color:var(--text);border:1px solid var(--line);padding:5px 8px;font:inherit}
+#quickBar .quick-slot{pointer-events:auto;padding:0;cursor:pointer;touch-action:manipulation}
+#quickBar .quick-slot:focus-visible{outline:2px solid #e8c38b}
+#xpHud{background:#1b1716e8}
+#xpfill{background:linear-gradient(90deg,#8672bb,#dbbaff)}
+#experience{border-color:#705b83}
+#modal:has(.ledger) .ledger-actions{position:sticky;bottom:0;background:#211a17f5;padding:6px 0;z-index:2}
+#modal:has(.ledger) .rpg-right>button{margin:4px 3px 4px 0}
+#modal:has(.ledger) .ledger-tabs{flex-wrap:wrap}
+@media(pointer:coarse),(max-width:760px){
+ body.mobile-iso #xpHud:not([hidden]){display:block!important;visibility:visible;top:calc(7px + env(safe-area-inset-top,0px));left:50%;width:min(230px,48vw);transform:translateX(-50%);padding:4px 7px;z-index:12}
+ body.dialogue-open #xpHud{visibility:hidden!important}
+ body.mobile-iso #xpHud .meter-label{font-size:10px;white-space:nowrap;letter-spacing:0;gap:4px}
+ body.mobile-iso #xpHud .meter{height:6px}
+ body.mobile-iso #wallet:not([hidden]){top:calc(7px + env(safe-area-inset-top,0px));left:calc(7px + env(safe-area-inset-left,0px));padding:4px;gap:4px!important;max-width:24vw;background:#1b1716db;box-shadow:none;border-color:#604c36}
+ body.mobile-iso #wallet .coin{font-size:11px;display:inline-flex;align-items:center;gap:2px}
+ body.mobile-iso #wallet .coin img{width:17px;height:17px}
+ body.mobile-iso #right,body.mobile-iso #help{display:none!important}
+ body.mobile-iso #rocky-level-status{max-width:22vw!important;font-size:10px!important;padding:4px 6px!important;box-shadow:none!important;top:calc(7px + env(safe-area-inset-top,0px))!important;right:calc(7px + env(safe-area-inset-right,0px))!important}
+ body.mobile-iso #quickBar:not([hidden]){bottom:calc(9px + env(safe-area-inset-bottom,0px));gap:3px}
+ body.mobile-iso #quickBar .quick-slot{width:34px;height:34px}
+ body.mobile-iso #quickBar .quick-slot .item-glyph{width:29px;height:29px}
+ body.mobile-iso #mobile-stick{background:#211c2380;border-color:#b9a89160;box-shadow:none}
+ body.mobile-iso #mobile-buttons button{box-shadow:none;background:#322b2be0;border-color:#97816c}
+ body.mobile-iso #mobileInteract:not(.context-ready){opacity:.42}
+ body.mobile-iso #mobile-supplies button{font-size:12px;background:#25211ee0}
+ body.mobile-iso #soulPreview:not([hidden]){bottom:calc(55px + env(safe-area-inset-bottom,0px));max-width:48vw;padding:4px 6px;gap:4px;font-size:12px}
+ body.mobile-iso #soulPreview .item-glyph{width:30px;height:30px}
+ body.mobile-iso #dungeonPrompt{bottom:calc(102px + env(safe-area-inset-bottom,0px));max-width:45vw;font-size:12px;text-align:center;padding:5px 8px}
+ #modalWrap:not([data-screen="title"]):not([data-screen="dialogue"]){padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+ #modalWrap:not([data-screen="title"]):not([data-screen="dialogue"]) #modal{max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:12px}
+ #modal .ledger button:not(.rpg-cell){min-height:40px}
+ #modal .ledger .rpg-left,#modal .ledger .rpg-right{padding:9px}
+ #modal .ledger .rpg-head{position:sticky;top:0;background:#211a17;z-index:2}
+ #modal .nav-destinations{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #modal .nav-destinations button{padding:8px 4px;gap:3px;min-height:66px}
+ #modal .nav-destinations button>span{font-size:21px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ body.mobile-iso #quickBar:not([hidden]){bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+ body.mobile-iso #soulPreview:not([hidden]){bottom:calc(205px + env(safe-area-inset-bottom,0px));max-width:85vw}
+ body.mobile-iso #dungeonPrompt{bottom:calc(250px + env(safe-area-inset-bottom,0px));max-width:85vw}
+ body.mobile-iso #xpHud:not([hidden]){width:48vw}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #modal .ledger{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+ #modal .ledger .rpg-left,#modal .ledger .rpg-right{min-width:0}
+ #modal .ledger .rpg-cell{max-height:42px}
+ #modal .ledger .rpg-cell .item-glyph{max-height:40px}
+ #modal .ledger-tabs{gap:3px}
+ #modal .ledger-tabs button{font-size:11px;padding:4px 6px}
+}
