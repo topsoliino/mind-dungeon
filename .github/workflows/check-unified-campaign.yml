@@ -1,5 +1,13 @@
 name: Check unified 3D campaign and character creator
 on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - beta/index.html
+      - beta/dungeon-campaign.js
+      - beta/dungeon-creator.css
+      - tools/check-unified-campaign*.cjs
   pull_request:
     paths:
       - index.html

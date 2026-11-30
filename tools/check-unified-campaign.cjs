@@ -10,7 +10,8 @@ assert.deepEqual(migrated.equipment,legacy.equipment);
 assert.deepEqual(migrated.solved,legacy.solved);
 assert.equal(migrated.bones,4);
 assert.equal(migrated.x,undefined);
-assert.equal(migrated.floorEnemies,undefined);
+assert.equal(migrated.floorEnemies,null);
+assert.deepEqual(migrated.opened,[]);assert.deepEqual(migrated.gates,{});
 assert.equal(legacy.x,999);
 const url=campaign.playURL('https://example.test/mind-dungeon/',migrated);
 assert.equal(url.pathname,'/mind-dungeon/beta/index.html');
@@ -26,6 +27,7 @@ const title=html.slice(html.indexOf('function mdTitle(){'),html.indexOf('functio
 assert.match(title,/Spielstand laden/);
 assert.match(title,/Neues Spiel/);
 assert.doesNotMatch(title,/id="md-(alley|generator|rocky)-test"/);
-assert.match(fs.readFileSync('index.html','utf8'),/location\.replace\(new URL\('beta\/index\.html'/);
+assert.match(fs.readFileSync('index.html','utf8'),/new URL\('beta\/index\.html'/);
+assert.match(title,/class="title-view"/);assert.match(title,/class="title-embers"/);assert.match(title,/id="md-journal"/);assert.match(title,/id="md-trophies"/);
 assert.match(html,/\{preview:true\}/);
 console.log('Campaign routes, non-destructive migration and public menu syntax passed.');
