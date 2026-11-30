@@ -47,6 +47,7 @@ for name,(color,shade,trim,kind) in SETS.items():
     dark = m.material(name+' padding',shade,.82,.04)
     edge = m.material(name+' trim',trim,.42,.48 if metal else .08)
     skin = m.material(name+' face','b68465',.82)
+    hair = m.material(name+' hair','392b4e',.9)
     belt = m.material(name+' leather','42302a',.82)
     black = m.material(name+' visor','151721',.72)
     def profile(slot,label,levels,bone,surfaces=None,sides=12):
@@ -66,6 +67,7 @@ for name,(color,shade,trim,kind) in SETS.items():
             plate('helmet','flame crest',[(-.025,-.10,1.89),(0,-.11,2.035),(.028,-.10,1.89)],'Head')
     else:
         profile('helmet','head',[(1.51,0,0,.066,.079),(1.60,0,-.008,.111,.108),(1.73,0,-.01,.128,.116),(1.84,0,.01,.105,.095),(1.89,0,.02,.055,.05)],'Head',[skin,skin],16)
+        profile('helmet','hair cap',[(1.765,0,.026,.117,.099),(1.83,0,.02,.119,.108),(1.889,0,.02,.061,.061),(1.902,0,.024,.022,.025)],'Head',[hair,hair],16)
         if name!='plain':
             # Rear and side hood panels leave the face opening clear.
             rings=[(1.54,.122,.115),(1.69,.154,.144),(1.82,.15,.13),(1.92 if cloth else 1.88,.085,.085)]
