@@ -31,3 +31,7 @@ assert.match(fs.readFileSync('index.html','utf8'),/new URL\('beta\/index\.html'/
 assert.match(title,/class="title-view"/);assert.match(title,/class="title-embers"/);assert.match(title,/id="md-journal"/);assert.match(title,/id="md-trophies"/);
 assert.match(html,/\{preview:true\}/);
 console.log('Campaign routes, non-destructive migration and public menu syntax passed.');
+
+assert.doesNotMatch(html,/DungeonHeroArt|dungeon-hero-art|portraitAtlas|animatedMerchant|bat-merchant/);
+assert.match(html,/\{portrait:true\}/);
+assert.equal(fs.existsSync('beta/dungeon-hero-art.js'),false);

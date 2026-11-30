@@ -702,3 +702,10 @@ body.dialogue-open :is(#hud,#xpHud,#wallet,#quickBar,#right,#coop-peer-tag,#noti
 @media (max-width: 490px) {
  .archive-sections, .attribute-glossary dl { grid-template-columns: 1fr; }
 }
+
+/* Portraits are actual 3D renders, not pixel-art item glyphs. */
+.md-portrait.portrait-3d canvas,.merchant-portrait canvas{display:block;width:100%;height:100%;object-fit:cover;image-rendering:auto;}
+.title-save .portrait-3d{width:64px;height:64px;overflow:hidden}
+.status-header .portrait-3d{width:94px;height:94px;overflow:hidden}
+.merchant-portrait{width:76px;height:76px;flex-shrink:0;overflow:hidden;border:1px solid #806143;background:#1a1415;}
+.portrait-3d[hidden]{display:none!important;}

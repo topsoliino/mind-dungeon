@@ -1762,27 +1762,6 @@ window.DungeonArt = (() => {
       poly([[32,11],[43,25],[41,37],[32,45],[22,37],[22,25]],type==='seal'?glow:'#526d75');
       poly([[32,16],[40,26],[39,34],[32,41],[25,34],[25,26]],glow);
       r(30,20,3,13,'#e6e6bf');r(26,26,11,3,'#e6e6bf');r(31,36,2,2,ink);
-    }else if(type==='bat-merchant'){
-      const phase=Number(id)%8||0,lift=[0,0,1,1,1,0,0,0][phase],blink=phase===7;
-      const outline='#251f2c',skin='#8a717e',light='#ad8c8f',cloak='#4d435e',vest='#31565d';
-      for(const side of [-1,1]){
-        const x=n=>32+side*n;
-        poly([[x(7),31-lift],[x(17),20-lift],[x(27),23-lift],[x(30),36],[x(23),34],[x(26),50],[x(15),45],[x(13),53]],outline);
-        poly([[x(11),33-lift],[x(18),23-lift],[x(25),25-lift],[x(27),33],[x(21),31],[x(23),46],[x(15),43],[x(13),48]],cloak);
-        poly([[x(14),37],[x(18),25-lift],[x(24),27-lift],[x(20),31],[x(19),42]],'#6b5670');
-        poly([[x(7),19-lift],[x(11),7-lift],[x(20),5-lift],[x(19),18-lift],[x(12),25-lift]],outline);
-        poly([[x(10),19-lift],[x(12),10-lift],[x(17),8-lift],[x(16),17-lift],[x(12),22-lift]],'#765563');
-      }
-      poly([[20,31-lift],[30,27-lift],[43,29-lift],[48,43],[44,53],[20,53],[16,43]],outline);
-      poly([[21,32-lift],[29,29-lift],[42,30-lift],[44,44],[41,51],[23,51],[20,44]],vest);
-      poly([[22,32],[29,40],[32,37],[36,40],[43,32],[40,42],[32,46],[24,42]],'#82a29b');
-      r(31,39,3,11,'#21373f');r(29,42,7,3,'#d9b46e');r(32,42,2,1,'#fff0b0');
-      poly([[21,19-lift],[25,15-lift],[38,15-lift],[43,20-lift],[42,28-lift],[37,35-lift],[29,35-lift],[23,30-lift]],outline);
-      poly([[23,21-lift],[28,17-lift],[37,17-lift],[41,21-lift],[39,28-lift],[35,33-lift],[29,32-lift],[25,28-lift]],skin);
-      r(27,18-lift,10,2,light);r(26,23-lift,5,2,blink?'#58414f':'#f2bc79');r(35,23-lift,5,2,blink?'#58414f':'#f2bc79');
-      if(!blink){r(29,23-lift,1,2,outline);r(37,23-lift,1,2,outline);}
-      r(31,25-lift,5,3,'#573d4d');r(29,29-lift,8,1,outline);r(29,29-lift,2,2,'#f0dab4');r(36,29-lift,2,2,'#f0dab4');
-      r(19,47,8,4,skin);r(38,47,8,4,skin);r(20,47,5,1,light);r(39,47,5,1,light);
     }else if(type==='lion'){
       const [style,raw]=id.split('-'),pose=Number(raw),stage=pose>>2,step=pose%4;
       const mane=style==='mane',walking=stage===0,leaping=stage===2,raking=stage===4;

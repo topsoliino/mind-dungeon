@@ -142,6 +142,16 @@ export function createMerchantRig(size=176){
   }
   return {image:frames.get(index),key:'alley-merchant-3d-'+index,width:displaySize,height:displaySize,originX:.5,originY};
  }
+ let portraitCanvas=null;
+ function portrait(){
+  if(portraitCanvas)return portraitCanvas;
+  const camera=new OrthographicCamera(-.72,.72,.72,-.72,.1,30);
+  camera.position.set(0,2.04,6);camera.lookAt(0,2.04,0);camera.updateMatrixWorld(true);
+  const renderer=createCanvasRenderer(384),prior=pivot.rotation.y;
+  pivot.rotation.y=.27;renderer.render(scene,camera);pivot.rotation.y=prior;
+  portraitCanvas=document.createElement('canvas');portraitCanvas.width=portraitCanvas.height=384;
+  portraitCanvas.getContext('2d').drawImage(renderer.domElement,0,0);return portraitCanvas;
+ }
  sprite(0);
- return {sprite,get cachedFrames(){return frames.size;},displaySize,originY};
+ return {sprite,portrait,get cachedFrames(){return frames.size;},displaySize,originY};
 }

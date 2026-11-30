@@ -41,7 +41,7 @@ function visibleParts(clip,progress,armed){
 }
 
 export async function loadRig(url,clips={},options={}){
- const preview=Boolean(options.preview),renderSize=preview?512:gameRenderSize;
+ const portrait=Boolean(options.portrait),preview=Boolean(options.preview)||portrait,renderSize=portrait?384:preview?512:gameRenderSize;
  let renderer;
  try{
   renderer=new WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
@@ -83,14 +83,16 @@ export async function loadRig(url,clips={},options={}){
   scene.add(new HemisphereLight(0xd0dcff,0x93737a,1.45));
   light(scene,0xffdfb7,3.4,-3,5,4);
   light(scene,0xb8ccff,1.9,3,4,-4);
-  const camera=new OrthographicCamera(-field/2,field/2,field/2,-field/2,.1,30);
-  const tilt=preview?.12:elevation;
-  camera.position.set(0,1.01+6*Math.sin(tilt),6*Math.cos(tilt));
-  camera.lookAt(0,1.01,0);
+  const span=portrait?1.13:field,center=portrait?1.43:1.01;
+  const camera=new OrthographicCamera(-span/2,span/2,span/2,-span/2,.1,30);
+  const tilt=portrait?.025:preview?.12:elevation;
+  camera.position.set(0,center+6*Math.sin(tilt),6*Math.cos(tilt));
+  camera.lookAt(0,center,0);
   camera.updateMatrixWorld();
   let currentDisplaySize=displaySize,ground=displaySize*(.5-new Vector3().project(camera).y/2);
   let largeFrame=false;
   function fitPolearmFrame(armed){
+   if(portrait)return;
    const large=polearms.has(armed);if(large===largeFrame)return;
    largeFrame=large;
    const span=large?4.7:field;
@@ -178,6 +180,7 @@ export async function loadRig(url,clips={},options={}){
     }
     armorReady=true;appliedArmor='';previousPose='';
    }).catch(error=>{console.warn('Modular Guardian armor unavailable',error);});
+   return armorRequest;
   }
   function applyArmor(armor,look){
    if(armor===undefined||!armorReady)return;
@@ -456,6 +459,7 @@ export async function loadRig(url,clips={},options={}){
  let lastDrawTime=-Infinity,lastArmed=null,lastArmor='';
   return {
    canvas,prepareHammer,
+   async prepareArmor(){await loadArmor();if(!armorReady)throw Error('Modular armor unavailable');},
    get displaySize(){return currentDisplaySize;},
    get ground(){return ground;},
    get equipmentState(){return {armorReady,armor:[...modularArmor].filter(([,nodes])=>nodes.some(node=>node.visible)).map(([id])=>id),weapon:attachments.filter(node=>node.visible&&armoryIds.includes(node.userData.guardian_part)).map(node=>node.userData.guardian_part)};},
