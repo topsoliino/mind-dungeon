@@ -1,6 +1,6 @@
 import {
  ACESFilmicToneMapping, AnimationMixer, BoxGeometry, Mesh, MeshStandardMaterial, DirectionalLight, Group, HemisphereLight,
- LoopOnce, OrthographicCamera, Scene, Vector3, WebGLRenderer
+ LoopOnce, OrthographicCamera, Scene, Quaternion, Vector3, WebGLRenderer
 } from './vendor/guardian-three/three.js';
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 
@@ -21,7 +21,7 @@ function light(scene,color,intensity,x,y,z){
 
 function visibleParts(clip,progress,armed){
  const visible=new Set();
- if(armed)visible.add(armed==='hammer'?'hammer':'sword');
+ if(armed)visible.add(['hammer','greatsword','dagger','bow','staff'].includes(armed)?armed:'sword');
  if(clip.startsWith('eat')){
   if(progress>=.1&&progress<.86)visible.add('face');
   if(progress>=.24&&progress<.80)visible.add(progress<.53?'bread':'bite');
@@ -85,6 +85,43 @@ export async function loadRig(url,clips={}){
   const attachments=[];
   pivot.traverse(node=>{if(node.userData.guardian_part)attachments.push(node);});
 
+  let armoryRequest,bow,arrow;
+  const strings=[];
+  function loadArmory(){
+   armoryRequest??=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-armory.glb',import.meta.url).href).then(asset=>{
+    for(const id of ['greatsword','dagger','staff','bow']){
+     const part=asset.scene.getObjectByName(id);
+     gltf.scene.getObjectByName(id==='bow'?'GloveL':'GripR').add(part);
+     part.userData.guardian_part=id;part.visible=false;attachments.push(part);
+     if(id==='bow')bow=part;
+    }
+    arrow=asset.scene.getObjectByName('nockedArrow');bow.add(arrow);
+    const cord=new MeshStandardMaterial({color:0xc1ae8d});
+    for(let i=0;i<2;i++){const strand=new Mesh(new BoxGeometry(.006,1,.006),cord);bow.add(strand);strings.push(strand);}
+    previousPose='';
+   }).catch(error=>{armoryRequest=null;console.warn(error);});
+  }
+  function aimBow(t,shoot,charge,release){
+   if(!bow)return;
+   const draw=charge?clamp(t):shoot?1-ease((t-release)/.21):0;
+   turn('ArmL',-1.32,.16,-.19);turn('ForearmL',-.14,0,0);
+   turn('ArmR',-.92,.48,.16);turn('ForearmR',-.32-draw*.97,-.35,0);
+   const orientation=pivot.getWorldQuaternion(new Quaternion());
+   bow.quaternion.copy(bow.parent.getWorldQuaternion(new Quaternion()).invert().multiply(orientation));
+   const hand=joints.get('GloveR').getWorldPosition(new Vector3());
+   const nock=bow.worldToLocal(hand);
+   if(!charge&&!shoot)nock.set(.14,0,0);
+   if(shoot)nock.lerp(new Vector3(.14,0,0),ease((t-release)/.15));
+   arrow.visible=charge||shoot&&t<release;
+   arrow.position.copy(nock);
+   const forward=new Vector3(-nock.x,-nock.y,Math.max(.22,-nock.z)).normalize();
+   arrow.quaternion.setFromUnitVectors(new Vector3(0,0,1),forward);
+   strings.forEach((strand,i)=>{
+    const tip=new Vector3(.14,i?.65:-.65,0),line=tip.clone().sub(nock);
+    strand.position.copy(nock).lerp(tip,.5);strand.scale.y=line.length();
+    strand.quaternion.setFromUnitVectors(new Vector3(0,1,0),line.normalize());
+   });
+  }
   let hammerRequest;
   function prepareHammer(){
    if(!hammerRequest)hammerRequest=new GLTFLoader().loadAsync(new URL('art/player-study/guardian-hammer.glb',import.meta.url).href).then(asset=>{
@@ -260,6 +297,7 @@ export async function loadRig(url,clips={}){
     if(pose===previousPose&&!transition)return false;
     previousPose=pose;
     pivot.rotation.y=yaw;
+    if(['dagger','greatsword','staff','bow'].includes(armed)&&!armoryRequest)loadArmory();
     const visible=visibleParts(clip,progress,armed);
     for(const node of attachments)node.visible=visible.has(node.userData.guardian_part);
     action.paused=false;
@@ -268,8 +306,17 @@ export async function loadRig(url,clips={}){
     const [playingStart,playingCount]=fallbackLadder?
      (clips.idle??[0,4]):[start,count];
     restoreJoints();
-    mixer.setTime((playingStart+clamp(progress)*(playingCount-1))/frameRate);
-    attackPose(clip,clamp(progress),armed==='hammer');
+    const bowShot=armed==='bow'&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-'));
+    mixer.setTime((bowShot?clips.idle[0]:playingStart+clamp(progress)*(playingCount-1))/frameRate);
+    const strike=lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('roll-attack');
+    if(armed!=='bow')attackPose(clip,clamp(progress),armed==='hammer'||armed==='greatsword');
+    if(strike){
+     const arc=Math.sin(Math.PI*clamp(progress)*2)*Math.sin(Math.PI*clamp(progress));
+     if(armed==='greatsword'){turn('Chest',0,-.47*arc,0);turn('ArmR',-.16*arc,0,-.32*arc);}
+     if(armed==='dagger'){turn('ForearmR',.48*arc,0,0);turn('Chest',-.15*arc,.17*arc,0);}
+     if(armed==='staff'){turn('GloveR',.46*arc,.20*arc,0);turn('ArmR',-.29*arc,0,0);}
+    }
+    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
     if(gait&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-')))movingLegs(gait,yaw);
     if(fallbackLadder)climbingPose(clip,clamp(progress));
     if(transition){
