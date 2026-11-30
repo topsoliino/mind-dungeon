@@ -1,0 +1,39 @@
+name: Check unified 3D campaign and character creator
+on:
+  pull_request:
+    paths:
+      - index.html
+      - beta/index.html
+      - beta/dungeon-campaign.js
+      - beta/dungeon-creator.css
+      - beta/dungeon-guardian*.js
+      - beta/art/player-study/guardian-*.glb
+      - tools/check-unified-campaign*.cjs
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check routing and save migration
+        run: node tools/check-unified-campaign.cjs
+      - name: Verify baked equipment files
+        run: python3 tools/check-guardian-equipment.py
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Check actual 3D creator and campaign load
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/campaign-http.log 2>&1 &
+          node tools/check-guardian-equipment-browser.cjs
+          node tools/check-unified-campaign-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guardian-creator-preview
+          path: /tmp/guardian-creator
+          if-no-files-found: ignore
