@@ -85,7 +85,17 @@ export async function loadRig(url,clips={}){
   camera.position.set(0,1.01+6*Math.sin(elevation),6*Math.cos(elevation));
   camera.lookAt(0,1.01,0);
   camera.updateMatrixWorld();
-  const ground=displaySize*(.5-new Vector3().project(camera).y/2);
+  let currentDisplaySize=displaySize,ground=displaySize*(.5-new Vector3().project(camera).y/2);
+  let largeFrame=false;
+  function fitPolearmFrame(armed){
+   const large=polearms.has(armed);if(large===largeFrame)return;
+   largeFrame=large;
+   const span=large?4.7:field;
+   camera.left=camera.bottom=-span/2;camera.right=camera.top=span/2;
+   camera.updateProjectionMatrix();
+   currentDisplaySize=displaySize*span/field;
+   ground=currentDisplaySize*(.5-new Vector3().project(camera).y/2);
+  }
   const attachments=[];
   pivot.traverse(node=>{if(node.userData.guardian_part)attachments.push(node);});
 
@@ -213,7 +223,7 @@ export async function loadRig(url,clips={}){
    const grip=gltf.scene.getObjectByName('GripR');
    if(!grip)return;
    const thrust=id==='spear',heavy=clip.startsWith('heavy-'),charge=clip.startsWith('charge-');
-   const roll=clip.startsWith('roll-attack'),strike=lightClip(clip)||heavy||roll;
+   const roll=clip==='roll-attack-sword'||clip==='roll-attack-hammer',strike=lightClip(clip)||heavy||roll;
    if(!charge&&!strike&&!/^(idle|walk|gait|sprint|sneak|crouch-idle)/.test(clip))return;
    const hit=roll?.46:heavy?.28:clip==='up'?.43:.51,sign=clip==='up'?-1:1;
    let yaw=thrust?.14:sign*.75,extension=0,lift=0;
@@ -231,14 +241,14 @@ export async function loadRig(url,clips={}){
     if(thrust){turn('Chest',-.12*drive,0,0);turn('Hips',-.045*drive,0,0);}
    }
    const axis=new Vector3(Math.sin(yaw),thrust?.10:.20+lift,Math.cos(yaw)).normalize();
-   const center=new Vector3(.055,1.18+lift,.19+extension);
+   const center=new Vector3(.015,1.18+lift,.12+extension);
    reachHand('R',pivot.localToWorld(center.clone().addScaledVector(axis,-.14)),pivot.localToWorld(new Vector3(.72,.94,.06)));
    saveJoint(grip);
    const tangent=new Vector3(axis.z,0,-axis.x).normalize();
    const basis=new Matrix4().makeBasis(tangent,axis,new Vector3().crossVectors(tangent,axis).normalize());
    const rotation=pivot.getWorldQuaternion(new Quaternion()).multiply(new Quaternion().setFromRotationMatrix(basis));
    grip.quaternion.copy(grip.parent.getWorldQuaternion(new Quaternion()).invert().multiply(rotation));
-   reachHand('L',grip.localToWorld(new Vector3(0,thrust?.40:.36,0)),pivot.localToWorld(new Vector3(-.72,1.02,.08)));
+   reachHand('L',grip.localToWorld(new Vector3(0,thrust?.36:.35,0)),pivot.localToWorld(new Vector3(-.72,1.02,.08)));
   }
   let hammerRequest;
   function prepareHammer(){
@@ -385,7 +395,9 @@ export async function loadRig(url,clips={}){
  let yaw=null,previousTime=null,previousPose='',previousClip=null,transition=null;
  let lastDrawTime=-Infinity,lastArmed=null,lastArmor='';
   return {
-   canvas,displaySize,ground,prepareHammer,
+   canvas,prepareHammer,
+   get displaySize(){return currentDisplaySize;},
+   get ground(){return ground;},
    get backend(){return renderer.isWebGLRenderer?'WebGL':'Canvas 2D';},
    render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined){
     const angle=Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
@@ -416,6 +428,7 @@ export async function loadRig(url,clips={}){
     if(pose===previousPose&&!transition)return false;
     previousPose=pose;
     pivot.rotation.y=yaw;
+    fitPolearmFrame(armed);
     if(armoryIds.includes(armed)&&!armoryRequest)loadArmory();
     if(armor!==undefined&&!armorRequest)loadArmor();
     applyArmor(armor);
