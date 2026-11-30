@@ -121,7 +121,7 @@ export async function loadRig(url,clips={}){
    }
    point(upper,lower,hinge);point(lower,hand,shoulder.addScaledVector(axis,d));
   }
-  function aimBow(t,shoot,charge,release){
+  function aimBow(t,shoot,charge,release,carry){
    if(!bow)return;
    const active=charge||shoot;
    const heldShot=release===.28;
@@ -129,13 +129,26 @@ export async function loadRig(url,clips={}){
    const settle=shoot?ease((t-release-.10)/Math.max(.1,1-release-.10)):0;
    const extension=tension*(1-.45*settle);
    if(active){
-    const recoil=shoot?arch(t,release,release+.09,1):0;
-    turn('Chest',-.035*extension,-.52*extension,0);
-    turn('Head',0,.38*extension,0);
-    reachHand('L',pivot.localToWorld(new Vector3(-.035,1.43+.11*extension,.53+.24*extension)),
-     pivot.localToWorld(new Vector3(-.48,1.25,.33)));
-    reachHand('R',pivot.localToWorld(new Vector3(.05+.075*extension,1.43+.14*extension,.43-.40*extension-.12*recoil)),
-     pivot.localToWorld(new Vector3(.55,1.49,-.47)));
+    // Model faces +Z. Positive chest yaw carries the left shoulder toward the target.
+    const opening=.15+.57*extension;
+    turn('Chest',-.025*extension,opening,0);
+    turn('Head',0,-opening*.87,0);
+    const target=(x,y,z)=>pivot.localToWorld(new Vector3(x,y,z));
+    const jaw=pivot.worldToLocal(joints.get('Head').getWorldPosition(new Vector3()));
+    // Anchor outside the front cheek of the actual helmet, including during recoil.
+    const anchor=new Vector3(jaw.x+.18,jaw.y+.09,jaw.z+.17);
+    const front=new Vector3(.035,jaw.y+.075,jaw.z+.46);
+    const drawHand=front.lerp(anchor,extension);
+    const follow=shoot?arch(t,release,release+.10,1):0;
+    drawHand.x+=.035*follow;
+    reachHand('L',target(-.035,jaw.y+.065,jaw.z+.59+.09*extension),
+     target(-.55,jaw.y-.17,.31));
+    reachHand('R',pivot.localToWorld(drawHand),
+     target(.58,jaw.y+.035,-.08-.24*extension));
+   }else if(carry){
+    const target=(x,y,z)=>pivot.localToWorld(new Vector3(x,y,z));
+    reachHand('L',target(-.13,1.17,.37),target(-.54,1.02,.12));
+    reachHand('R',target(.16,1.13,.25),target(.52,1.01,.04));
    }
    const orientation=pivot.getWorldQuaternion(new Quaternion());
    bow.quaternion.copy(bow.parent.getWorldQuaternion(new Quaternion()).invert().multiply(orientation));
@@ -391,7 +404,7 @@ export async function loadRig(url,clips={}){
      }
      if(t===1)transition=null;
     }
-    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
+    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51,/^(idle|walk|run|sprint|sneak)/.test(clip));
     book.visible=clip==='knowledge'&&progress>.18;
     if(book.visible){
      if(hands.length===2){
