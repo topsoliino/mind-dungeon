@@ -398,6 +398,7 @@ export async function loadRig(url,clips={}){
    canvas,prepareHammer,
    get displaySize(){return currentDisplaySize;},
    get ground(){return ground;},
+   get equipmentState(){return {armorReady,armor:[...modularArmor].filter(([,nodes])=>nodes.some(node=>node.visible)).map(([id])=>id),weapon:attachments.filter(node=>node.visible&&armoryIds.includes(node.userData.guardian_part)).map(node=>node.userData.guardian_part)};},
    get backend(){return renderer.isWebGLRenderer?'WebGL':'Canvas 2D';},
    render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined){
     const angle=Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
