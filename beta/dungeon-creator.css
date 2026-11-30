@@ -13,3 +13,5 @@
 #modal .creator-view-controls button{min-height:30px;padding:4px 6px;font-size:11px;background:#17120e;border-color:#6c4f34}
 .creator-preview-stage small{display:block;margin:4px 0;color:#ceb798;font-size:10px}
 @media(max-width:440px){.creator-appearance{grid-template-columns:1fr;gap:8px}.creator-appearance .creator-preview-stage.md-portrait{width:min(220px,100%);margin:auto}.creator-colors{gap:4px}}
+
+.creator-armor-toggle{display:flex;align-items:center;justify-content:center;gap:5px;font:12px Georgia,serif;color:#e5ceaa;margin-top:6px;cursor:pointer}.creator-armor-toggle input{width:15px;height:15px;accent-color:#b08a54}
