@@ -101,20 +101,45 @@ export async function loadRig(url,clips={}){
     previousPose='';
    }).catch(error=>{armoryRequest=null;console.warn(error);});
   }
+  // Two-link IK keeps both gloves attached while the torso turns or walks.
+  function reachHand(side,goal,pole){
+   const upper=joints.get('Arm'+side),lower=joints.get('Forearm'+side),hand=joints.get('Glove'+side);
+   const pos=node=>node.getWorldPosition(new Vector3());
+   const shoulder=pos(upper),elbow=pos(lower),wrist=pos(hand);
+   const a=shoulder.distanceTo(elbow),b=elbow.distanceTo(wrist);
+   const axis=goal.clone().sub(shoulder).normalize();
+   const d=Math.max(Math.abs(a-b)+.001,Math.min(a+b-.001,shoulder.distanceTo(goal)));
+   const u=(a*a-b*b+d*d)/(2*d);
+   const bend=pole.clone().sub(shoulder);
+   bend.addScaledVector(axis,-bend.dot(axis)).normalize();
+   const hinge=shoulder.clone().addScaledVector(axis,u).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-u*u)));
+   function point(node,child,target){
+    saveJoint(node);
+    const origin=pos(node),from=pos(child).sub(origin).normalize(),to=target.clone().sub(origin).normalize();
+    const world=new Quaternion().setFromUnitVectors(from,to).multiply(node.getWorldQuaternion(new Quaternion()));
+    node.quaternion.copy(node.parent.getWorldQuaternion(new Quaternion()).invert().multiply(world));
+   }
+   point(upper,lower,hinge);point(lower,hand,shoulder.addScaledVector(axis,d));
+  }
   function aimBow(t,shoot,charge,release){
    if(!bow)return;
-   const draw=charge?clamp(t):shoot?1-ease((t-release)/.21):0;
-   turn('ArmL',-1.32,.16,-.19);turn('ForearmL',-.14,0,0);
-   turn('ArmR',-.92,.48,.16);turn('ForearmR',-.32-draw*.97,-.35,0);
+   const active=charge||shoot;
+   const draw=charge?clamp(t):shoot?1-ease((t-release)/.14):0;
+   if(active){
+    reachHand('L',pivot.localToWorld(new Vector3(-.16,1.48,.51)),pivot.localToWorld(new Vector3(-.8,1.2,.1)));
+    reachHand('R',pivot.localToWorld(new Vector3(.03+draw*.14,1.46,.31-draw*.32)),pivot.localToWorld(new Vector3(.79,1.43,-.28)));
+   }
    const orientation=pivot.getWorldQuaternion(new Quaternion());
    bow.quaternion.copy(bow.parent.getWorldQuaternion(new Quaternion()).invert().multiply(orientation));
-   const hand=joints.get('GloveR').getWorldPosition(new Vector3());
-   const nock=bow.worldToLocal(hand);
-   if(!charge&&!shoot)nock.set(.14,0,0);
-   if(shoot)nock.lerp(new Vector3(.14,0,0),ease((t-release)/.15));
+   bow.rotateY(Math.PI/2);bow.rotateZ(active?.08:.38);
+   const rest=new Vector3(.14,0,0),nock=rest.clone();
+   if(active){
+    nock.copy(bow.worldToLocal(joints.get('GloveR').getWorldPosition(new Vector3())));
+    if(shoot)nock.lerp(rest,ease((t-release)/.055));
+   }
    arrow.visible=charge||shoot&&t<release;
    arrow.position.copy(nock);
-   const forward=new Vector3(-nock.x,-nock.y,Math.max(.22,-nock.z)).normalize();
+   const forward=new Vector3(-Math.max(.14,nock.x),-nock.y,-nock.z).normalize();
    arrow.quaternion.setFromUnitVectors(new Vector3(0,0,1),forward);
    strings.forEach((strand,i)=>{
     const tip=new Vector3(.14,i?.65:-.65,0),line=tip.clone().sub(nock);
@@ -318,6 +343,20 @@ export async function loadRig(url,clips={}){
     }
     if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51);
     if(gait&&(lightClip(clip)||clip.startsWith('heavy-')||clip.startsWith('charge-')))movingLegs(gait,yaw);
+    if(strike&&armed==='greatsword'){
+     const grip=gltf.scene.getObjectByName('GripR');
+     reachHand('L',grip.localToWorld(new Vector3(0,-.17,0)),pivot.localToWorld(new Vector3(-.75,1.05,.20)));
+    }
+    if(strike&&armed==='dagger'&&!clip.startsWith('roll-')){
+     const t=clamp(progress),hit=clip.startsWith('heavy-')?.28:clip==='up'?.43:.51;
+     const extend=t<hit?ease(t/hit):1-ease((t-hit)/(1-hit));
+     const hand=pivot.localToWorld(new Vector3(.23-.12*extend,1.1+.23*extend,.13+.45*extend));
+     reachHand('R',hand,pivot.localToWorld(new Vector3(.68,.98,-.05)));
+     const grip=gltf.scene.getObjectByName('GripR');saveJoint(grip);
+     const blade=pivot.localToWorld(new Vector3(.04,1.39,1.2)).sub(grip.getWorldPosition(new Vector3())).normalize();
+     const local=blade.applyQuaternion(grip.parent.getWorldQuaternion(new Quaternion()).invert());
+     grip.quaternion.setFromUnitVectors(new Vector3(0,1,0),local);
+    }
     if(fallbackLadder)climbingPose(clip,clamp(progress));
     if(transition){
      transition.elapsed+=dt;
