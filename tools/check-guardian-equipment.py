@@ -41,7 +41,7 @@ for ident,bones in pieces.items():
         assert set(bones)=={'Head'},ident
     if ident.endswith('-chest'):
         assert {'Chest','Hips','ArmL','ArmR','ForearmL','ForearmR'}<=set(bones),ident
-for ident in ['spear','farm-scythe','dark-scythe','great-scythe','greatsword','dagger','staff','bow','nockedArrow']:
+for ident in ['spear','farm-scythe','dark-scythe','great-scythe','greatsword','dagger','staff','bow','nockedArrow','rapier','blade']:
     matches=[node for node in armory['nodes'] if node.get('name')==ident]
     assert len(matches)==1 and matches[0].get('children'),ident
 print('Verified all 36 catalog pieces, four unarmored fallbacks, four polearms and five previous armory models.')
