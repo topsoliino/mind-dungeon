@@ -18,6 +18,20 @@ for name,length,w in [('greatsword',1.24,.078),('dagger',.35,.046)]:
  g=group(name);h=.28 if name=='greatsword' else .12
  blade(length,w);rod('Binding',(0,0,-h),(0,0,.14),.026,.027,wrap);rod('Pommel',(0,0,-h-.07),(0,0,-h),.021,.044,bronze)
  for k in [-1,1]:rod('Swept quillon',(0,0,.14),(k*w*2.6,0,.19),.029,.012,bronze)
+# Distinct starter blades; all use the existing rear grip axis.
+g=group('rapier')
+blade(.97,.022)
+rod('Rapier leather grip',(0,0,-.13),(0,0,.14),.022,.025,wrap)
+rod('Rapier pommel',(0,0,-.19),(0,0,-.13),.025,.035,bronze)
+for k in [-1,1]:
+ rod('Rapier quillon',(0,0,.14),(k*.11,0,.17),.014,.009,bronze)
+ rod('Swept knuckle bow',(k*.10,0,.17),(k*.065,0,-.11),.014,.011,bronze)
+g=group('blade')
+blade(.78,.062)
+rod('Pilgrim leather grip',(0,0,-.15),(0,0,.14),.026,.026,wrap)
+rod('Pilgrim bronze pommel',(0,0,-.22),(0,0,-.15),.026,.045,bronze)
+for k in [-1,1]:
+ rod('Gilded crossguard',(0,0,.14),(k*.14,0,.20),.028,.013,bronze)
 g=group('staff');rod('Ash shaft',(0,0,-.55),(0,0,.84),.022,.036,wood)
 for k in [-1,1]:rod('Crown',(0,0,.75),(.082*k,0,.98),.026,.008,bronze)
 rod('Crystal foot',(0,0,.82),(0,0,.97),.008,.075,gem);rod('Crystal point',(0,0,.97),(0,0,1.12),.075,.001,gem)
