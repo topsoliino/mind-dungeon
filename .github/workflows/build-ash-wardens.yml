@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - tools/build-ash-wardens.py
+      - tools/animate-ash-wardens.py
       - .github/workflows/build-ash-wardens.yml
 
 permissions:
@@ -24,7 +25,7 @@ jobs:
         with:
           persist-credentials: true
       - name: Syntax check
-        run: python3 -m py_compile tools/build-ash-wardens.py
+        run: python3 -m py_compile tools/build-ash-wardens.py tools/animate-ash-wardens.py
       - name: Install same Blender toolchain as Guardian
         run: |
           sudo apt-get update
@@ -33,12 +34,22 @@ jobs:
         env:
           ASH_WARDEN_PREVIEWS: "1"
         run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-ash-wardens.py
+      - name: Animate actual bones and export packed GLBs
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/animate-ash-wardens.py
       - name: Check generated source and preview files
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import json, gzip, struct
           root = Path('beta/art/ash-warden')
+          manifest=json.loads((root/'ash-warden-live.json').read_text())
           for variant in ('short','medium','long','morningstar'):
+              glb=gzip.decompress((root/f'ash-warden-{variant}-rig.glb.gz').read_bytes())
+              n,kind=struct.unpack_from('<II',glb,12)
+              assert glb[:4]==b'glTF' and kind==0x4e4f534a
+              doc=json.loads(glb[20:20+n])
+              assert len(doc['animations'])==1 and len(doc['animations'][0]['channels'])>20
+              assert len(doc['meshes'])>20 and len(manifest[variant]['clips'])==10
               f = root / ('ash-warden-' + variant + '.blend')
               assert f.stat().st_size > 10000, f
               assert f.read_bytes().startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')), f
@@ -52,6 +63,8 @@ jobs:
           path: |
             beta/art/ash-warden/*.blend
             beta/art/ash-warden/*.png
+            beta/art/ash-warden/*.glb.gz
+            beta/art/ash-warden/ash-warden-live.json
           if-no-files-found: error
       - name: Publish only new character study assets, never gameplay
         shell: bash
@@ -62,17 +75,17 @@ jobs:
           base=$(git rev-parse HEAD)
           tmp=$(mktemp -d)
           trap 'rm -rf "$tmp"' EXIT
-          cp beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png "$tmp/"
+          cp beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png beta/art/ash-warden/ash-warden-*-rig.glb.gz beta/art/ash-warden/ash-warden-live.json "$tmp/"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
-            if ! git diff --quiet "$base" origin/main -- tools/build-ash-wardens.py tools/build-player-sprite-study.py .github/workflows/build-ash-wardens.yml; then
+            if ! git diff --quiet "$base" origin/main -- tools/build-ash-wardens.py tools/animate-ash-wardens.py tools/build-player-sprite-study.py .github/workflows/build-ash-wardens.yml; then
               echo 'Newer source detected; not publishing stale assets.'
               exit 0
             fi
             git reset --hard origin/main
             mkdir -p beta/art/ash-warden
             cp "$tmp/"* beta/art/ash-warden/
-            git add beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png
+            git add beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png beta/art/ash-warden/ash-warden-*-rig.glb.gz beta/art/ash-warden/ash-warden-live.json
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "Blender: publish four Ash Warden model studies"
             if git push origin HEAD:main; then exit 0; fi
