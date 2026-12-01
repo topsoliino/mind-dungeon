@@ -156,9 +156,19 @@ function create(options){
   }
   return p;
  }
+ const cameraBounds=Array.from({length:5},(_,i)=>i/4).flatMap(t=>[
+  toView(0,HEIGHT*t,0),toView(WIDTH,HEIGHT*t,0),toView(WIDTH*t,0,0),toView(WIDTH*t,HEIGHT,0),
+  toView(0,HEIGHT*t,260),toView(WIDTH,HEIGHT*t,260),toView(WIDTH*t,0,260),toView(WIDTH*t,HEIGHT,260)]);
+ function clampCamera(x,y,cw,ch,zoom){
+  const axis=(v,view,key)=>{
+   const lo=Math.min(...cameraBounds.map(p=>p[key])),hi=Math.max(...cameraBounds.map(p=>p[key])),half=view/(2*zoom);
+   return (hi-lo<2*half?(lo+hi)/2:clamp(v+view/2,lo+half,hi-half))-view/2;
+  };
+  return {x:axis(x,cw,'x'),y:axis(y,ch,'y')};
+ }
  function cameraOrigin(actor,cw,ch,zoom){
   const point=toView(actor.x,actor.y,heightAt(actor.x,actor.y));
-  return {x:point.x-cw/(2*zoom),y:point.y-ch/(2*zoom)};
+  return clampCamera(point.x-cw/2,point.y-ch/2,cw,ch,zoom);
  }
  const palette={
   walk:['#697363','#6e7967','#75816c','#64705f'],
@@ -427,7 +437,7 @@ function create(options){
   walkable,walkableOnFloor,groundWalkable:walkable,
   routeTo,routeToFloor:routeTo,clearLine:(x,y,u,v)=>line({x,y},{x:u,y:v}),
   clearLineOnFloor:(x,y,u,v)=>line({x,y},{x:u,y:v}),
-  cameraOrigin,addLayers,refreshLayers,drawLayers,layers,
+  cameraOrigin,clampCamera,addLayers,refreshLayers,drawLayers,layers,
   chest:spawn,archer:spawn,knowledge:spawn,lab:spawn,
   canInteract:noop,vertical:null,
   enemies:{archive:[],lab:[]},archiveUnlocked:()=>true,unlockArchive:noop,
