@@ -1,7 +1,7 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 7,
+  "revision": 8,
   "fps": 30,
   "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
   "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
@@ -117,7 +117,7 @@
         },
         {
           "name": "ground_contact",
-          "time": 0.8
+          "time": 0.9
         }
       ]
     },
@@ -187,11 +187,11 @@
   ],
   "rigBones": 96,
   "skinnedMeshes": 4,
-  "animationRevision": 3,
+  "animationRevision": 4,
   "views": [
     "iso"
   ],
   "width": 640,
   "height": 640,
-  "sourceSha256": "90462d4505895353a8aad8aa2f88a582f720a3a0b2eac1c68722874651700388"
+  "sourceSha256": "53299d4885419364f465aa18d147cf3014cb955d9a112df0c88b4f648e5e4d79"
 }
