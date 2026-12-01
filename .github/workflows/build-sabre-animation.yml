@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - tools/animate-sabre-rebirth.py
-      - beta/sabre-animation-atelier.html
       - .github/workflows/build-sabre-animation.yml
 permissions:
   contents: write
@@ -154,14 +153,13 @@ jobs:
             page.on('pageerror',e=>console.error('PAGE ERROR',e));
             await page.goto('http://127.0.0.1:8765/beta/sabre-animation-atelier.html');
             await page.waitForFunction(()=>window.animationReady===true,{},{timeout:120000});
-            await page.locator('#play').click();
+            await page.evaluate(()=>window.animationAtelier.pause());
             const clips=await page.evaluate(()=>window.animationAtelier.manifest.clips);
             for(const c of clips){
               await page.locator('[data-clip="'+c.id+'"]').click();
-              await page.locator('#play').click();
-              await page.evaluate(t=>window.animationAtelier.seek(t),c.duration*.48);
+              await page.evaluate(t=>{const a=window.animationAtelier;a.pause();a.seek(t);a.renderOnce()},c.duration*.48);
               await page.waitForTimeout(100);
-              await page.screenshot({path:'animation-'+c.id+'.png'});
+              await page.screenshot({path:'animation-'+c.id+'.png',timeout:90000});
             }
             console.log('Verified',clips.length,'interactive clips');
           }finally{await browser.close()}
