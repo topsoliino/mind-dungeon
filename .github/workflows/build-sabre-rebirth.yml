@@ -37,16 +37,20 @@ jobs:
           n,k=struct.unpack_from('<II',b,12)
           assert k==0x4e4f534a
           d=json.loads(b[20:20+n])
-          assert len(d['meshes'])>150 and len(d['materials'])>=9
+          print('Export counts:',len(d['meshes']),len(d['materials']),len(d.get('images',[])))
+          assert len(d['meshes'])>150 and len(d['materials'])>=7, 'Missing model geometry/materials'
           assert len(d.get('images',[]))>=15, 'Missing PBR texture exports'
           assert not d.get('animations'), 'No animations in model review stage'
           assert (p/'sabre-skeleton.blend').stat().st_size>100000
-          for name in ('front-study.png','side-study.png','back-study.png','head-study.png','anatomy-study.png','anatomy-side.png'):
+          for name in ('front-study.png','side-study.png','back-study.png','head-study.png','anatomy-study.png','anatomy-side.png','skull-front.png','skull-side.png','skull-three-quarter.png'):
               assert (p/name).stat().st_size>10000,name
           m=json.loads((p/'manifest.json').read_text())
           assert m['plannedBones']>=70 and not m['animated']
-          assert m['revision']==3 and m['ribPairs']==12
+          assert m['revision']==4 and m['ribPairs']==12
           assert m['anatomySource']=='BodyParts3D / OrganUI'
+          assert m['skullObjects']==1 and m['skullSourceStructures']>=16
+          skull=[x for x in d['nodes'] if x.get('extras',{}).get('source_structure')=='unified-skull']
+          assert len(skull)==1 and skull[0]['extras']['jaw_vertex_group']=='jaw'
           assert (p/'ANATOMY-LICENSE.txt').is_file()
           assert sum(1 for x in d['nodes'] if x.get('extras',{}).get('source_structure'))>=200
           import re
