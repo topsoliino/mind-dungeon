@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mind Dungeon | Säbelskelett – Modellreview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171615;color:#e4ddd0;font:14px system-ui,sans-serif}header{padding:18px 24px;border-bottom:1px solid #49423b}h1{font-size:20px;margin:0 0 5px}p{line-height:1.55;color:#b9ada0}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:80vh}#stage{position:relative;min-height:640px;touch-action:none}canvas{display:block;width:100%;height:100%;position:absolute}aside{padding:20px;background:#201e1c;border-left:1px solid #49423b}button,select,a.download{background:#302b25;color:#e4ddd0;border:1px solid #65584b;border-radius:4px;padding:9px 12px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a:hover{background:#4b3b2c}fieldset{border:0;border-top:1px solid #49423b;padding:12px 0;margin:12px 0}legend{color:#d8b99a}label{display:block;margin:8px 0}#status{position:absolute;top:15px;left:15px;right:15px;pointer-events:none;background:#171615ba;padding:10px;border-radius:4px;z-index:2}#status:empty{display:none}#stats{font-size:12px}input[type=range]{width:100%}.buttons{display:flex;gap:6px;flex-wrap:wrap}@media(max-width:750px){main{grid-template-columns:1fr}#stage{min-height:65vh}aside{border-left:0}}
+</style></head><body><header><h1>Säbelskelett / Modellstudie 01</h1><p>Mind Dungeon · Modellfreigabe vor Rigging und Animation</p></header>
+<main><div id="stage"><div id="status">Lade Blender-Export …</div></div><aside><h2>Modell untersuchen</h2><p>Ziehen: drehen · Rechtsklick/Shift: verschieben · Mausrad oder Regler: zoomen.</p>
+<fieldset><legend>Ansichten</legend><div class="buttons"><button data-view="front">Vorne</button><button data-view="back">Hinten</button><button data-view="side">Seite</button><button data-view="iso">Isometrisch</button><button data-view="head">Schädel</button><button data-view="weapon">Säbel</button><button data-view="reset">Reset</button></div><label>Zoom <input id="zoom" type="range" min="0.35" max="4.5" step=".025" value="2.7"></label></fieldset>
+<fieldset><legend>Material und Licht</legend><label>Darstellung <select id="mode"><option value="pbr">PBR-Texturen</option><option value="clay">Neutrales Tonmodell</option><option value="wire">Drahtgitter</option></select></label><label>Beleuchtung <select id="lighting"><option value="studio">Neutrales Studio</option><option value="dungeon">Kerkerlicht</option></select></label><label>Belichtung <input id="exposure" type="range" min=".5" max="2.2" step=".05" value="1.25"></label><label><input id="spin" type="checkbox"> Automatisch drehen</label></fieldset>
+<fieldset><legend>Bauteile</legend><div id="layers"></div></fieldset><p id="stats"></p><fieldset><legend>Quelldateien</legend><a class="download" href="./art/sabre-rebirth/sabre-skeleton.blend" download>Blender-Datei</a> <a class="download" href="./art/sabre-rebirth/sabre-skeleton.glb" download>GLB</a><p><a href="./art/sabre-rebirth/front-study.png" style="color:#d8b99a">Gerendertes Standbild</a></p><p>Statische Modellstudie. Keine Änderungen am spielbaren Skelett.</p></fieldset></aside></main>
+<script type="module">
+import * as T from './vendor/guardian-three/three.js';
+import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
+const $=id=>document.getElementById(id),stage=$('stage'),status=$('status');
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:false})}catch(e){status.textContent='WebGL nicht verfügbar. Verwende das gerenderte Standbild.';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x171615);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.outputColorSpace=T.SRGBColorSpace;stage.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.015,100),target=new T.Vector3(0,.96,0);
+const hemi=new T.HemisphereLight(0xfff3e5,0x596275,2.1);scene.add(hemi);
+const key=new T.DirectionalLight(0xffe6ce,3.0);key.position.set(-3,4,5);scene.add(key);
+const rim=new T.DirectionalLight(0xc5d7ff,2.0);rim.position.set(3,3,-4);scene.add(rim);
+const fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(4,2,3);scene.add(fill);
+let phi=.30,theta=0.25,dist=2.7,model,meshes=[],last=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function update(){camera.position.set(target.x+dist*Math.cos(phi)*Math.sin(theta),target.y+dist*Math.sin(phi),target.z+dist*Math.cos(phi)*Math.cos(theta));camera.lookAt(target)}
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+const cv=renderer.domElement;let dragging=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{dragging={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-dragging.x,dy=e.clientY-dragging.y;dragging.x=e.clientX;dragging.y=e.clientY;if(dragging.pan){let right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion);target.addScaledVector(right,-dx*dist*.0017).addScaledVector(up,dy*dist*.0017)}else{theta-=dx*.009;phi=clamp(phi+dy*.009,-1.45,1.45)}});
+for(let evt of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(evt,()=>dragging=null);
+function setDist(v){dist=clamp(v,.35,4.5);$('zoom').value=dist}
+cv.addEventListener('wheel',e=>{e.preventDefault();setDist(dist*Math.exp(e.deltaY*.001))},{passive:false});$('zoom').oninput=e=>setDist(+e.target.value);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{target.set(0,.96,0);setDist(2.7);phi=.08;theta=0;switch(b.dataset.view){case'back':theta=Math.PI;break;case'side':theta=Math.PI/2;break;case'iso':theta=Math.PI/4;phi=.62;break;case'head':target.set(0,1.72,0);setDist(.65);break;case'weapon':target.set(-.48,.65,.3);theta=.4;setDist(1.35);break;case'reset':theta=.25;phi=.30;break}});
+$('exposure').oninput=e=>renderer.toneMappingExposure=+e.target.value;
+$('lighting').onchange=e=>{let dark=e.target.value==='dungeon';hemi.intensity=dark?.55:2.1;key.color.set(dark?0xffa45d:0xffe6ce);key.intensity=dark?3.5:3;rim.intensity=dark?.7:2;fill.intensity=dark?.15:.8};
+const clay=new T.MeshStandardMaterial({color:0xbab1a2,roughness:.8,side:T.DoubleSide});
+const wire=new T.MeshBasicMaterial({color:0xc9ae92,wireframe:true});
+$('mode').onchange=e=>{for(let m of meshes)m.material=e.target.value==='pbr'?m.userData.original:e.target.value==='clay'?clay:wire};
+function group(m){const name=(m.name+' '+(m.userData.rig_target||'')).toLowerCase();if(/sabre|grip|crossguard|pommel|weapon/.test(name))return 'Waffe';if(/cape|skirt|hood|rag|thread|heraldry/.test(name)&&!/mail/.test(name))return 'Stoff';if(/pauldron|vambrace|greave|sabatons|lames|mail|rivets?|border|circlet|crown|belt|strap|chain|medallion|disk|engraving|bindings|harness|buckle/.test(name))return 'Rüstung und Beschläge';return 'Anatomie'}
+new GLTFLoader().load('./art/sabre-rebirth/sabre-skeleton.glb',g=>{model=g.scene;scene.add(model);model.traverse(m=>{if(m.isMesh){m.userData.original=m.material;m.userData.reviewGroup=group(m);meshes.push(m)}});for(let n of ['Anatomie','Rüstung und Beschläge','Stoff','Waffe']){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>meshes.filter(m=>m.userData.reviewGroup===n).forEach(m=>m.visible=i.checked);l.append(i,' '+n);$('layers').append(l)}status.textContent='';$('stats').textContent=meshes.length+' Meshes geladen · statisches Modell';},e=>{if(e.total)status.textContent='Lade Modell … '+Math.round(e.loaded/e.total*100)+' %'},e=>{status.textContent='Der Blender-Export ist noch nicht verfügbar oder konnte nicht geladen werden. Build-Status: github.com/topsoliino/mind-dungeon/actions';console.error(e)});
+fetch('./art/sabre-rebirth/manifest.json').then(r=>r.ok?r.json():null).then(m=>{if(m)$('stats').textContent=m.meshParts+' Einzelteile · '+m.plannedBones+' geplante Rig-Bones · '+m.materials+' Materialien'}).catch(()=>{});
+function frame(t){if($('spin').checked)theta+=Math.min(.035,(t-last)*.0003);last=t;update();renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>
