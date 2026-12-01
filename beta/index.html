@@ -259,6 +259,12 @@ function saveRun(data){
  else localStorage.setItem(saveStorageKey,text);
 }
 let storedCampaign=campaignAPI.read(localStorage,campaignKey);
+// Old title-page unload handlers could write a different run to disk after
+// launching a fresh URL. The saved run is authoritative; never combine
+// two independently generated dungeons or clear a valid character's data.
+if(campaign&&storedCampaign?.character&&storedCampaign.rockyWorld?.version===1&&campaignAPI.world(storedCampaign).run!==rockyPrison.runSeed){
+ location.replace(campaignAPI.playURL(document.baseURI,storedCampaign).href);return;
+}
 const legacySave=publicMenu?(campaignAPI.read(localStorage,sourceSaveKey)??(!accountId?campaignAPI.read(localStorage,'mind-dungeon-shadowbound-v03'):null)):null;
 const hasSavedHero=Boolean((storedCampaign??legacySave)?.character);
 const menuSource=storedCampaign??legacySave;
@@ -267,7 +273,7 @@ let save={hp:100,xp:0,gold:0,kills:0,packs:[]};
 try{if(raw)Object.assign(save,JSON.parse(raw));}catch(e){console.warn('Spielstand ist ungültig',e);}
 function cacheQuestionLibrary(packs,activePack){
  if(testRun||coopRoom||!Array.isArray(packs))return false;
- try{localStorage.setItem(packCacheKey,JSON.stringify({packs,activePack}));return true;}catch(error){console.warn('Lokaler Fragenpaket-Cache:',error.message);return false;}
+ try{const text=JSON.stringify({packs,activePack});if(localStorage.getItem(packCacheKey)!==text)localStorage.setItem(packCacheKey,text);return true;}catch(error){console.warn('Lokaler Fragenpaket-Cache:',error.message);return false;}
 }
 const packLibrary=new Map();
 const cachedLibrary=!testRun?campaignAPI.read(localStorage,packCacheKey):null;
