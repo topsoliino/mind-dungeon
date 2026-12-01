@@ -1,0 +1,85 @@
+name: Optimize animation atelier playback
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/optimize-sabre-preview.mjs
+      - beta/sabre-animation-atelier.html
+      - beta/art/sabre-animation/sabre-animated.glb.gz
+      - .github/workflows/optimize-sabre-preview.yml
+permissions:
+  contents: write
+concurrency:
+  group: sabre-preview-optimization
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install geometry optimization tools
+        run: npm install --no-save --package-lock=false @gltf-transform/core@4.1.1 @gltf-transform/functions@4.1.1 meshoptimizer@0.22.0 playwright@1.51.1
+      - name: Reduce preview geometry and verify exact motion
+        run: node tools/optimize-sabre-preview.mjs
+      - name: Publish preview without replacing the master
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          cp beta/art/sabre-animation/{sabre-preview.glb.gz,preview-manifest.json} /tmp/
+          for n in 1 2 3; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- beta/art/sabre-animation/sabre-animated.glb.gz tools/optimize-sabre-preview.mjs; then
+              echo 'Source changed; newer preview required'; exit 1
+            fi
+            git reset --hard origin/main
+            cp /tmp/{sabre-preview.glb.gz,preview-manifest.json} beta/art/sabre-animation/
+            git add beta/art/sabre-animation/{sabre-preview.glb.gz,preview-manifest.json}
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish lighter V4 animation review geometry"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.51.1-${{ runner.os }}
+      - name: Install Chromium
+        timeout-minutes: 4
+        run: npx playwright install chromium
+      - name: Verify real-time playback and all eleven poses
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-preview-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try{
+            const page=await browser.newPage({viewport:{width:960,height:720}});
+            const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:8765/beta/sabre-animation-atelier.html');
+            await page.waitForFunction(()=>window.animationReady===true,{},{timeout:120000});
+            const stats=await page.evaluate(()=>({asset:window.animationAtelier.assetName,stats:window.animationAtelier.stats()}));
+            if(stats.asset!=='sabre-preview.glb.gz')throw Error('Viewer did not load optimized asset');
+            console.log('Initial',stats);
+            await page.waitForTimeout(3000);
+            console.log('Playback',await page.evaluate(()=>window.animationAtelier.stats()));
+            const clips=await page.evaluate(()=>window.animationAtelier.manifest.clips);
+            for(const c of clips){
+              const data=await page.evaluate(c=>{const a=window.animationAtelier;a.selectClip(c.id);a.pause();a.seek(c.duration*.48);a.renderOnce();return a.stats()},c);
+              if(Math.abs(data.time-c.duration*.48)>.001)throw Error('Timeline drift '+c.id);
+              await page.screenshot({path:'preview-'+c.id+'.png',timeout:60000});
+              console.log(c.id,data);
+            }
+            if(errors.length)throw Error(errors.join('; '));
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: optimized-animation-review
+          path: preview-*.png
