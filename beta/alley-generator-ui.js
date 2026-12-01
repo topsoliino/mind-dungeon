@@ -251,5 +251,34 @@ function mount({generator:g,player,iso}){
   if(!panel.isConnected){clearInterval(timer);return;}draw();
  },200);
 }
-window.AlleyGeneratorUI={mount};
+// Gameplay map: only graphical geometry, current storey and hero position.
+function drawMap(canvas,g,hero,iso){
+ const c=canvas.getContext('2d'),prison=window.RockyCoastPrison,v=window.AlleyVertical;
+ const floor=(prison?.storey??1)-1;
+ const upper=v?.state?.floor===1&&!v.state.stairRide&&!v.state.transition;
+ const rooms=g.rooms.filter(r=>r.id!==0||g.sanctuary&&floor===0&&!upper);
+ const cells=upper&&v?.upper?.size?[...v.upper].map(s=>s.split(',').map(Number)):rooms.flatMap(r=>r.cells);
+ if(!cells.length)return;
+ const projected=cells.flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]].map(([u,w])=>iso.toView(u*48,w*48)));
+ const minX=Math.min(...projected.map(p=>p.x)),maxX=Math.max(...projected.map(p=>p.x)),minY=Math.min(...projected.map(p=>p.y)),maxY=Math.max(...projected.map(p=>p.y));
+ const scale=Math.min((canvas.width-72)/Math.max(1,maxX-minX),(canvas.height-72)/Math.max(1,maxY-minY));
+ const xy=(u,w)=>{const p=iso.toView(u*48,w*48);return [canvas.width/2+(p.x-(minX+maxX)/2)*scale,canvas.height/2+(p.y-(minY+maxY)/2)*scale];};
+ const poly=(points,fill,stroke)=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}};
+ const cell=(x,y,color)=>poly([xy(x,y),xy(x+1,y),xy(x+1,y+1),xy(x,y+1)],color,'#262d31');
+ const dot=(x,y,color,r=4)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle='#d9e3da';c.lineWidth=.8;c.stroke();};
+ c.fillStyle='#111719';c.fillRect(0,0,canvas.width,canvas.height);
+ if(upper)for(const [x,y] of cells)cell(x,y,'#48656b');
+ else{
+  for(const room of rooms)for(const [x,y] of room.cells)cell(x,y,room.id===0?'#315548':room.kind==='gang'?'#3d4549':'#555d5d');
+  for(const wall of g.walls){if(wall.room===0&&floor!==0||wall.templateFloor!=null&&wall.templateFloor!==floor)continue;
+   const [u,w,r,b]=wall.area,a=wall.axis==='u'?xy((u+r)/2,w):xy(u,(w+b)/2),z=wall.axis==='u'?xy((u+r)/2,b):xy(r,(w+b)/2);
+   c.beginPath();c.moveTo(...a);c.lineTo(...z);c.strokeStyle='#a5a59b';c.lineWidth=1.6;c.stroke();
+  }
+  for(const site of g.levelSites?.sites??[]){if(site.floor!==floor)continue;const colors={altar:'#c6a45e',chest:'#aa8856',merchant:'#b69dc5',brew:'#83aaa0',lever:'#ac8bd9',gate:'#b65c53',door:'#a95d54'};if(colors[site.kind])dot(...xy(site.x/48,site.y/48),colors[site.kind],3.7);}
+  if(g.sanctuary&&floor===0)dot(...xy(g.sanctuary.portal.x/48,g.sanctuary.portal.y/48),'#35dc8a',5);
+ }
+ for(const link of v?.connectors??[]){const p=upper?link.top:link.bottom;dot(...xy(p.x,p.y),link.kind==='ladder'?'#aab9cf':'#70bdc7',4);}
+ dot(...xy(hero.x/48,hero.y/48),'#f3d9a1',6);
+}
+window.AlleyGeneratorUI={mount,drawMap};
 })();
