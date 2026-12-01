@@ -50,7 +50,8 @@ window.AlleyEnemyPursuit=(()=>{
    // Reject overlapping arms of a switchback and actors behind a slab.
    return Math.abs(a.z-z)<=42&&Math.abs(a.t-t)*a.length<=distance+24;
   }
-  const canFight=(e,hero)=>reachable(surface(e),surface(),d(e,hero));
+  const protectedHero=hero=>heroFloor()===0&&Boolean(window.AlleyGenerator?.sanctuary)&&window.AlleyGenerator.roomAt(hero.x/48,hero.y/48)===0;
+  const canFight=(e,hero)=>!protectedHero(hero)&&reachable(surface(e),surface(),d(e,hero));
   const onTread=(lower,x,y)=>lower!=null&&onFloor(lower,()=>vertical.overStair(x/48,y/48));
   function stairLine(e,hero){
    const a=surface(e),b=surface(),lower=a.lower??b.lower;
@@ -65,7 +66,7 @@ window.AlleyEnemyPursuit=(()=>{
    return true;
   }
   const inSight=(e,hero)=>{
-   if(ownFloor(e)!==heroFloor())return false;
+   if(protectedHero(hero)||ownFloor(e)!==heroFloor())return false;
    if(d(e,hero)>350)return false;
    return alley.clearLineOnFloor(e.x,e.y,hero.x,hero.y,plane(ownFloor(e)));
   };
@@ -170,6 +171,10 @@ window.AlleyEnemyPursuit=(()=>{
     e.alleyFloor??=0;e.alleyZ=prison?0:e.alleyFloor*height;
     e.alleyHome={x:e.x,y:e.y,floor:e.alleyFloor};
     e.alleyMode='guard';
+   }
+   if(protectedHero(hero)){
+    e.aggro=0;e.alleyLastSeen=null;e.alleySearch=null;e.alleyMode='return';
+    e.skeletonAction=null;e.ashAction=null;e.ratMotion=null;
    }
    if(e.alleyClimb){
     const ride=e.alleyClimb;
