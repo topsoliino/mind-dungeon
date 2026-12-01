@@ -1,0 +1,310 @@
+{
+  "stage": "animation-review",
+  "modelRevision": 4,
+  "revision": 11,
+  "versionLabel": "V5.2",
+  "changedClips": [
+    "run"
+  ],
+  "fps": 30,
+  "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
+  "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
+  "clips": [
+    {
+      "id": "idle",
+      "label": "Idle",
+      "duration": 3.2,
+      "loop": true,
+      "frames": 97,
+      "events": []
+    },
+    {
+      "id": "walk",
+      "label": "Laufen",
+      "duration": 1.1333333333333333,
+      "loop": true,
+      "frames": 35,
+      "events": [
+        {
+          "name": "right_contact",
+          "time": 0
+        },
+        {
+          "name": "left_contact",
+          "time": 0.57
+        }
+      ]
+    },
+    {
+      "id": "slash",
+      "label": "S\u00e4belhieb",
+      "duration": 1.0666666666666667,
+      "loop": false,
+      "frames": 33,
+      "events": [
+        {
+          "name": "impact",
+          "time": 0.43
+        }
+      ]
+    },
+    {
+      "id": "double_slash",
+      "label": "S\u00e4beldoppelhieb",
+      "duration": 1.5666666666666667,
+      "loop": false,
+      "frames": 48,
+      "events": [
+        {
+          "name": "impact_1",
+          "time": 0.43
+        },
+        {
+          "name": "impact_2",
+          "time": 0.98
+        }
+      ]
+    },
+    {
+      "id": "dash_slash",
+      "label": "Dash + Hieb",
+      "duration": 1.2333333333333334,
+      "loop": false,
+      "frames": 38,
+      "events": [
+        {
+          "name": "dash_start",
+          "time": 0.26
+        },
+        {
+          "name": "impact",
+          "time": 0.59
+        }
+      ]
+    },
+    {
+      "id": "spin_slash",
+      "label": "Drehung + Hieb",
+      "duration": 1.4,
+      "loop": false,
+      "frames": 43,
+      "events": [
+        {
+          "name": "impact",
+          "time": 0.76
+        }
+      ]
+    },
+    {
+      "id": "hit",
+      "label": "Treffer erleiden",
+      "duration": 0.7,
+      "loop": false,
+      "frames": 22,
+      "events": [
+        {
+          "name": "hit",
+          "time": 0.1
+        }
+      ]
+    },
+    {
+      "id": "hit_ground",
+      "label": "Treffer + zu Boden",
+      "duration": 1.6666666666666667,
+      "loop": false,
+      "frames": 51,
+      "events": [
+        {
+          "name": "hit",
+          "time": 0.12
+        },
+        {
+          "name": "ground_contact",
+          "time": 0.9
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "label": "Rennen",
+      "duration": 0.8,
+      "loop": true,
+      "frames": 25,
+      "events": [
+        {
+          "name": "right_contact",
+          "time": 0
+        },
+        {
+          "name": "right_takeoff",
+          "time": 0.312
+        },
+        {
+          "name": "left_contact",
+          "time": 0.4
+        },
+        {
+          "name": "left_takeoff",
+          "time": 0.712
+        }
+      ]
+    },
+    {
+      "id": "backstep",
+      "label": "R\u00fcckw\u00e4rtssprung",
+      "duration": 1.0333333333333334,
+      "loop": false,
+      "frames": 32,
+      "events": [
+        {
+          "name": "takeoff",
+          "time": 0.24
+        },
+        {
+          "name": "landing",
+          "time": 0.63
+        }
+      ]
+    },
+    {
+      "id": "death",
+      "label": "Sterben + Auseinanderfallen",
+      "duration": 2.533333333333333,
+      "loop": false,
+      "frames": 77,
+      "events": [
+        {
+          "name": "hit",
+          "time": 0.12
+        },
+        {
+          "name": "collapse",
+          "time": 0.78
+        },
+        {
+          "name": "settle",
+          "time": 2.35
+        }
+      ]
+    }
+  ],
+  "rigBones": 96,
+  "skinnedMeshes": 4,
+  "runContinuity": {
+    "pelvis": {
+      "maxAngularStepDeg": 3.28,
+      "seamAngularStepDeg": 1.484,
+      "maxTranslationStepM": 0.01773,
+      "seamTranslationStepM": 0.01773
+    },
+    "chest": {
+      "maxAngularStepDeg": 2.885,
+      "seamAngularStepDeg": 1.048,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "upper_arm.R": {
+      "maxAngularStepDeg": 13.635,
+      "seamAngularStepDeg": 5.091,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "forearm.R": {
+      "maxAngularStepDeg": 3.79,
+      "seamAngularStepDeg": 0.591,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "hand.R": {
+      "maxAngularStepDeg": 14.379,
+      "seamAngularStepDeg": 1.937,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "thigh.R": {
+      "maxAngularStepDeg": 17.2,
+      "seamAngularStepDeg": 4.024,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "shin.R": {
+      "maxAngularStepDeg": 33.731,
+      "seamAngularStepDeg": 13.71,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "foot.R": {
+      "maxAngularStepDeg": 16.832,
+      "seamAngularStepDeg": 8.918,
+      "maxTranslationStepM": 1e-05,
+      "seamTranslationStepM": 0.0
+    },
+    "thigh.L": {
+      "maxAngularStepDeg": 17.2,
+      "seamAngularStepDeg": 14.294,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "shin.L": {
+      "maxAngularStepDeg": 33.731,
+      "seamAngularStepDeg": 33.731,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "foot.L": {
+      "maxAngularStepDeg": 16.832,
+      "seamAngularStepDeg": 16.376,
+      "maxTranslationStepM": 1e-05,
+      "seamTranslationStepM": 0.0
+    }
+  },
+  "runVerticalAudit": {
+    "fps": 30,
+    "rootHeightRangeM": 0.0,
+    "pelvisHeightsM": [
+      0.84511,
+      0.83026,
+      0.82042,
+      0.81824,
+      0.82431,
+      0.83699,
+      0.85289,
+      0.86774,
+      0.87758,
+      0.87976,
+      0.87369,
+      0.86101,
+      0.84511,
+      0.83026,
+      0.82042,
+      0.81824,
+      0.82431,
+      0.83699,
+      0.85289,
+      0.86774,
+      0.87758,
+      0.87976,
+      0.87369,
+      0.86101,
+      0.84511
+    ],
+    "maxHeightStepM": 0.015898,
+    "maxStepChangeM": 0.008241,
+    "leftContactFrame": 13,
+    "leftContactHeightsM": [
+      0.87369,
+      0.86101,
+      0.84511,
+      0.83026,
+      0.82042
+    ]
+  },
+  "animationRevision": 7,
+  "views": [
+    "iso"
+  ],
+  "width": 640,
+  "height": 640,
+  "sourceSha256": "9c4fc52fd75bce51f6d18abfe5f46e6afb53779c7684476f96d4a5a1082292c7"
+}
