@@ -1,0 +1,81 @@
+name: Build Ash Warden Blender model studies
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/build-ash-wardens.py
+      - .github/workflows/build-ash-wardens.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ash-warden-model-studies
+  cancel-in-progress: false
+
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Syntax check
+        run: python3 -m py_compile tools/build-ash-wardens.py
+      - name: Install same Blender toolchain as Guardian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Generate the four editable rigged models and four views each
+        env:
+          ASH_WARDEN_PREVIEWS: "1"
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-ash-wardens.py
+      - name: Check generated source and preview files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('beta/art/ash-warden')
+          for variant in ('short','medium','long','morningstar'):
+              f = root / ('ash-warden-' + variant + '.blend')
+              assert f.stat().st_size > 10000, f
+              assert f.read_bytes().startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')), f
+              for i in range(4):
+                  p = root / ('ash-warden-%s-%d.png' % (variant,i))
+                  assert p.stat().st_size > 5000 and p.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'), p
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ash-warden-blender-studies
+          path: |
+            beta/art/ash-warden/*.blend
+            beta/art/ash-warden/*.png
+          if-no-files-found: error
+      - name: Publish only new character study assets, never gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png "$tmp/"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- tools/build-ash-wardens.py tools/build-player-sprite-study.py .github/workflows/build-ash-wardens.yml; then
+              echo 'Newer source detected; not publishing stale assets.'
+              exit 0
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/ash-warden
+            cp "$tmp/"* beta/art/ash-warden/
+            git add beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*.png
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Blender: publish four Ash Warden model studies"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1
