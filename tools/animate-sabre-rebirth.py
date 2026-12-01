@@ -19,7 +19,7 @@ cache.mkdir(parents=True,exist_ok=True)
 source_text=Path(__file__).read_text()
 model_sha=hashlib.sha256(src.read_bytes()).hexdigest()
 # Hash the complete preparation code; changes to animation profiles do not invalidate the mesh.
-rig_code=source_text.split('# CACHE_RIG_END')[0]
+rig_code=source_text.split('\n# CACHE_RIG_END\n',1)[0]
 rig_key=hashlib.sha256((model_sha+bpy.app.version_string+rig_code).encode()).hexdigest()[:24]
 rig_path=cache/('rig-'+rig_key+'.blend')
 def active(o):
@@ -386,7 +386,6 @@ manifest={'stage':'animation-review','modelRevision':4,'revision':1,'fps':30,'mo
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
 def clip_fingerprint(kind,duration,loop):
     tree=ast.parse(source_text)
-    names={'neutral','gait','sample','profile'}
     profile_node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='profile')
     branch=next(n for n in profile_node.body if isinstance(n,ast.If))
     branch_index={'walk':0,'run':0,'slash':1,'double_slash':1,'dash_slash':1,'spin_slash':1,
@@ -403,7 +402,7 @@ def clip_fingerprint(kind,duration,loop):
     solver=source_text.split('# Evaluate body in armature/world coordinates.')[1].split('# Bake keyframes on each pose bone;')[0]
     helpers=source_text.split('def Q(axis,angle):')[1].split('# Animation values:')[0]
     # Hash sampling implementation and rig too. Manual version bump is not needed.
-    bake=source_text.split('actions=[]')[1].split('for action in actions:')[0]
+    bake=source_text.split('\nactions=[]\n',1)[1].split('\nfor action in actions:',1)[0]
     return hashlib.sha256(json.dumps([rig_key,kind,duration,loop,selected,common,solver,helpers,bake],sort_keys=True).encode()).hexdigest()[:24]
 actions=[]
 deform_names=[b.name for b in rig.pose.bones if not b.name.startswith('CTRL.')]
