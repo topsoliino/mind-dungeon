@@ -1,7 +1,7 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 2,
+  "revision": 3,
   "fps": 30,
   "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
   "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
