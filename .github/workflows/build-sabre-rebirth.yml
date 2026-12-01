@@ -58,6 +58,17 @@ jobs:
           assert len(ribs)==len(set(ribs))==24,ribs
           print(m)
           PY
+      - name: Compress editable Blender source losslessly
+        run: |
+          blender -b beta/art/sabre-rebirth/sabre-skeleton.blend -t 4 --python-exit-code 1 --python-expr "import bpy; bpy.context.preferences.filepaths.save_version=0; bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath, compress=True)"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('beta/art/sabre-rebirth')
+          for f in p.iterdir():
+              if f.is_file():
+                  print(f.name, f.stat().st_size)
+                  assert f.stat().st_size < 100_000_000, f
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: sabre-skeleton-model-review
