@@ -8,6 +8,7 @@ on:
       - tools/build-ash-wardens.py
       - tools/animate-ash-wardens.py
       - tools/check-ash-wardens.cjs
+      - beta/dungeon-enemies.js
       - .github/workflows/build-ash-wardens.yml
 
 permissions:
@@ -50,7 +51,7 @@ jobs:
               assert glb[:4]==b'glTF' and kind==0x4e4f534a
               doc=json.loads(glb[20:20+n])
               assert len(doc['animations'])==1 and len(doc['animations'][0]['channels'])>20
-              assert doc.get('skins') and len(doc.get('materials',[]))>=8 and len(manifest[variant]['clips'])==10
+              assert doc.get('skins') and len(doc.get('materials',[]))>=8 and len(manifest[variant]['clips'])==10 and manifest[variant]['motionContract']==2
               f = root / ('ash-warden-' + variant + '.blend')
               assert f.stat().st_size > 10000, f
               assert f.read_bytes().startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')), f
@@ -75,7 +76,7 @@ jobs:
           cp beta/art/ash-warden/ash-warden-*.blend beta/art/ash-warden/ash-warden-*-rig.glb.gz beta/art/ash-warden/ash-warden-live.json "$tmp/"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
-            if ! git diff --quiet "$base" origin/main -- tools/build-ash-wardens.py tools/animate-ash-wardens.py tools/build-player-sprite-study.py .github/workflows/build-ash-wardens.yml; then
+            if ! git diff --quiet "$base" origin/main -- tools/build-ash-wardens.py tools/animate-ash-wardens.py tools/build-player-sprite-study.py beta/dungeon-enemies.js .github/workflows/build-ash-wardens.yml; then
               echo 'Newer source detected; not publishing stale assets.'
               exit 0
             fi
