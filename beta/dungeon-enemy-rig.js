@@ -130,7 +130,7 @@ export async function loadEnemyRigs({only=null}={}){
  renderer.setClearColor(0,0);
  renderer.toneMapping=ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.13;
- const versions={sabre:11,bow:11,rat:9,'ash-short':1,'ash-medium':1,'ash-long':1,'ash-morningstar':1};
+ const versions={sabre:11,bow:11,rat:9,'ash-short':2,'ash-medium':2,'ash-long':2,'ash-morningstar':2};
  const files=[
   ['sabre','beta/art/skeleton/skeleton-sabre-rig.glb.gz',
    'beta/art/skeleton/skeleton-live.json','sabre'],
@@ -147,6 +147,7 @@ export async function loadEnemyRigs({only=null}={}){
    const response=await fetch(manifest+'?v='+versions[id],{cache:'no-cache'});
    if(!response.ok)throw Error('Enemy animation manifest unavailable');
    const json=await response.json(),settings=variant?json[variant]:json;
+   if(id.startsWith('ash-')&&settings?.motionContract!==2)throw Error('Warden rig uses obsolete contact motion; use synchronized geometry until new export is published');
    if(!settings?.clips||!settings.fps||
       !Object.keys(settings.clips).includes('idle'))
     throw Error('Invalid enemy rig manifest: '+id);
