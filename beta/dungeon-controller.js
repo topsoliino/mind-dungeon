@@ -1,6 +1,6 @@
 window.DungeonController=(()=>{
  'use strict';
- const buttonIndex={a:0,b:1,x:2,y:3,rb:5,view:8,menu:9,lock:11,up:12,down:13,left:14,right:15};
+ const buttonIndex={a:0,b:1,x:2,y:3,rb:5,view:8,menu:9,target:10,lock:11,up:12,down:13,left:14,right:15};
  const directions=['up','down','left','right'];
  const deadzone=.22;
  function stick(axes,i){
