@@ -157,17 +157,47 @@ def bake(variant):
     scene.render.fps=FPS
     scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+    # Keep the saved .blend fully editable. Only the ephemeral web export
+    # joins the rigid plates into one weighted mesh, like the skeleton rigs.
+    # This avoids hundreds of draw calls for every sampled enemy pose.
+    rig.data.pose_position='REST'
+    update()
+    deps=bpy.context.evaluated_depsgraph_get()
+    original=[o for o in scene.objects if o.type=='MESH' and o.parent==rig]
+    export_parts=[]
+    inv=rig.matrix_world.inverted()
+    for o in original:
+        evaluated=o.evaluated_get(deps)
+        data=bpy.data.meshes.new_from_object(evaluated,preserve_all_data_layers=True,depsgraph=deps)
+        data.transform(inv@evaluated.matrix_world)
+        part=bpy.data.objects.new('Export '+o.name,data)
+        scene.collection.objects.link(part)
+        group=part.vertex_groups.new(name=o.parent_bone)
+        group.add(list(range(len(data.vertices))),1.0,'REPLACE')
+        export_parts.append(part)
     bpy.ops.object.select_all(action='DESELECT')
-    rig.select_set(True)
-    for o in scene.objects:
-        if o.type=='MESH' and o.parent==rig:
-            o.hide_set(False);o.hide_render=False;o.select_set(True)
+    for o in export_parts:o.select_set(True)
+    bpy.context.view_layer.objects.active=export_parts[0]
+    bpy.ops.object.join()
+    skin=bpy.context.object
+    skin.name='Ash Warden · weighted plate skin'
+    skin.parent=rig
+    skin.matrix_parent_inverse=Matrix.Identity(4)
+    skin.matrix_basis=Matrix.Identity(4)
+    modifier=skin.modifiers.new('Guardian rigid plate skin','ARMATURE')
+    modifier.object=rig
+    for o in original:
+        o.hide_set(True);o.hide_render=True
+    rig.data.pose_position='POSE'
+    update()
+    bpy.ops.object.select_all(action='DESELECT')
+    rig.select_set(True);skin.select_set(True)
     bpy.context.view_layer.objects.active=rig
     with TemporaryDirectory() as tmp:
         target=Path(tmp)/'ash.glb'
-        # Same rigid bone-parented export as the Guardian.
+        # Same skinned export contract as the Guardian-derived skeleton.
         bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',use_selection=True,
-            export_apply=True,export_extras=True,export_animations=True,
+            export_apply=False,export_extras=True,export_animations=True,
             export_animation_mode='SCENE',export_optimize_animation_size=True,
             export_anim_slide_to_zero=True)
         data=target.read_bytes()
