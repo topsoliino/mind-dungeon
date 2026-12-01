@@ -34,6 +34,24 @@ function makeStage(field,targetHeight){
  const groundFraction=.5-new Vector3().project(camera).y/2;
  return {scene,pivot,camera,groundFraction};
 }
+// The Blender Warden has a front-facing Visor bone offset from Head.
+ // Read its exported horizontal axis once, rather than assuming that every
+ // rig uses the same glTF front. Existing skeleton/rat facings are untouched.
+function wardenForwardYaw(model){
+ model.updateMatrixWorld(true);
+ const visor=model.getObjectByName('Visor'),head=model.getObjectByName('Head');
+ if(visor&&head){
+  const front=visor.getWorldPosition(new Vector3()).sub(head.getWorldPosition(new Vector3()));
+  if(Math.hypot(front.x,front.z)>.005)return Math.atan2(front.x,front.z);
+ }
+ const boot=model.getObjectByName('Boot.L')||model.getObjectByName('BootL');
+ if(boot){
+  const from=boot.getWorldPosition(new Vector3()),to=boot.localToWorld(new Vector3(0,1,0)).sub(from);
+  if(Math.hypot(to.x,to.z)>.02)return Math.atan2(to.x,to.z);
+ }
+ // Blender -Y is +Z in the standard glTF Y-up export.
+ return 0;
+}
 async function glb(url){
  // Revalidate while Blender CI republishes the same GLB URLs.
  const response=await fetch(url,{cache:'no-cache'});
@@ -160,6 +178,7 @@ export async function loadEnemyRigs({only=null}={}){
    prepareMaterials(model.scene,settings);
    stage.fur=prepareCreatureFur(model.scene);
    stage.pivot.add(model.scene);
+   stage.forwardYaw=id.startsWith('ash-')?wardenForwardYaw(model.scene):0;
    stage.mixer=new AnimationMixer(model.scene);
    stage.action=stage.mixer.clipAction(model.animations[0]);
    stage.action.setLoop(LoopOnce,1);
@@ -242,10 +261,11 @@ export async function loadEnemyRigs({only=null}={}){
    (type==='rat'?clips.run:type==='bow'?clips.shoot:clips.strike)||clips.idle;
   if(!spec)return null;
   const [start,count]=spec,t=clamp(selection.t);
-  const heading=Number.isFinite(enemy.facing)?enemy.facing:
+  const ash=type.startsWith('ash-');
+  const heading=ash&&Number.isFinite(enemy.ashAction?.angle)?enemy.ashAction.angle:Number.isFinite(enemy.facing)?enemy.facing:
    Number.isFinite(enemy.angle)?enemy.angle:0;
   const view=iso.viewAngle(heading);
-  const yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEVATION));
+  const yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEVATION))-(stage.forwardYaw??0);
   // Both attack telegraphs and 32 independent world-facing directions
   // retain their full Blender samples. Reduce only idle/run under GPU load.
   const gait=selection.clip==='run'||selection.clip==='idle';
@@ -261,7 +281,7 @@ export async function loadEnemyRigs({only=null}={}){
     stats.cacheHits++;
     frames.delete(signature);frames.set(signature,cached);
     state.last=signature;state.lastKey=poseKey(signature);
-    state.lastImage=cached;
+    state.lastImage=cached;state.facing=facing;
    }else{
     const now=performance.now();
     // Budget by ACTUAL cost of GPU->CPU readback, not a fixed extremely
@@ -288,10 +308,13 @@ export async function loadEnemyRigs({only=null}={}){
      stats.gpuRenders++;
      remember(signature,image);
      state.last=signature;state.lastKey=poseKey(signature);
-     state.lastImage=image;
+     state.lastImage=image;state.facing=facing;
     }
    }
   }
+  // A stale rear-facing snapshot is worse than a motion-matched fallback.
+  // Avoid showing a neutral or opposite-facing GLB while GPU budget is busy.
+  if(ash&&(!Number.isFinite(state.facing)||Math.cos(state.facing-facing)<Math.cos(Math.PI/4)))return null;
   const p=iso.toView(enemy.x,enemy.y,enemy.alleyZ||0);
   const feet=iso.toView(enemy.x,enemy.y,0).y;
   const size=displaySize*(enemy.size||1);
