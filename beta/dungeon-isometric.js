@@ -118,6 +118,18 @@
    const steps=shortestRoute(start,goal,waypoints,clearSegment);
    return steps?{goal,steps}:null;
   }
+  // Spawn paths must terminate on the exact candidate and use the enemy's
+  // actual clearance. Unlike right-click, no snapping to another cell.
+  const spawnPredicates=new Map();
+  function spawnRoute(start,target,r=14){
+   if(!procedural||!Number.isFinite(r))return null;
+   let canWalk=spawnPredicates.get(r);
+   if(!canWalk){canWalk=(x,y)=>walkableOnFloor(x,y,0,r,true);spawnPredicates.set(r,canWalk);}
+   if(!canWalk(start.x,start.y)||!canWalk(target.x,target.y))return null;
+   const path=route.path(start,target,canWalk,'spawn-'+r);
+   if(!path||Math.hypot(path.goal.x-target.x,path.goal.y-target.y)>.01)return null;
+   return path;
+  }
   function routeTo(start,target){
    return routeToFloor(start,target,vertical?.state.floor===1?1:
     vertical?.state.crouching?'0-crouch':0);
@@ -131,13 +143,16 @@
    return Math.hypot(actor.x-chest.x,actor.y-chest.y)<=88&&
     pointBetween(actor,chest,(x,y)=>walkable(x,y,0,false));
   }
-  function cameraOrigin(player,cw,ch,zoom,lift){
-   const target=toView(player.x,player.y,lift);
+  function clampCamera(x,y,cw,ch,zoom){
    const center=(point,view,extent)=>{
     const half=view/(2*zoom);
     return (half*2>=extent?extent/2:Math.min(extent-half,Math.max(half,point)))-view/2;
    };
-   return {x:center(target.x,cw,width),y:center(target.y,ch,height)};
+   return {x:center(x+cw/2,cw,width),y:center(y+ch/2,ch,height)};
+  }
+  function cameraOrigin(player,cw,ch,zoom,lift){
+   const target=toView(player.x,player.y,lift);
+   return clampCamera(target.x-cw/2,target.y-ch/2,cw,ch,zoom);
   }
   // Large generated maps are sliced into <=1536px tiles for GPU portability.
   const ground=art.groundLayers();
@@ -431,7 +446,7 @@
    return storey?prison.atStorey(storey,find):find();
   }
   return {stairWindow,spawn,chest,archer,knowledge,lab,walkable,walkableOnFloor,groundWalkable,
-   clearLine,clearLineOnFloor,canInteract,routeTo,routeToFloor,cameraOrigin,addLayers,refreshLayers,drawLayers,
+   clearLine,clearLineOnFloor,canInteract,routeTo,routeToFloor,spawnRoute,cameraOrigin,clampCamera,addLayers,refreshLayers,drawLayers,
    vertical,
    enemies:{archive:(map.encounter.archive??[]).map(unit),lab:(map.encounter.lab??[]).map(unit)},
    archiveUnlocked:()=>route.isUnlocked(),unlockArchive:()=>route.unlock(),
