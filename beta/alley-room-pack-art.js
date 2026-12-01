@@ -54,9 +54,70 @@ function lift(a,x,y){
  }
  return 0;
 }
-function append(sprites,a,iso,z,alpha){
+const wakes=new WeakMap();
+function wakeSprites(sprites,a,player,world,depth,alpha,now){
+ if(!a.t.water?.length||!player&&!wakes.has(a))return;
+ let trail=wakes.get(a)||[];
+ trail=trail.filter(r=>now-r.time<.65);
+ const last=trail[trail.length-1];
+ if(player?.moving&&(!last||now-last.time>.18)&&root.AlleyRoomPack.waterDepth(player.x,player.y)){
+  trail.push({x:player.x/48-a.x,y:player.y/48-a.y,time:now});
+ }
+ wakes.set(a,trail);
+ if(!trail.length)return;
+ const ring=bitmap('wake-ring',48,28,ctx=>{
+  ctx.strokeStyle='#b4caca';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(24,14,22,11,0,0,Math.PI*2);ctx.stroke();
+ });
+ for(const r of trail){
+  const age=(now-r.time)/.65,p=world(r.x,r.y),size=10+24*age;
+  sprites.push({image:ring,key:'authored/wake-ring',x:p.x,y:p.y,width:size,height:size*.55,originX:.5,originY:.5,alpha:(1-age)*alpha*.52,depth:depth-.24});
+ }
+}
+function appendLight(sprites,o,spec,world,depth,objectDepth,alpha,now){
+   if(spec.lights&&o.lit!==false){
+    for(const l of root.MindRoomEnvironment.lightPoints(o,spec)){
+     const p=world(l.x,l.y),phase=Math.floor(now*12+l.phase)%12;
+     const flame=bitmap('flame/'+phase,36,52,ctx=>root.MindRoomEnvironment.drawFlame(ctx,{x:18,y:50},1,l.phase,phase/12,1));
+     const glow=bitmap('warm-light',128,128,ctx=>{
+      const g=ctx.createRadialGradient(64,64,0,64,64,64);
+      g.addColorStop(0,'rgba(255,172,78,.31)');g.addColorStop(.4,'rgba(238,117,43,.16)');g.addColorStop(1,'rgba(208,79,20,0)');
+      ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+     });
+     const radius=l.radius*sx*(1+.035*Math.sin(now*9+l.phase));
+     sprites.push({image:glow,key:'authored/warm-light',x:p.x,y:p.y-l.z*12,width:radius*2,height:radius*1.24,originX:.5,originY:.5,depth:depth-.21,alpha});
+     sprites.push({image:flame,key:'authored/flame/'+phase,x:p.x,y:p.y-l.z*sx,width:36*l.size,height:52*l.size,originX:.5,originY:50/52,depth:objectDepth+.01,alpha});
+    }
+   }
+}
+const hallLights=new WeakMap();
+function appendHallLights(sprites,g,iso,z,alpha,onScreen){
+ if(alpha<=0)return;
+ if(!hallLights.has(g)){
+  const lights=[];
+  for(const room of g.rooms.filter(r=>r.kind==='gang')){
+   const walls=g.walls.filter(w=>w.room===room.id&&(w.side==='north'||w.side==='west')).sort((a,b)=>(b.end-b.start)-(a.end-a.start));
+   for(const w of walls.slice(0,1)){
+    const count=Math.ceil((w.end-w.start)/5);
+    for(let i=0;i<count;i++){
+     const along=w.start+(i+.5)*(w.end-w.start)/count,north=w.side==='north';
+     lights.push({id:'hall-'+room.id+'-'+i,type:'light-torch-iron',rot:north?180:90,x:north?along:w.p+.18,y:north?w.p+.18:along});
+    }
+   }
+  }
+  hallLights.set(g,lights);
+ }
+ const world=(x,y)=>iso.toView(x*48,y*48,z),depth=z?4000:0,now=performance.now()/1000;
+ for(const o of hallLights.get(g)){
+  if(!onScreen({x:o.x*48,y:o.y*48},130))continue;
+  const pt=world(o.x,o.y),obj=furniture(o,pt,depth+pt.y+.1);
+  if(!obj)continue;
+  obj.alpha=alpha;sprites.push(obj);appendLight(sprites,o,cat.furniture[o.type],world,depth,obj.depth,alpha,now);
+ }
+}
+function append(sprites,a,iso,z,alpha,player=null){
  if(alpha<=0)return;
  const {t}=a,world=(x,y)=>iso.toView((x+a.x)*48,(y+a.y)*48,z);
+ const now=performance.now()/1000;
  const depth=z?4000:0,origin=world(0,0),ground=floorArt(t);
  function layer(img,key,x,y,d){
   sprites.push({image:img,key:'authored/'+key,x,y,width:img.width,height:img.height,depth:d,originX:0,originY:0,alpha});
@@ -74,19 +135,24 @@ function append(sprites,a,iso,z,alpha){
   const pt=world(o.x,o.y),clutter=cat.furniture[o.type].category==='floor-clutter';
   const spec=cat.furniture[o.type];
   if(['liquid','ceiling','atmosphere'].includes(spec.category)){
-   const phase=spec.category==='ceiling'?0:Math.floor(performance.now()/220)%8;
-   const key='detail/'+o.type+'/'+o.rot+'/'+phase;
+   const water=root.MindRoomWater.isWater(o);
+   const phase=spec.category==='ceiling'?0:water?Math.floor(now*12)%24:Math.floor(now*6)%8;
+   const key='detail/'+o.type+'/'+o.rot+'/'+phase+'/'+JSON.stringify(o.design||{});
    const stamp=bitmap(key,240,240,ctx=>{
     const project=(x,y,z)=>({x:120+((x-o.x)-(y-o.y))*sx,y:160+((x-o.x)+(y-o.y))*sy-z*48});
-    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,phase*.22,true,null,false,null);
+    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,water?phase/12:phase*.22,true,null,false,null);
    });
    layer(stamp,key,pt.x-120,pt.y-160,depth+(spec.category==='liquid'?-.3:pt.y+.15));
    continue;
   }
   const obj=furniture(o,pt,depth+(clutter?-.2:pt.y+.1));
-  if(obj){obj.alpha=alpha;sprites.push(obj);}
+  if(obj){
+   obj.alpha=alpha;sprites.push(obj);
+   appendLight(sprites,o,spec,world,depth,obj.depth,alpha,now);
+  }
  }
+ wakeSprites(sprites,a,player,world,depth,alpha,now);
 }
-root.AlleyRoomPackArt={append,lift};
+root.AlleyRoomPackArt={append,appendHallLights,lift};
 })(window);
 

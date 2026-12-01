@@ -289,6 +289,7 @@ function doorAhead(x,y,angle,reach){
  return null;
 }
 const waterAt=(x,y)=>{
+ if(root.AlleyRoomPack?.waterDepth(x,y)>0)return "authored-water";
  const row=Math.floor(y/TILE),col=Math.floor(x/TILE);
  if(bossArena&&save.bossBattle?.rain&&regions[row]?.[col]===bossArena.id&&bossArena.inPool(x,y))return 'boss-water';
  const tile=terrain[row]?.[col];

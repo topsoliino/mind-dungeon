@@ -46,12 +46,12 @@ function geometry(data){
  }
  const gateIds=data.furniture.filter(o=>cat.furniture[o.type]?.designKind==='portcullis').map(o=>o.id),attachedGateIds=new Set(portals.flatMap(p=>p.gates));
  const orphanGates=gateIds.filter(id=>!attachedGateIds.has(id));
- return {cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
+ return {water:data.furniture.filter(o=>root.MindRoomWater?.isWater(o)),cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
 }
 let templates;
 function attach(layout,random,count,level=1){
  const {rooms,doors,occ}=layout;
- templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers}).map(([id,data])=>({id,data,...geometry(data)}));
+ templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers,...root.Tideworks}).map(([id,data])=>({id,data,...geometry(data)}));
  const hosts=rooms.filter(r=>r.kind==='raum');
  const borders=hosts.flatMap(room=>room.cells.flatMap(([x,y])=>Object.entries(normals)
   .filter(([, [dx,dy]])=>!occ.has(key(x+dx,y+dy))).map(([side])=>({room,x,y,side}))));
@@ -67,7 +67,15 @@ function attach(layout,random,count,level=1){
   const prisonProps=data.furniture.some(o=>o.type.startsWith('torture-')||o.type==='dungeon-torture-bench');
   return !root.CoastalChambers||level===(prisonProps?2:1);
  });
- for(const t of shuffled(pool,random)){
+ // Rotate the first three candidates across the ten playable seeds. The
+ // remaining slots stay shuffled and every attachment still checks free space.
+ const candidates=shuffled(pool,random);
+ if(root.Tideworks&&pool.length){
+  const first=(root.RockyCoastPrison.runSeed-4147)*3;
+  const preferred=new Set(Array.from({length:3},(_,i)=>pool[(first+i)%pool.length]));
+  candidates.sort((a,b)=>Number(preferred.has(b))-Number(preferred.has(a)));
+ }
+ for(const t of candidates){
   if(index===7)break;
   if(t.orphanGates?.length)return null;
   let placed=false;
@@ -90,6 +98,9 @@ function attach(layout,random,count,level=1){
   }
 
  }
+ const placed=rooms.filter(room=>room.authored);
+ if(placed.some(room=>room.authored.port.gated)&&!placed.some(room=>
+  room.authored.t.data.furniture.some(o=>o.type==='mechanism-lever')))return null;
  return index===7?layout:null;
 }
 const images=new Map();
@@ -100,9 +111,23 @@ function image(path){
 function furniture(o,pt,depth){
  const spec=cat.furniture[o.type];if(!spec||spec.designKind)return null;
  const path=spec.asset+'-'+(o.wallRef?.startsWith('h:')?180:o.wallRef?.startsWith('v:')?90:o.rot??0)+'.'+(spec.extension||'webp');
- const img=image(path),size=184*(spec.editorSpriteScale||1);
- return img&&{image:img,key:path,x:pt.x,y:pt.y,width:size,height:size,originX:.5,originY:.683,depth};
+ const img=image(path),physical=spec.category==='lighting'||o.type==='prison-table';
+ const ortho=spec.category==='lighting'?3.5:3.35;
+ const size=physical?cat.projection.stepX*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1);
+ return img&&{image:img,key:path,x:pt.x,y:pt.y,width:size,height:size,originX:.5,originY:physical?.5+.72*Math.sqrt(2/3)/ortho:.683,depth};
 }
-root.AlleyRoomPack={attach,cat,image,furniture,shuffled};
+function waterDepth(x,y){
+ const prison=root.RockyCoastPrison,g=root.AlleyGenerator;
+ if(!prison?.enabled||prison.isExterior||!g)return 0;
+ const a=g.rooms[g.roomAt(x/48,y/48)]?.authored;
+ if(!a||a.floor!==prison.storey-1||!a.t.water.length)return 0;
+ const u=x/48-a.x,v=y/48-a.y;
+ if(root.AlleyRoomPackArt.lift(a,x/48,y/48)>0)return 0;
+ let depth=0;
+ for(const o of a.t.water)if(!a.removed.has(o.id)&&root.MindRoomWater.contains(o,cat.furniture[o.type],u,v))
+  depth=Math.max(depth,root.MindRoomLevelDesign.normalize(cat.furniture[o.type],o.design).depth);
+ return depth;
+}
+root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth};
 })(window);
 

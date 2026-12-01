@@ -114,6 +114,8 @@ function draw(ctx,o,s,project,zoom,t,playing,state,selected,hero){
    if(k==='chandelier'){const a=q(0,0,z-.7);ctx.beginPath();ctx.ellipse(a.x,a.y,20*zoom,11*zoom,0,0,TAU);ctx.strokeStyle='#62584a';ctx.lineWidth=3*zoom;ctx.stroke();for(let i=0;i<6;i++){const b=q(Math.cos(i*TAU/6)*.40,Math.sin(i*TAU/6)*.40,z-.66);line([a,b],'#615a4d',2);line([b,{x:b.x,y:b.y-7*zoom}],'#b2a07a',3);}}
    if(k==='cage'){const lo=z-1.15,hi=z-.65;poly(rect(.30,.30,lo),'#302d29','#796f60');for(const x of [-.30,-.15,0,.15,.30])for(const y of [-.30,.30])line([q(x,y,lo),q(x,y,hi)],'#77736a',1.8);poly(rect(.30,.30,hi),'#3f3a32','#77736a');}}
   else {const a=q(-w/2,-h/2,z);for(let i=0;i<=8;i++)line([a,q(w/2,-h/2+i*h/8,z-.12)],'#99968a80',.6);for(let i=1;i<6;i++){const f=i/6;line([q(-w/2+w*f,-h/2,z-.12*f),q(-w/2+w*f,h/2,z-.12*f)],'#a4a09670',.6);}}
+ }else if(c==='liquid'&&root.MindRoomWater?.isWater(o)){
+  const cell=k==='water-cell';root.MindRoomWater.draw(ctx,project,o,cell?1:w,cell?1:h,t,d.depth);
  }else if(c==='liquid'){
   const col=k==='blood'?'#571d20b5':k==='poison'?'#4c6333b5':'#344b51bc',edge=k==='blood'?'#8f3a3b':k==='poison'?'#819256':'#728b8b';
   if(k==='well'){box(.50,.50,0,.54,'#6d6558','#3c3a34');poly(rect(.35,.35,.55),col,'#202c2c');}

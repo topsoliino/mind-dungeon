@@ -722,7 +722,9 @@ function playStep(dt){
  const len=Math.hypot(dx,dy);
  if(len>.001){
   dx/=len;dy/=len;hero.face=Math.atan2(dy,dx);
-  const step=Math.min(len,dt*2.3);
+  const wet=hero.z<.03&&room.furniture.find(o=>window.MindRoomWater.isWater(o)&&window.MindRoomWater.contains(o,cat.furniture[o.type],hero.x,hero.y));
+  const depth=wet?levelDesign.normalize(cat.furniture[wet.type],wet.design).depth:0;
+  const step=Math.min(len,dt*2.3*(1-depth*.8));
   if(canOccupy(hero.x+dx*step,hero.y+dy*step)){hero.x+=dx*step;hero.y+=dy*step}
   else if(canOccupy(hero.x+dx*step,hero.y)){hero.x+=dx*step;hero.target=null}
   else if(canOccupy(hero.x,hero.y+dy*step)){hero.y+=dy*step;hero.target=null}
@@ -1197,11 +1199,12 @@ $('importFile').onchange=async e=>{
  e.target.value='';
 };
 const chamberSelect=$('coastalRoom');
-for(const template of Object.values(window.CoastalChambers)){
+const chamberLibrary={...window.CoastalChambers,...window.Tideworks};
+for(const template of Object.values(chamberLibrary)){
  chamberSelect.add(new Option('E'+template.level+' · '+template.name,template.id));
 }
 chamberSelect.onchange=()=>{
- const template=window.CoastalChambers[chamberSelect.value];
+ const template=chamberLibrary[chamberSelect.value];
  chamberSelect.selectedIndex=0;
  if(!template||!confirm('Aktuellen Entwurf durch „'+template.name+'“ ersetzen?'))return;
  room=sanitize(template);resetHistory();fit();
