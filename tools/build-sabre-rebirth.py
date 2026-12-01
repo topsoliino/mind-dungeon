@@ -320,30 +320,35 @@ profiles=[
  (1.574,.145,.151,.060,1.10),
  (1.542,.182,.147,.069,1.17)]
 def hood_surface(name,mat,offset=0.,lining=False):
-    verts=[];uv=[];cols=65
+    verts=[];uv=[];cols=65;rows=[]
     for i,(z,rx,ry,cy,opening) in enumerate(profiles):
-        for j in range(cols):
-            u=j/(cols-1);a=opening+(2*pi-2*opening)*u
-            fold=(.012*sin(5*a+z*13)+.006*cos(9*a-z*8))*min(1,i/3)
-            radius=fold+offset
-            hem=max(0,(i-7)/3)*(.012*sin(a*7)+.008*cos(a*13))
-            verts.append(((rx+radius)*sin(a)+.008*sin(i*.35),(cy-(ry+radius)*cos(a)),z+hem+.004*sin(a)*min(1,i/3)))
-            uv.append((u*2,i/(len(profiles)-1)*2))
-    faces=[(i*cols+j,i*cols+j+1,(i+1)*cols+j+1,(i+1)*cols+j) for i in range(len(profiles)-1) for j in range(cols-1)]
-    # close the tiny crown opening; front seam remains joined above the brow
-    faces.append(tuple(reversed(range(cols-1))))
-    # weld crown seam for every full ring; no separate V-shaped slit at the forehead.
-    for i in range(3):
-        faces.append((i*cols+cols-1,i*cols,(i+1)*cols,(i+1)*cols+cols-1))
-    o=solid(mesh(name,verts,faces,mat,cloth,'head',uv),.0045 if not lining else .002,0)
+        row=[]
+        if i==0:
+            row=[len(verts)]*cols;verts.append((.008,cy,z));uv.append((.5,0))
+        else:
+            for j in range(cols):
+                if j==cols-1 and opening==0:
+                    row.append(row[0]);continue
+                u=j/(cols-1);a=opening+(2*pi-2*opening)*u
+                fold=(.012*sin(5*a+z*13)+.006*cos(9*a-z*8))*min(1,i/3)
+                radius=fold+offset
+                hem=max(0,(i-7)/3)*(.012*sin(a*7)+.008*cos(a*13))
+                row.append(len(verts));verts.append((max(.002,rx+radius)*sin(a)+.008*sin(i*.35),cy-max(.002,ry+radius)*cos(a),z+hem+.004*sin(a)*min(1,i/3)))
+                uv.append((u*2,i/(len(profiles)-1)*2))
+        rows.append(row)
+    faces=[]
+    for i in range(len(rows)-1):
+        for j in range(cols-1):
+            face=list(dict.fromkeys([rows[i][j],rows[i][j+1],rows[i+1][j+1],rows[i+1][j]]))
+            if len(face)>=3:faces.append(tuple(face))
+    # Top cap is a welded triangular fan; the only open edge begins below the brow.
+    o=solid(mesh(name,verts,faces,mat,cloth,'head',uv),.0035 if not lining else .0015,0)
     if not lining:
         for j in (0,cols-1):
-            pts=[verts[i*cols+j] for i in range(4,len(profiles))]
+            pts=[verts[rows[i][j]] for i in range(4,len(profiles))]
             tube('Thick folded hood face seam',pts,[.003,.004,.005,.005,.004,.003,.003],black,cloth,'head',12)
-            for i in range(4,len(profiles)-1):
-                p=V(verts[i*cols+j]);tube('Hood seam frayed stitch',[p,p+V((.004 if j==0 else -.004,-.003,-.012)),p+V((0,-.005,-.025))],.0009,red,cloth,'head',6)
     return o
-hood_surface('Hood inner dark lining',black,-.010,True)
+hood_surface('Hood inner dark lining',black,-.006,True)
 hood_surface('Hood main folded oxblood cloth',red)
 # Heavier overhanging brow fold following the crown, tapering into both side folds.
 pts=[]
@@ -501,61 +506,7 @@ def fitting(keys,lo,hi):
 ordinals=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth']
 def side_name(k):return 'R' if k.startswith('right-') else 'L'
 def anatomy_region(k):
-    if re.search(r'-(rib|costal-cartilage|costal-cartilages);rig=bpy.data.objects.new('Sabre rig blueprint | unbound',arm);rigcol.objects.link(rig)
-bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);bpy.context.view_layer.objects.active=rig
-bpy.ops.object.mode_set(mode='EDIT')
-for name,(a,b,p) in bones.items():
-    eb=arm.edit_bones.new(name);eb.head=a;eb.tail=b
-    if p:eb.parent=arm.edit_bones[p]
-bpy.ops.object.mode_set(mode='OBJECT');rig.show_in_front=True;rig.hide_set(True);rig.hide_render=True
-missing=sorted(set(o['rig_target'] for o in parts)-set(bones))
-assert not missing,missing
-# Review file is editable, packed textures, no environment geometry in exported mesh.
-scene.unit_settings.system='METRIC'
-scene['review_stage']='Model only. No animation or gameplay integration.'
-scene['reference']='BodyParts3D anatomical meshes, CC BY-SA 2.1 JP; generated sabre skeleton: corroded armour, red hood, ragged cloak, exposed bones, curved sabre.'
-scene['rig_plan']='Rigid bone shells; separate mandible; scapula, pelvis/spine/neck, phalanges, paired radius/ulna, foot/toe, weapon socket, cape/skirt chains; IK, roll/twist helpers, collision and skinning deferred.'
-scene.world=bpy.data.worlds.new('Review world');scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.075,.075,.075,1)
-def light(name,loc,power,color,size):
-    d=bpy.data.lights.new(name,'AREA');d.energy=power;d.color=color;d.shape='DISK';d.size=size;o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=loc;o.rotation_euler=(V((0,0,1.0))-o.location).to_track_quat('-Z','Y').to_euler()
-light('Warm key',(-3,-4,4),460,(1,.82,.67),3)
-light('Cold rim',(2,2,3),550,(.65,.78,1),2)
-light('Soft fill',(3,-3,1.5),200,(1,.95,.87),3)
-cam=bpy.data.cameras.new('Review camera');co=bpy.data.objects.new('Review camera',cam);scene.collection.objects.link(co);scene.camera=co
-co.location=(3,-6,2.5);co.rotation_euler=(V((0,0,.98))-co.location).to_track_quat('-Z','Y').to_euler();cam.type='ORTHO';cam.ortho_scale=2.72
-scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.use_denoising=False
-for layer in scene.view_layers:layer.cycles.use_denoising=False
-scene.render.resolution_x=1000;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
-bpy.ops.object.select_all(action='DESELECT')
-for o in parts:o.select_set(True)
-bpy.context.view_layer.objects.active=parts[0]
-# Set convenient Material viewport defaults.
-for screen in bpy.data.screens:
-    for area in screen.areas:
-        if area.type=='VIEW_3D':
-            area.spaces.active.region_3d.view_distance=3.4;area.spaces.active.region_3d.view_location=(0,0,1)
-            area.spaces.active.shading.color_type='MATERIAL'
-bpy.ops.wm.save_as_mainfile(filepath=str((out/'sabre-skeleton.blend').resolve()))
-bpy.ops.export_scene.gltf(filepath=str((out/'sabre-skeleton.glb').resolve()),export_format='GLB',use_selection=True,export_animations=False,export_extras=True)
-# Separate review renders, including pure side silhouette and unclothed thorax.
-scene.cycles.samples=48
-def review(name,loc,focus,scale,res=(840,1000)):
-    co.location=loc;co.rotation_euler=(V(focus)-co.location).to_track_quat('-Z','Y').to_euler()
-    cam.ortho_scale=scale;scene.render.resolution_x,scene.render.resolution_y=res
-    scene.render.filepath=str((out/name).resolve());bpy.ops.render.render(write_still=True)
-review('front-study.png',(2.6,-6,2.45),(0,-.05,.98),2.72)
-review('side-study.png',(6,0,1.14),(0,0,.98),2.58)
-review('back-study.png',(-2,6,2.2),(0,.03,.98),2.65)
-review('head-study.png',(1.5,-4,2.3),(0,.0,1.62),.65,(800,800))
-for o in parts:
-    o.hide_render=o.users_collection[0]!=anatomy
-review('anatomy-study.png',(3,-5,2.1),(0,.02,1.34),1.06,(800,800))
-review('anatomy-side.png',(5,0,1.42),(0,.02,1.34),1.06,(800,800))
-for o in parts:o.hide_render=False
-
-print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
-(out/'manifest.json').write_text(json.dumps({'stage':'model-review','revision':REVISION,'ribPairs':len(rib_names)//2,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','heightWorld':1.9,'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
-,k) or 'sternum' in k or k=='xiphoid-process' or 'thoracic-vertebra' in k or re.search(r'disc-t[0-9]+-t',k):return 'thorax'
+    if k.endswith(('-rib','-costal-cartilage','-costal-cartilages')) or 'sternum' in k or k=='xiphoid-process' or 'thoracic-vertebra' in k or re.search(r'disc-t[0-9]+-t',k):return 'thorax'
     if 'cervical-vertebra' in k or k in ('atlas-c1','axis-c2','hyoid-bone') or 'disc-c' in k:return 'neck'
     if 'lumbar-vertebra' in k or 'disc-l' in k or 'disc-t12-l' in k:return 'lumbar'
     if 'hip-bone' in k or k=='sacrum' or 'coccyx' in k:return 'pelvis'
