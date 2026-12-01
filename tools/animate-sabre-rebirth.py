@@ -201,6 +201,8 @@ def sole_clearance(side,pitch):
     a=heads['foot.'+side]
     q=rot(pitch,0,0)
     return max(0.,max(- (a+q@(V((a.x,y,.007))-a)).z for y in (-.20,.06)))
+def hermite(a,b,ma,mb,u):
+    return (2*u**3-3*u*u+1)*a+(u**3-2*u*u+u)*ma+(-2*u**3+3*u*u)*b+(u**3-u*u)*mb
 def gait(t,duration,run,side):
     phase=(t/duration+(0 if side=='R' else .5))%1.
     stance=.39 if run else .62
@@ -211,21 +213,22 @@ def gait(t,duration,run,side):
     if phase<stance:
         u=phase/stance
         y=front+(rear-front)*u
-        pitch=sample([(0,-.10),(.19,0),(.57,0),(.79,.18),(1,.48 if run else .28)],u)
+        pitch=sample([(0,-.15 if run else -.12),(.18,0),(.55,0),(.78,.20),(1,.50 if run else .30)],u)
         z=0.0
     else:
         u=(phase-stance)/(1-stance)
         # Keep extending rearward just after toe-off, then pull the knee
         # through. The ankle follows an asymmetric recovery arc.
-        y=sample([(0,rear),(.12,rear+(.04 if run else .015)),(.29,rear*.62),(.57,front*.55),(.83,front*.96),(1,front)],u)
-        z=sample([(0,0),(.13,.11 if run else .05),(.35,.28 if run else .12),(.59,.22 if run else .105),(.86,.06 if run else .03),(1,0)],u)
-        pitch=sample([(0,.48 if run else .28),(.24,.68 if run else .35),(.55,.14),(.82,-.18),(1,-.10)],u)
+        v=(rear-front)*(1-stance)/stance
+        y=hermite(rear,front,v*.68,v*.66,u)
+        z=(.29 if run else .125)*sin(pi*u)**1.55*(1.12-.24*u)
+        pitch=sample([(0,.50 if run else .30),(.24,.65 if run else .36),(.55,.12),(.83,-.22),(1,-.15 if run else -.12)],u)
     return y,z,pitch
 def gait_flight(t,duration):
     ph=(t/duration)% .5
     if ph<=.39:return 0.
     u=(ph-.39)/.11
-    return .075*4*u*(1-u)
+    return .075*sin(pi*u)**1.35
 # Two authored axes define the weapon orientation; no arbitrary shortest-arc
 # roll. The cutting edge has a consistent azimuth, with explicit wrist roll.
 def blade_orientation(direction,roll):
@@ -246,7 +249,7 @@ def neutral(t):
       left=(.39,.025,1.045-.014*sin(a)),feet={'R':(-.17,-.16,.105,0),'L':(.17,.14,.105,0)},jaw=.04,
       locomotion=False,arm_swing=0.,phase=0.)
 def profile(kind,t,duration):
-    p=neutral(t)
+    p=neutral(t if kind=='idle' else 0)
     if kind in ('walk','run'):
         run=kind=='run';phase=2*pi*t/duration
         ph=(t/duration)%.5
@@ -254,13 +257,13 @@ def profile(kind,t,duration):
         # step. True unsupported flight in the run (22% of the stride cycle).
         flight=gait_flight(t,duration) if run else 0.
         support=1 if (t/duration)%1<.5 else -1
-        compress=sin(pi*min(1,ph/(.39 if run else .5)))**1.5
+        compress=sin(pi*min(1,ph/(.39 if run else .5)))**1.65
         swing=cos(phase-.22)
         p.update(pos=(0,0,flight),drop=(.055 if run else .031)+(.069 if run else .035)*compress,
                  lean=(.37 if run else .115)+(.042 if run else .020)*sin(2*phase-.4),
                  twist=(.24 if run else .155)*swing,hip_yaw=-(.22 if run else .13)*swing,
                  hip_roll=(.065 if run else .045)*sin(phase),hip_pitch=.12 if run else .045,
-                 shift=((.043 if run else .048)*sin(phase),-.075 if run else -.018,0),
+                 shift=((-.035 if run else -.040)*cos(phase-.9),-.075 if run else -.018,0),
                  shoulder_yaw=(.25 if run else .15)*cos(phase-.32),
                  shoulder_roll=-(.075 if run else .045)*sin(phase-.24),
                  locomotion=True,arm_swing=.91 if run else .50,phase=phase,
@@ -273,19 +276,19 @@ def profile(kind,t,duration):
         # Each tuple is a distinct pose, with more time on anticipation than
         # on the cutting arc. The hips lead, shoulders lag, hands follow.
         if kind=='slash':
-            k=[(0,p['wrist']),( .17,(-.37,.015,1.12)),(.30,(-.51,.10,1.47)),(.36,(-.50,-.14,1.42)),(.43,(-.03,-.57,1.23)),(.52,(.31,-.42,1.10)),(.66,(.39,-.14,1.03)),(duration,p['wrist'])]
-            d=[(0,p['blade']),(.17,(-.65,.18,-.34)),(.30,(-.79,.40,.30)),(.36,(-.70,-.70,.20)),(.395,(0,-1,.06)),(.43,(.65,-.76,-.07)),(.52,(.94,-.06,-.22)),(.66,(.75,.13,-.39)),(duration,p['blade'])]
-            hip=[(0,0),(.22,-.38),(.31,-.48),(.39,.28),(.49,.54),(.67,.28),(duration,0)]
-            chest=[(0,0),(.26,-.46),(.34,-.60),(.43,.48),(.55,.66),(.72,.30),(duration,0)]
+            k=[(0,p['wrist']),( .17,(-.37,.015,1.12)),(.28,(-.53,.14,1.45)),(.35,(-.53,-.11,1.43)),(.43,(-.10,-.62,1.25)),(.51,(.30,-.46,1.07)),(.66,(.39,-.14,1.03)),(duration,p['wrist'])]
+            d=[(0,p['blade']),(.17,(-.65,.18,-.34)),(.28,(-.82,.38,.28)),(.35,(-.77,-.61,.18)),(.395,(-.05,-1,.04)),(.43,(.68,-.73,-.12)),(.52,(.94,-.06,-.22)),(.66,(.75,.13,-.39)),(duration,p['blade'])]
+            hip=[(0,0),(.20,-.35),(.28,-.48),(.38,.34),(.48,.57),(.67,.28),(duration,0)]
+            chest=[(0,0),(.24,-.43),(.32,-.61),(.43,.54),(.54,.67),(.72,.30),(duration,0)]
             shifts=[(0,(0,.02,0)),(.30,(-.11,.15,0)),(.43,(.035,-.19,0)),(.56,(.10,-.18,0)),(duration,(0,.02,0))]
             drops=[(0,.035),(.30,.16),(.41,.075),(.56,.115),(duration,.035)]
             rolls=[(0,.10),(.30,-.35),(.36,-.22),(.43,.32),(.55,.48),(duration,.10)]
         elif kind=='double_slash':
-            k=[(0,p['wrist']),(.28,(-.49,.06,1.46)),(.36,(-.46,-.07,1.44)),(.43,(-.03,-.56,1.25)),(.54,(.35,-.35,1.08)),(.70,(.36,-.04,1.27)),(.87,(.25,.04,1.44)),(.98,(-.46,-.53,1.22)),(1.12,(-.47,-.15,1.03)),(duration,p['wrist'])]
-            d=[(0,p['blade']),(.28,(-.83,.39,.33)),(.36,(-.72,-.70,.15)),(.395,(0,-1,.06)),(.43,(.65,-.76,.02)),(.54,(.94,.15,-.18)),(.87,(.82,.38,.35)),(.93,(.72,-.68,.22)),(.955,(0,-1,.10)),(.98,(-.84,-.64,.02)),(1.12,(-.82,.10,-.30)),(duration,p['blade'])]
-            hip=[(0,0),(.28,-.48),(.40,.42),(.53,.58),(.80,.37),(.91,-.32),(1.05,-.56),(duration,0)]
+            k=[(0,p['wrist']),(.28,(-.49,.06,1.46)),(.36,(-.46,-.07,1.44)),(.43,(-.03,-.56,1.25)),(.54,(.37,-.40,1.08)),(.68,(.41,-.09,1.20)),(.83,(.31,.03,1.42)),(.90,(.26,-.08,1.40)),(.98,(-.46,-.53,1.22)),(1.12,(-.47,-.15,1.03)),(duration,p['wrist'])]
+            d=[(0,p['blade']),(.28,(-.83,.39,.33)),(.36,(-.72,-.70,.15)),(.395,(0,-1,.06)),(.43,(.65,-.76,.02)),(.54,(.94,.08,-.18)),(.68,(.97,.12,.02)),(.83,(.86,.34,.31)),(.93,(.71,-.70,.18)),(.955,(0,-1,.10)),(.98,(-.84,-.64,.02)),(1.12,(-.82,.10,-.30)),(duration,p['blade'])]
+            hip=[(0,0),(.28,-.48),(.40,.42),(.53,.58),(.76,.38),(.88,-.25),(1.04,-.58),(duration,0)]
             chest=[(0,0),(.32,-.58),(.43,.48),(.56,.70),(.87,.57),(.98,-.53),(1.13,-.66),(duration,0)]
-            shifts=[(0,(0,.02,0)),(.28,(-.075,.12,0)),(.45,(.065,-.14,0)),(.82,(.07,.06,0)),(1.02,(-.055,-.15,0)),(duration,(0,.02,0))]
+            shifts=[(0,(0,.02,0)),(.28,(-.075,.12,0)),(.45,(.085,-.18,0)),(.80,(.11,.065,0)),(1.02,(-.095,-.17,0)),(duration,(0,.02,0))]
             drops=[(0,.035),(.28,.155),(.43,.07),(.81,.145),(.98,.075),(1.12,.12),(duration,.035)]
             rolls=[(0,.1),(.30,-.35),(.43,.32),(.59,.48),(.86,.66),(.98,-.32),(1.12,-.45),(duration,.10)]
         elif kind=='dash_slash':
@@ -296,18 +299,18 @@ def profile(kind,t,duration):
             shifts=[(0,(0,.02,0)),(.24,(-.05,.08,0)),(.50,(0,-.11,0)),(.65,(.06,-.16,0)),(duration,(0,.02,0))]
             drops=[(0,.035),(.24,.205),(.44,.07),(.61,.12),(.76,.19),(duration,.035)]
             rolls=[(0,.1),(.24,-.4),(.53,-.24),(.59,.32),(.76,.48),(duration,.1)]
-            p['pos']=(0,sample([(0,0),(.24,.04),(.43,-.65),(.62,-1.38),(.79,-1.50),(duration,-1.50)],t),
-                      .125*sin(pi*max(0,min(1,(t-.26)/.34))))
-            p['lean']=sample([(0,.10),(.24,.28),(.47,.43),(.63,.32),(.83,.20),(duration,.10)],t)
+            p['pos']=(0,sample([(0,0),(.24,.045),(.40,-.48),(.60,-1.35),(.76,-1.50),(duration,-1.50)],t),
+                      .125*sin(pi*max(0,min(1,(t-.26)/.34)))**1.2)
+            p['lean']=sample([(0,.10),(.24,.31),(.43,.49),(.61,.35),(.80,.17),(duration,.10)],t)
         else:
-            k=[(0,p['wrist']),(.28,(-.44,.045,1.40)),(.48,(-.52,-.12,1.28)),(.69,(-.60,-.18,1.20)),(.76,(-.62,-.30,1.20)),(.92,(-.47,-.05,1.10)),(duration,p['wrist'])]
+            k=[(0,p['wrist']),(.28,(-.48,.085,1.37)),(.48,(-.56,-.11,1.27)),(.69,(-.62,-.22,1.19)),(.76,(-.63,-.34,1.20)),(.92,(-.47,-.05,1.10)),(duration,p['wrist'])]
             d=[(0,p['blade']),(.28,(-.84,.32,.28)),(.48,(-.97,-.13,.12)),(.76,(-.94,-.35,.04)),(.92,(-.82,.12,-.23)),(duration,p['blade'])]
             hip=[(0,0),(.24,-.36),(.40,.18),(.73,.42),(.98,-.14),(duration,0)]
             chest=[(0,0),(.28,-.49),(.45,.06),(.76,.58),(.99,.22),(duration,0)]
             shifts=[(0,(0,.02,0)),(.26,(-.065,.07,0)),(.56,(0,-.065,0)),(.85,(.06,-.07,0)),(duration,(0,.02,0))]
             drops=[(0,.035),(.28,.17),(.49,.075),(.77,.08),(.98,.16),(duration,.035)]
             rolls=[(0,.1),(.28,-.30),(.55,.12),(.76,.37),(.98,.52),(duration,.1)]
-            p['yaw']=sample([(0,0),(.26,-.58),(.41,-.28),(.60,1.85),(.76,3.8),(1.04,2*pi),(duration,2*pi)],t)
+            p['yaw']=sample([(0,0),(.25,-.64),(.39,-.30),(.58,1.62),(.76,3.86),(1.05,2*pi),(duration,2*pi)],t)
             p['lean']=sample([(0,.1),(.26,.17),(.6,.22),(.94,.16),(duration,.1)],t)
         p['wrist']=sample(k,t);p['blade']=sample_dir(d,t);p['blade_roll']=sample(rolls,t)
         p['hip_yaw']=sample(hip,t);p['twist']=sample(chest,t);p['shoulder_yaw']=p['twist']*.82
@@ -315,11 +318,11 @@ def profile(kind,t,duration):
         p['hip_roll']=-p['shift'][0]*.85;p['hip_pitch']=.07+.45*p['drop']
         if kind in ('slash','double_slash'):
             p['lean']=sample([(0,.10),(.28,.17),(.44,.29),(.68,.16),(duration,.10)],t)
-        p['left']=sample([(0,p['left']),(.25,(.43,-.13,1.22)),(.45,(.53,.21,1.07)),(.72,(.42,.01,1.12)),(1,p['left'])],u)
+        p['left']=sample([(0,p['left']),(.22,(.45,-.10,1.19)),(.42,(.55,.19,1.09)),(.63,(.49,.14,1.03)),(.82,(.43,.015,1.10)),(1,p['left'])],u)
         # Plant feet during loading, then visibly step through the strike.
         right_y=sample([(0,-.16),(.25,-.16),(.43,-.40),(.67,-.40),(1,-.16)],u)
-        right_lift=.085*sin(pi*max(0,min(1,(u-.26)/.17)))+.06*sin(pi*max(0,min(1,(u-.70)/.30)))
-        p['feet']['R']=(-.19,right_y,.105+right_lift,0)
+        right_lift=.09*sin(pi*max(0,min(1,(u-.25)/.18)))+.065*sin(pi*max(0,min(1,(u-.70)/.30)))
+        p['feet']['R']=(-.19,right_y,.105+right_lift,-.10*sin(pi*max(0,min(1,(u-.25)/.18))))
         p['feet']['L']=(.18,sample([(0,.14),(.38,.14),(.73,.26),(1,.14)],u),.105+.065*sin(pi*max(0,min(1,(u-.48)/.25))),0)
         if kind=='dash_slash':
             p['feet']['R']=(-.16,sample([(0,-.13),(.24,.15),(.47,-.40),(.68,-.37),(duration,-.13)],t),.105+.18*sin(pi*max(0,min(1,(t-.26)/.36))),0)
@@ -334,10 +337,10 @@ def profile(kind,t,duration):
     elif kind=='hit':
         u=t/duration
         p['pos']=(0,sample([(0,0),(.12,.14),(.35,.27),(1,.22)],u),0)
-        p['lean']=sample([(0,.1),(.13,-.49),(.35,.24),(.67,.12),(1,.10)],u)
+        p['lean']=sample([(0,.1),(.13,-.51),(.30,.12),(.46,.26),(.72,.10),(1,.10)],u)
         p['twist']=sample([(0,0),(.19,-.38),(.52,.20),(1,0)],u)
         p['hip_yaw']=p['twist']*.55;p['shoulder_yaw']=p['twist']*.95
-        p['drop']=sample([(0,.035),(.20,.15),(.52,.115),(1,.035)],u);p['jaw']=.32*sin(pi*u)
+        p['drop']=sample([(0,.035),(.16,.095),(.36,.18),(.56,.105),(1,.035)],u);p['jaw']=.32*sin(pi*u)
         p['shift']=sample([(0,(0,.02,0)),(.21,(-.05,.12,0)),(.5,(.025,-.04,0)),(1,(0,.02,0))],u)
         p['wrist']=sample([(0,p['wrist']),(.2,(-.47,.07,1.27)),(.48,(-.36,-.25,1.16)),(1,p['wrist'])],u)
         p['blade_roll']=sample([(0,.1),(.20,-.26),(.6,.17),(1,.07)],u)
@@ -346,8 +349,8 @@ def profile(kind,t,duration):
     elif kind in ('hit_ground','death'):
         u=t/duration if kind=='hit_ground' else min(1,t/1.05)
         p['pos']=(0,sample([(0,0),(.18,.15),(.55,.45),(1,.60)],u),0)
-        p['drop']=sample([(0,.047),(.16,.06),(.36,.24),(.48,.57),(.56,.80),(.66,.77),(1,.79)],u)
-        p['lean']=sample([(0,.115),(.16,-.48),(.34,-.80),(.49,-1.46),(.57,-1.56),(.67,-1.49),(1,-1.54)],u)
+        p['drop']=sample([(0,.047),(.16,.06),(.36,.24),(.48,.57),(.56,.81),(.64,.775),(.76,.80),(1,.80)],u)
+        p['lean']=sample([(0,.115),(.16,-.48),(.34,-.80),(.49,-1.46),(.57,-1.59),(.66,-1.48),(.77,-1.56),(1,-1.56)],u)
         p['twist']=sample([(0,0),(.20,-.26),(.60,-.33),(1,-.20)],u)
         p['hip_yaw']=p['twist']*.48;p['shoulder_yaw']=p['twist']*.9
         p['hip_pitch']=sample([(0,.04),(.2,-.18),(.45,-1.14),(.57,-1.44),(1,-1.43)],u)
@@ -361,12 +364,24 @@ def profile(kind,t,duration):
         u=t/duration
         air=max(0,min(1,(t-.24)/.39))
         p['pos']=(0,sample([(0,0),(.24,-.055),(.63,.74),(duration,.80)],t),.20*4*air*(1-air))
-        p['drop']=sample([(0,.035),(.21,.205),(.28,.06),(.52,.04),(.68,.22),(.83,.11),(duration,.035)],t)
+        p['drop']=sample([(0,.035),(.20,.23),(.27,.025),(.52,.035),(.66,.24),(.80,.105),(duration,.035)],t)
         p['lean']=sample([(0,.1),(.21,.25),(.46,-.18),(.69,.24),(duration,.10)],t)
-        p['hip_pitch']=.08+.5*p['drop'];p['shift']=(0,-.025 if t<.24 else .015,0)
+        p['hip_pitch']=.08+.5*p['drop'];p['shift']=(0,sample([(0,.012),(.20,-.055),(.40,.025),(.63,.045),(.76,-.045),(duration,.012)],t),0)
         p['wrist']=sample([(0,p['wrist']),(.21,(-.35,-.12,1.16)),(.45,(-.35,-.28,1.25)),(.68,(-.32,-.21,1.08)),(duration,p['wrist'])],t)
         p['left']=sample([(0,p['left']),(.21,(.35,.08,1.05)),(.44,(.42,-.25,1.25)),(.68,(.32,-.10,1.1)),(duration,p['left'])],t)
-        p['feet']['R']=(-.17,sample([(0,-.16),(.24,-.20),(.43,-.25),(.63,-.19),(duration,-.16)],t),.105+.10*sin(pi*air),0);p['feet']['L']=(.17,sample([(0,.14),(.24,.18),(.42,.32),(.63,.28),(duration,.14)],t),.105+.07*sin(pi*air),0)
+        p['feet']['R']=(-.17,sample([(0,-.16),(.24,-.20),(.43,-.29),(.63,-.21),(duration,-.16)],t),.105+.10*sin(pi*air),0);p['feet']['L']=(.17,sample([(0,.14),(.24,.18),(.42,.37),(.63,.30),(duration,.14)],t),.105+.07*sin(pi*air),0)
+    # Blend in/out of exactly the same ready pose for reusable attack and
+    # reaction clips. Root motion stays intact (no teleport at the endpoint).
+    if kind not in ('idle','walk','run','hit_ground','death'):
+        ref=neutral(0)
+        blend=min(smoothstep(t/.09),smoothstep((duration-t)/.12))
+        for key in ('drop','lean','twist','hip_yaw','hip_roll','hip_pitch','shoulder_yaw','shoulder_roll','blade_roll','jaw'):
+            p[key]=ref[key]+(p[key]-ref[key])*blend
+        for key in ('shift','wrist','left'):
+            p[key]=tuple(V(ref[key]).lerp(V(p[key]),blend))
+        p['blade']=sample_dir([(0,ref['blade']),(1,p['blade'])],blend)
+        for side in ('R','L'):
+            p['feet'][side]=tuple(a+(b-a)*blend for a,b in zip(ref['feet'][side],p['feet'][side]))
     return p
 # Evaluate body in armature/world coordinates. Two-bone analytic IK uses a
 # forward knee pole and separate elbow pole. Poses are baked for browser export.
@@ -378,6 +393,19 @@ def body(kind,t,duration):
     setworld('root',pos,yaw);update()
     pelvisq=yaw@rot(p['hip_pitch'],p['hip_roll'],p['hip_yaw'])
     pelvis=transform(V((0,0,.94-p['drop']))+V(p['shift']))
+    # Avoid unreachable support targets: lower the pelvis just enough to
+    # preserve leg length and floor contact without flattening the stride.
+    if p['locomotion']:
+        correction=0.
+        for side in ('R','L'):
+            x,y,z,pitch=p['feet'][side]
+            if z>.125:continue
+            hip=pelvis+pelvisq@(heads['thigh.'+side]-heads['pelvis'])
+            ankle=transform((x,y,z+sole_clearance(side,pitch)))
+            d=hip-ankle;L=lengths['thigh.'+side]+lengths['shin.'+side]-.006
+            allowed=sqrt(max(.01,L*L-d.x*d.x-d.y*d.y))
+            correction=max(correction,d.z-allowed)
+        pelvis.z-=min(.075,max(0.,correction))
     setworld('pelvis',pelvis,pelvisq);update()
     for name,frac in [('spine.01',.24),('spine.02',.58),('chest',1.)]:
         q=yaw@rot(p['hip_pitch']*(1-frac)+p['lean']*frac,p['hip_roll']*(1-frac)-p['shoulder_roll']*frac,p['hip_yaw']*(1-frac)+p['twist']*frac)
@@ -385,7 +413,7 @@ def body(kind,t,duration):
     for name,frac in [('neck',.55),('head',.30)]:
         ground=(kind in ('hit_ground','death'))
         follow=frac+(1-frac)*smoothstep((-p['lean']-.5)/.9) if ground else frac
-        setworld(name,head(name),yaw@rot(p['lean']*follow,.018*sin(t*3),p['twist']*.22));update()
+        setworld(name,head(name),yaw@rot(p['lean']*follow,.012*sin(p['phase'] if p['locomotion'] else 2*pi*t/duration),p['twist']*.14));update()
     rig.pose.bones['jaw'].rotation_quaternion=Q((1,0,0),p['jaw'])
     # Feet remain grounded during stance; extension from hip to ankle drives
     # propulsion and the planted support leg receives the body's load.
@@ -395,7 +423,7 @@ def body(kind,t,duration):
         goal=transform((x,y,z+sole_clearance(side,pitch)));pole=transform((x*1.04,-.76,.46))
         k,e=solve(a,goal,lengths[thigh],lengths[shin],pole)
         segment_frame(thigh,a,k,yaw,yaw@V((1,0,0)));update();segment_frame(shin,k,e,yaw,yaw@V((1,0,0)));update()
-        setworld(foot,e,yaw@rot(pitch,0,0));update()
+        setworld(foot,e,yaw@rot(pitch,0,(-.055 if side=='R' else .055) if p['locomotion'] else 0));update()
         setworld('toe.'+side,head('toe.'+side),yaw@rot(max(0,-pitch*.5),0,0));update()
     for side,goal in [('R',p['wrist']),('L',p['left'])]:
         sig=-1 if side=='R' else 1
@@ -410,15 +438,15 @@ def body(kind,t,duration):
             # Shoulder is the primary driver. A single sagittal-plane hinge
             # prevents the permanently bent, disconnected V2 forearm pose.
             running=kind=='run'
-            angle=swing+(.17 if running else .055)
-            abduction=.12 if side=='R' else .085
+            angle=swing+(.15 if running else .045)
+            abduction=.15 if side=='R' else .075
             upper_dir=yaw@V((sig*abduction,sin(angle),-cos(angle))).normalized()
             e=a+upper_dir*lengths[upper]
             # Nearly straight at the posterior extreme; gentle flexion as
             # momentum reverses and the hand is pulled forward.
             forward=max(0.,-cos(p['phase']-.28)*(-sig))
             bend=(.10 if running else .12)+(.19 if running else .16)*forward
-            delayed=.045*sin(p['phase']-.52)*(-sig)
+            delayed=.032*sin(p['phase']-.52)*(-sig)
             fore_angle=angle-bend+delayed
             fore_dir=yaw@V((sig*abduction*.82,sin(fore_angle),-cos(fore_angle))).normalized()
             w=e+fore_dir*lengths[fore]
@@ -461,8 +489,23 @@ def body(kind,t,duration):
             setworld(fore,e,natural);update()
             if natural.dot(aim)<0:aim=Quaternion(tuple(-v for v in aim))
             angle=natural.rotation_difference(aim).angle
-            limit=math.radians(38 if p['locomotion'] else 78)
+            limit=math.radians(34 if p['locomotion'] else 70)
             q=natural.slerp(aim,min(1.,limit/max(angle,1e-6)))
+            # Test the curved blade against a torso capsule. Choose a small
+            # outward wrist adjustment only if it improves clearance.
+            if kind not in ('hit_ground','death'):
+                grip=heads['weapon'];d=(tails['weapon']-grip).normalized();edge=d.cross(V((0,0,1))).normalized()
+                pts=[grip+d*(.105+.69*i/7)+edge*(.205*(i/7)**2)-heads[hand] for i in range(8)]
+                a0,b0=head('pelvis'),head('neck')
+                def clearance(orient):
+                    return min((w+orient@v-closest(w+orient@v,a0,b0)).length for v in pts)
+                best=clearance(q)
+                if best<.19:
+                    for turn in (-.18,.18,-.34,.34):
+                        candidate=Q(yaw@V((0,0,1)),turn)@q
+                        if natural.rotation_difference(candidate).angle>limit+.001:continue
+                        c=clearance(candidate)
+                        if c>best+.005:best=c;q=candidate
             setworld(hand,w,q)
         else:setworld(hand,w,natural)
         # Weapon is rigidly attached to the palm; all grip fingers retain
@@ -470,8 +513,8 @@ def body(kind,t,duration):
         for digit in range(5):
             for j in range(2 if digit==0 else 3):
                 n='finger.%d.%d.%s'%(digit,j,side)
-                rig.pose.bones[n].rotation_quaternion=Q((1,0,0),(.24 if side=='R' else .065)*(1+j*.28))
-        rig.pose.bones['radius.roll.'+side].rotation_quaternion=Q((0,1,0),p['blade_roll']*.40 if side=='R' else .09*sin(t*6)*sig)
+                rig.pose.bones[n].rotation_quaternion=Q((1,0,0),(.24 if side=='R' else .045+.035*(.5+.5*sin(p['phase'] if p['locomotion'] else 2*pi*t/duration)))*(1+j*.28))
+        rig.pose.bones['radius.roll.'+side].rotation_quaternion=Q((0,1,0),p['blade_roll']*.40 if side=='R' else .06*sin(p['phase'] if p['locomotion'] else 2*pi*t/duration)*sig)
         update()
     return p
 # Damped position-based secondary motion, in world space with capsule collision.
@@ -497,10 +540,10 @@ class Cloth:
             if n not in self.state:self.state[n]=(goal.copy(),V((0,0,0)))
             p,v=self.state[n]
             # Inertial spring: cloth lags moving attachment points and settles.
-            for j in range(4):
-                h=dt/4
+            for j in range(5):
+                h=dt/5
                 v+=(goal-p)*(48 if n.endswith('.tip') else 82)*h+V((0,0,-1.3))*h
-                v*=math.exp(-9*h);p+=v*h
+                v*=math.exp((-7.5 if n.endswith('.tip') else -10)*h);p+=v*h
                 for it in range(4):
                     d=p-a
                     if d.length<1e-7:d=goal-a
@@ -511,6 +554,7 @@ class Cloth:
                     p.z=max(.045,p.z)
                 d=p-a
                 if d.length>1e-7:p=a+d.normalized()*L
+            v-= (p-a).normalized()*v.dot((p-a).normalized())
             self.state[n]=(p.copy(),v.copy())
             segment(n,a,p,posed_q(n));update()
 # Death separates rigid anatomical groups with deterministic ballistic motion.
@@ -546,6 +590,7 @@ def death_setup():
         # horizontal spread and a final rotation. Pose origin stays above floor.
         vel=V((rng.uniform(-.26,.26),rng.uniform(-.25,.24),0))
         if n=='weapon':vel=V((-.38,.14,0))
+        elif n=='head':vel=V((.15,.22,0))
         axis=V((rng.uniform(-1,1),rng.uniform(-1,1),rng.uniform(-1,1))).normalized()
         data[n]=(mat,vel,axis,rng.uniform(.8,2.4))
     return data
@@ -559,8 +604,8 @@ def scatter(t,data):
         if flat.length<1e-5:flat=V((axis.x,axis.y,0))
         if flat.length<1e-5:flat=V((1,0,0))
         target=Q((0,0,1),angle*.30)@d.rotation_difference(flat.normalized())@q0
-        q=q0.slerp(target,smoothstep(u/.48))
-        p+=vel*(1-math.exp(-4*u))
+        q=q0.slerp(target,smoothstep(u/(.60 if n=='weapon' else .43+.055*depth(n))))
+        p+=vel*(1-math.exp(-3.2*u))
         p.z-=4.2*u*u
         m=Matrix.Translation(p)@q.to_matrix().to_4x4()
         floor=death_support(n,m)
@@ -572,7 +617,7 @@ def scatter(t,data):
 # Bake keyframes on each pose bone; all clips independent and loop boundaries
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
-manifest={'stage':'animation-review','modelRevision':4,'revision':4,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+manifest={'stage':'animation-review','modelRevision':4,'revision':5,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
 # Cache actual sampled transforms independently for each clip. Hash the shared
 # solver and only the applicable profile branch; changing a slash does not
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
@@ -589,7 +634,7 @@ def clip_fingerprint(kind,duration,loop):
             break
         if not branch.orelse or not isinstance(branch.orelse[0],ast.If):break
         branch=branch.orelse[0]
-    common=[ast.dump(n,include_attributes=False) for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ('neutral','gait','gait_flight','blade_orientation','sample','sample_dir','segment_frame','sole_clearance')]
+    common=[ast.dump(n,include_attributes=False) for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ('neutral','gait','gait_flight','blade_orientation','sample','sample_dir','segment_frame','sole_clearance','hermite')]
     common+= [ast.dump(n,include_attributes=False) for n in profile_node.body if not isinstance(n,ast.If)]
     solver=source_text.split('# Evaluate body in armature/world coordinates.')[1].split('# Bake keyframes on each pose bone;')[0]
     helpers=source_text.split('def Q(axis,angle):')[1].split('# Animation values:')[0]
