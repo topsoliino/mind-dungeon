@@ -262,8 +262,16 @@ function updateAsh(e,dt,spec,d,angle,clear){
   if((a.name==='horn'||a.name==='drink')&&!a.fired&&e.hp<a.hp){
    e.ashAction=null;e.attack=.8;recover(e,.35);return;
   }
+  const before=enemyRules.ashPhase(a);
   a.age=Math.min(a.duration,a.age+dt);
+  const phase=enemyRules.ashPhase(a);
   aimEnemy(e,a.angle);
+  const support=a.name==='horn'||a.name==='drink';
+  if(!support&&!a.hit&&clear&&!combatBlocked(e,player)&&enemyRules.ashContact(e,player,a,before,phase,actorRadius(player))){
+   a.hit=true;
+   const power=([17,22,27,34][variant])*(e.ashBuff>0?1.25:1),fire=e.ashBuff>0?.58:.34;
+   if(!strikeCover(e,power))damageActive(origin(e,a.name==='thrust'?'Brandstich':a.name==='slam'?'Feuerschlag':'Brandschwung'),power,{physical:1-fire,fire});
+  }
   if(!a.fired&&a.age>=a.impact){
    a.fired=true;
    if(a.name==='horn'){
@@ -279,14 +287,8 @@ function updateAsh(e,dt,spec,d,angle,clear){
     e.ashPotionUsed=true;e.ashBuff=12;
     burst(e.x,e.y,'#ff762c',12);
    }else{
-    const reach=spec.range+(a.name==='thrust'?22:0);
-    const facing=Math.cos(angle-a.angle)>(a.name==='thrust'?.87:a.name==='slam'?.25:.46);
-    const power=([17,22,27,34][variant])*(e.ashBuff>0?1.25:1);
-    const fire=e.ashBuff>0?.58:.34;
-    if(clear&&d<=reach&&facing&&!combatBlocked(e,player)&&!strikeCover(e,power))
-     damageActive(origin(e,a.name==='thrust'?'Brandstich':a.name==='slam'?'Feuerschlag':'Brandschwung'),power,{physical:1-fire,fire});
     if(a.name==='slam'){
-     const x=e.x+Math.cos(a.angle)*65,y=e.y+Math.sin(a.angle)*65;
+     const {head:{x,y}}=enemyRules.ashWeapon(e,a,enemyRules.ashImpactPhase);
      if(valid(x,y,5)&&!gateLineBlocked(e.x,e.y,x,y)){
       state.enemyHazards.push({x,y,alleyFloor:e.alleyFloor??0,radius:47,life:5,wait:.12,type:'fire',power:e.ashBuff>0?11:8,origin:origin(e,'Feuerlache')});
       burst(x,y,'#ff762c',22);
@@ -295,7 +297,7 @@ function updateAsh(e,dt,spec,d,angle,clear){
     soundWorld(heavy?'weapon_hammer':'hit_metal',e,{gain:.7,cooldown:.15});
    }
   }
-  if(a.age>=a.duration){e.ashAction=null;e.attack=.5+spec.recovery;recover(e,spec.recovery);}
+  if(a.age>=a.duration){e.ashAction=null;e.attack=.48+spec.recovery*.35;recover(e,.14+spec.recovery*.25);}
   return;
  }
  if(e.recover>0){e.recover=Math.max(0,e.recover-dt);return;}
@@ -308,7 +310,8 @@ function updateAsh(e,dt,spec,d,angle,clear){
   if(!e.ashPotionUsed&&e.hp<e.max*.68&&d<220&&rand(0,1)<.35){start('drink',1.05,1.65);return;}
   if(d<=spec.range+(heavy?0:20)){
    const name=heavy?(rand(0,1)<.38?'slam':'swing'):(d>spec.range*.83||rand(0,1)<.33?'thrust':'swing');
-   start(name,spec.windup,spec.windup+spec.recovery+.22);return;
+   const wind=spec.windup+(name==='slam'?.18:name==='thrust'?-.10:0);
+   start(name,wind,wind+spec.recovery+.18);return;
   }
  }
  if(d>spec.range*.73||!clear)pursue(e,dt,spec.speed,clear);
