@@ -17,14 +17,14 @@ const {chromium}=require('playwright');
   page.on('console',m=>{if(m.type()==='error')console.error('BROWSER',m.text());});
   page.on('dialog',d=>d.accept());
   await page.addInitScript(({account,campaignKey})=>{
-   localStorage.setItem('mind-dungeon-beta-auth-v1',JSON.stringify({user:{id:account,email:'regression@example.invalid'},access_token:'test-only',expires_at:Math.floor(Date.now()/1000)+86400}));
+   localStorage.setItem('mind-dungeon-beta-auth-v1',JSON.stringify({user:{id:account,email:'regression@example.invalid'},access_token:'test-only',expires_at:Date.now()+86400000}));
    if(!localStorage.getItem(campaignKey))localStorage.setItem(campaignKey,JSON.stringify({
     character:{name:'Previous Hero',classId:'pilgrim',className:'Pilger'},hp:62,level:1,inventory:[{kind:'weapon',id:'blade'}],equipment:{weapon:'blade',rings:[null,null],armor:{}},rockyWorld:{version:1,run:4147,level:2,storey:1,floor:0}
    }));
   },{account,campaignKey});
   await page.route('**/rest/v1/**',async route=>{
    const url=route.request().url();
-   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(url.includes('question_packs?')?[{pack_id:pack.packId,data:pack}]:[])});
+   await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'},contentType:'application/json',body:JSON.stringify(url.includes('question_packs?')?[{pack_id:pack.packId,data:pack}]:[])});
   });
   const title='http://127.0.0.1:8765/beta/index.html?menu=1';
   await page.goto(title,{waitUntil:'domcontentloaded'});
@@ -46,6 +46,8 @@ const {chromium}=require('playwright');
   try{
    await page.waitForFunction(()=>window.__mindDiagnostics?.isPlaying&&window.__mindDiagnostics?.questions===2,null,{timeout:90000});
    await page.waitForTimeout(1200);
+   assert.equal(await page.evaluate(()=>window.AlleyVertical?.enabled),true,'Stair geometry must initialize');
+   assert.equal(await page.evaluate(()=>Boolean(window.AlleyGenerator?.levelSites)),true,'Gameplay sites must initialize');
    assert.equal(await page.locator('#modalWrap').getAttribute('data-screen'),'');
    assert.equal(await page.evaluate(()=>window.__mindLastFrameFault??null),null);
   }catch(error){
