@@ -11,8 +11,8 @@ catalog = json.loads(subprocess.check_output(['node','-e',SCRIPT], cwd=ROOT))
 collection = {k:v for k,v in catalog.items() if v.get('asset','').startswith('assets/workshop/')}
 new = [k for k in collection if not k.startswith('floor-')]
 floor = [k for k in collection if k.startswith('floor-')]
-assert len(new)==20 and len(floor)==10, 'Incomplete collection'
-assert len({s['label'] for s in collection.values()})==30, 'Duplicate palette labels'
+assert len(new)==30 and len(floor)==10, 'Incomplete collection'
+assert len({s['label'] for s in collection.values()})==40, 'Duplicate palette labels'
 expected=set()
 total=0
 for key,spec in collection.items():

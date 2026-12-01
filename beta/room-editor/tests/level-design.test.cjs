@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),win={};
 vm.runInNewContext(fs.readFileSync(path.join(root,'catalog.js'),'utf8'),{window:win});
 const cat=win.MindRoomKit.catalog,L=require('../level-design.js'),shape=require('../shape.js'),placement=require('../placement.js'),architecture=require('../architecture.js'),portals=require('../portals.js');
 L.install(cat);
-assert.equal(Object.keys(cat.furniture).length,117);
+assert.equal(Object.keys(cat.furniture).length,127);
 assert.equal(L.ENEMIES.length,21);
 const types=['focus-merchant','focus-altar','focus-chest','focus-brew','focus-soul','focus-enemy','focus-next-level','mechanism-lever','mechanism-portcullis','mechanism-hatch','ceiling-chain','water-cell','fx-dust','sound-drip'];
 const raw={width:10,height:10,walls:[],tiles:[],portals:[],furniture:types.map((type,i)=>({id:type,type,x:1+(i%4)*2,y:1+Math.floor(i/4)*2,rot:90,design:type==='focus-soul'?{lootMode:'fixed',item:'weapon:hammer',rarity:'rare'}:type==='focus-enemy'?{enemyType:13,elite:true,note:'Rattenwache'}:type==='mechanism-hatch'?{lock:'sealed'}:type==='ceiling-chain'?{z:3}:type==='sound-drip'?{radius:5,intensity:.4,interval:7}:undefined}))};

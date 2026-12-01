@@ -51,7 +51,7 @@ function geometry(data){
 let templates;
 function attach(layout,random,count,level=1){
  const {rooms,doors,occ}=layout;
- templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers,...root.Tideworks}).map(([id,data])=>({id,data,...geometry(data)}));
+ templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers,...root.Tideworks,...root.HarborDistrict}).map(([id,data])=>({id,data,...geometry(data)}));
  const hosts=rooms.filter(r=>r.kind==='raum');
  const borders=hosts.flatMap(room=>room.cells.flatMap(([x,y])=>Object.entries(normals)
   .filter(([, [dx,dy]])=>!occ.has(key(x+dx,y+dy))).map(([side])=>({room,x,y,side}))));
@@ -67,12 +67,13 @@ function attach(layout,random,count,level=1){
   const prisonProps=data.furniture.some(o=>o.type.startsWith('torture-')||o.type==='dungeon-torture-bench');
   return !root.CoastalChambers||level===(prisonProps?2:1);
  });
- // Rotate the first three candidates across the ten playable seeds. The
+ // Rotate a complete slice of the pool across the ten playable seeds. The
  // remaining slots stay shuffled and every attachment still checks free space.
  const candidates=shuffled(pool,random);
  if(root.Tideworks&&pool.length){
-  const first=(root.RockyCoastPrison.runSeed-4147)*3;
-  const preferred=new Set(Array.from({length:3},(_,i)=>pool[(first+i)%pool.length]));
+  const stride=Math.ceil(pool.length/10);
+  const first=(root.RockyCoastPrison.runSeed-4147)*stride;
+  const preferred=new Set(Array.from({length:stride},(_,i)=>pool[(first+i)%pool.length]));
   candidates.sort((a,b)=>Number(preferred.has(b))-Number(preferred.has(a)));
  }
  for(const t of candidates){

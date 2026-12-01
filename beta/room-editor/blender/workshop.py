@@ -207,6 +207,87 @@ def utility(kind):
                 rod((x,0,1.14),(x+.19*math.cos(tau*a/3),.19*math.sin(tau*a/3),.62),.009,brass)
             pot(x,0,.55,.085,.075,brass,.20)
 
+    elif kind=='sail-loom':
+        rack(1.46,.52,1.58,[.13])
+        for z in (.52,1.47):rod((-.66,0,z),(.66,0,z),.065,trim)
+        for j in range(25):
+            x=-.60+j*.05
+            rod((x,0,.54),(x,0,1.47),.009,cloth)
+        sheet(0,.15,.57,1.19,.44,cloth,.026,True)
+        rod((-.46,.08,.91),(.44,.09,.96),.029,oak)
+    elif kind=='drying-frame':
+        rack(1.42,.47,1.45,[.12])
+        for x in (-.48,0,.48):
+            rod((x,-.21,1.40),(x,.21,1.40),.032,trim)
+            for side in (-1,1):
+                box(x,side*.12,1.12,.32,.034,.56,cloth if x else wool)
+                box(x,side*.14,.96,.32,.012,.038,trim)
+    elif kind=='eel-pot':
+        for j in range(7):ring(-.54+j*.18,0,.31,.29-abs(3-j)*.035,.018,trim,'x')
+        for j in range(14):
+            a=tau*j/14
+            for sign in (-1,1):
+                rod((0,.29*math.cos(a),.31+.29*math.sin(a)),(sign*.54,.185*math.cos(a),.31+.185*math.sin(a)),.013,oak)
+        ring(.36,0,.31,.079,.023,cloth,'x')
+    elif kind=='candle-form':
+        rack(1.05,.48,.84,[.16,.83])
+        for i in range(5):
+            for j in range(2):
+                x=-.38+i*.19;y=(j-.5)*.24
+                pot(x,y,.88,.055,.23,brass)
+                pot(x,y,1.11,.046,.026,paper)
+                rod((x,y,1.13),(x+.008,y,1.18),.006,iron)
+        box(0,.27,.54,.42,.04,.18,oak)
+    elif kind=='watch-bell':
+        rack(1.23,.56,1.61,[.10])
+        rod((-.60,0,1.53),(.60,0,1.53),.063,iron)
+        pot(0,0,.80,.36,.15,brass,.25);pot(0,0,.95,.25,.38,brass,.14)
+        ring(0,0,.81,.35,.027,brass);rod((0,0,1.28),(0,0,1.54),.048,iron)
+        blob(0,0,.75,.10,.10,.13,iron)
+        rod((.49,0,1.51),(.46,.13,.47),.018,cloth)
+    elif kind=='quay-capstan':
+        box(0,0,.065,1.04,.96,.13,oak)
+        pot(0,0,.14,.37,.45,oak,.26);pot(0,0,.59,.26,.23,trim,.38)
+        for j in range(5):ring(0,0,.23+j*.058,.34-j*.011,.024,cloth)
+        for j in range(3):
+            a=j*math.pi/3;u=.74*math.cos(a);v=.74*math.sin(a)
+            rod((-u,-v,.76),(u,v,.76),.039,oak)
+        pot(0,0,.80,.21,.08,iron)
+    elif kind=='well-pump':
+        box(0,0,.08,.76,.64,.16,stone[2])
+        pot(0,0,.15,.135,1.1,iron,.105)
+        for z in (.22,.73,1.15):ring(0,0,z,.138,.022,brass)
+        rod((0,0,.89),(0,.33,.89),.061,iron);rod((0,.33,.90),(0,.33,.78),.061,iron)
+        rod((0,0,1.23),(.47,0,1.08),.035,brass)
+        rod((.47,0,1.08),(.57,0,.83),.049,trim)
+    elif kind=='salt-kiln':
+        for j in range(5):
+            for k in range(12):
+                a=tau*(k+(j%2)*.5)/12
+                if j<2 and math.sin(a)>.76:continue
+                box(.46*math.cos(a),.46*math.sin(a),.1+j*.16,.23,.17,.15,stone[(j+k)%4])
+                parts[-1].rotation_euler.z=-a
+        pot(0,0,.81,.48,.28,clay,.23);pot(0,0,1.09,.23,.20,clay,.19)
+        ring(0,0,1.30,.19,.031,iron)
+    elif kind=='pigeon-loft':
+        rack(.93,.46,1.59,[.15,.66,1.09,1.52])
+        box(0,-.21,1.1,.94,.06,.86,oak)
+        for z in (.86,1.30):
+            for x in (-.29,0,.29):
+                box(x,.09,z,.26,.065,.37,trim);rod((x,.13,z),(x,.14,z),.079,iron)
+                rod((x,.13,z-.13),(x,.28,z-.13),.025,oak)
+        for side in (-1,1):
+            box(side*.245,0,1.68,.56,.63,.055,oak);parts[-1].rotation_euler.x=.28*side
+    elif kind=='riddle-sieve':
+        rack(1.03,.58,.84,[.19])
+        for y in (-.28,.28):box(0,y,.82,1.1,.075,.19,trim)
+        for x in (-.5,.5):box(x,0,.82,.07,.56,.19,trim)
+        for j in range(13):
+            x=-.45+j*.075;rod((x,-.265,.79),(x,.265,.79),.009,iron)
+        for j in range(7):
+            y=-.225+j*.075;rod((-.49,y,.80),(.49,y,.80),.009,iron)
+        for j in range(5):blob(-.26+rng.random()*.2,-.12+rng.random()*.19,.84,.095,.073,.06,stone[j%4])
+
 def debris(kind):
     if kind=='rubble':
         for j in range(19):
@@ -294,7 +375,11 @@ for name in floor_names:
     w,d,h=map(float,re.search(r'footprint:\{w:([.\d]+),h:([.\d]+)\},height:([.\d]+)',block).groups())
     inventory.append(('floor-'+name,name,w,d,h))
 
+# Optional comma-separated names for an incremental bake.
+import os
+selected=set(filter(None,os.environ.get('ATELIER_MODELS','').split(',')))
 for name,label,w,d,h in inventory:
+    if selected and name not in selected:continue
     rng.seed(name)
     if name.startswith('floor-'):debris(name[6:])
     elif name in ('straw-cot','bunk'):bed(name=='bunk')

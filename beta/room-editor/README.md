@@ -497,3 +497,5 @@ Die zehn überarbeiteten Bodenobjekte behalten ihre bisherigen JSON-IDs, Maße u
 - **Ladebudget.** Jede Ansicht darf höchstens 24 KiB belegen. Alle 120 Ansichten zusammen dürfen höchstens 1 MiB groß sein. Der Editor lädt die Ansichten bei Bedarf.
 
 Modelle neu rendern mit `blender -b -t 4 --python-exit-code 1 -P beta/room-editor/blender/workshop.py`. Die Prüfung aus dem Repository-Stamm mit `python beta/room-editor/tests/workshop-quality.py` ausführen (Python mit Pillow und Node.js).
+
+**Hafenviertel.** Das Paket `../room-packs/harbor-district.js` ergänzt 50 Generatorräume. Die ersten fünf Vorlagen jeder Ebene haben feste Innengitter mit freien Durchgängen. Die zehn Hafenmöbel lassen sich auch einzeln im Atelier platzieren und in vier Richtungen drehen.

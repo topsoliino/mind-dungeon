@@ -491,7 +491,17 @@ const workshopModels=[
  ["wash-tub", "Waschzuber mit Waschbrett", 1.12, 0.79, 0.7],
  ["salt-bin", "Offener Salztrog", 1.15, 0.62, 0.67],
  ["jar-rack", "Krugständer", 1.21, 0.54, 1.33],
- ["grain-scale", "Kornwaage", 1.12, 0.58, 1.27]
+ ["grain-scale", "Kornwaage", 1.12, 0.58, 1.27],
+ ["sail-loom", "Segeltuch-Webstuhl", 1.6, 0.8, 1.6],
+ ["drying-frame", "Trockengestell für Tuchbahnen", 1.56, 0.64, 1.46],
+ ["eel-pot", "Geflochtene Aalreuse", 1.12, 0.6, 0.59],
+ ["candle-form", "Werkbank mit Kerzengussformen", 1.18, 0.59, 1.18],
+ ["watch-bell", "Hafenglocke im Eichenjoch", 1.36, 0.72, 1.65],
+ ["quay-capstan", "Kai-Spill mit Handspaken", 1.55, 1.43, 0.91],
+ ["well-pump", "Schwengelpumpe aus Gusseisen", 1, 0.84, 1.31],
+ ["salt-kiln", "Gemauerter Salzofen", 1.18, 1.17, 1.35],
+ ["pigeon-loft", "Taubenschlag mit Sitzstangen", 1.08, 0.72, 1.76],
+ ["riddle-sieve", "Rüttelsieb für Erz und Salz", 1.18, 0.68, 0.96]
 ];
 for(const [id,label,w,h,height] of workshopModels){
  catalog.furniture[id]={...joinery(id),asset:'assets/workshop/'+id,label,kind:'furniture',footprint:{w,h},height,

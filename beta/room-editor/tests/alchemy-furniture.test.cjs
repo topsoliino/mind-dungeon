@@ -41,7 +41,7 @@ const expected={
  'floor-pottery': ['floor-pottery',.73,.46],
  'floor-cloth': ['floor-cloth',.71,.52],
 };
-assert.equal(Object.keys(catalog.furniture).length,82,'80 Blender props and 2 procedural ambient emitters');
+assert.equal(Object.keys(catalog.furniture).length,92,'90 Blender props and 2 procedural ambient emitters');
 assert.equal(catalog.furniture['prison-table'].asset,'assets/furniture/table');
 assert.equal(catalog.furniture['prison-chair'].asset,'assets/furniture/chair');
 const build=fs.readFileSync(path.join(root,'blender/build-room-kit.py'),'utf8');

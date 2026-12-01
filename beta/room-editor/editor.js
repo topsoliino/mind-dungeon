@@ -1219,7 +1219,7 @@ $('importFile').onchange=async e=>{
  e.target.value='';
 };
 const chamberSelect=$('coastalRoom');
-const chamberLibrary={...window.CoastalChambers,...window.Tideworks};
+const chamberLibrary={...window.CoastalChambers,...window.Tideworks,...window.HarborDistrict};
 for(const template of Object.values(chamberLibrary)){
  chamberSelect.add(new Option('E'+template.level+' · '+template.name,template.id));
 }
