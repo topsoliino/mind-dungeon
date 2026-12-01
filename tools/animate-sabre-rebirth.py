@@ -179,19 +179,22 @@ CLIPS=[
 def gait(t,duration,run,side):
     phase=(t/duration+(0 if side=='R' else .5))%1.
     stance=.39 if run else .62
-    stride=.65 if run else .45
+    # Longer posterior excursion than anterior reach: land beneath the
+    # advancing torso, then continue extending behind the hip.
+    front=-.30 if run else -.235
+    rear=.405 if run else .265
     if phase<stance:
         u=phase/stance
-        # Grounded transfer: heel strike, mid-stance, then toe-off.
-        y=-stride/2+stride*u
-        pitch=sample([(0,-.12),(.20,0),(.68,0),(1,.32 if run else .22)],u)
-        z=.045*abs(sin(pitch))
+        y=front+(rear-front)*u
+        pitch=sample([(0,-.10),(.19,0),(.57,0),(.79,.18),(1,.48 if run else .28)],u)
+        z=.036*abs(sin(pitch))
     else:
         u=(phase-stance)/(1-stance)
-        y=stride/2-stride*smoothstep(u)
-        # Rapid heel recovery, knee drives forward, then reaches for contact.
-        z=(.265 if run else .125)*sin(pi*u)**1.35+.015*sin(pi*u)
-        pitch=sample([(0,.32 if run else .22),(.27,.58 if run else .35),(.68,-.23),(1,-.12)],u)
+        # Keep extending rearward just after toe-off, then pull the knee
+        # through. The ankle follows an asymmetric recovery arc.
+        y=sample([(0,rear),(.13,rear+(.055 if run else .016)),(.34,rear*.72),(.61,front*.36),(.86,front*.92),(1,front)],u)
+        z=sample([(0,.036*abs(sin(.48 if run else .28))),(.13,.085 if run else .048),(.37,.235 if run else .115),(.64,.185 if run else .095),(.88,.065 if run else .035),(1,.036*abs(sin(.10)))],u)
+        pitch=sample([(0,.48 if run else .28),(.24,.68 if run else .35),(.55,.14),(.82,-.18),(1,-.10)],u)
     return y,z,pitch
 def gait_flight(t,duration):
     ph=(t/duration)% .5
@@ -228,15 +231,15 @@ def profile(kind,t,duration):
         support=1 if (t/duration)%1<.5 else -1
         compress=sin(pi*min(1,ph/(.39 if run else .5)))**1.5
         swing=cos(phase-.22)
-        p.update(pos=(0,0,flight),drop=(.087 if run else .047)+(.054 if run else .027)*compress,
-                 lean=(.34 if run else .12)+(.055 if run else .023)*sin(2*phase-.4),
+        p.update(pos=(0,0,flight),drop=(.060 if run else .038)+(.063 if run else .025)*compress,
+                 lean=(.30 if run else .10)+(.035 if run else .018)*sin(2*phase-.4),
                  twist=(.24 if run else .155)*swing,hip_yaw=-(.22 if run else .13)*swing,
                  hip_roll=(.065 if run else .045)*sin(phase),hip_pitch=.12 if run else .045,
                  shift=((.029 if run else .044)*sin(phase),-.045 if run else -.012,0),
                  shoulder_yaw=(.22 if run else .13)*cos(phase-.40),
                  shoulder_roll=-(.075 if run else .045)*sin(phase-.24),
-                 locomotion=True,arm_swing=.64 if run else .38,phase=phase,
-                 blade=(-.32,-.72,-.34) if not run else (-.34,-.53,-.58),
+                 locomotion=True,arm_swing=.83 if run else .44,phase=phase,
+                 blade=(-.32,-.72,-.34) if not run else (-.43,-.42,-.57),
                  blade_roll=.10+.09*sin(phase-.35))
         for side in ('R','L'):
             y,z,pitch=gait(t,duration,run,side);p['feet'][side]=((-.135 if side=='R' else .135),y,.105+z,pitch)
@@ -373,33 +376,53 @@ def body(kind,t,duration):
         setworld(scap,head(scap),scapq);update()
         a=head(upper)
         if p['locomotion']:
-            upper_dir=yaw@V((sig*.22,swing-.13,-1.)).normalized()
+            # Shoulder is the primary driver. A single sagittal-plane hinge
+            # prevents the permanently bent, disconnected V2 forearm pose.
+            running=kind=='run'
+            angle=swing+(.10 if running else .025)
+            abduction=.12 if side=='R' else .085
+            upper_dir=yaw@V((sig*abduction,sin(angle),-cos(angle))).normalized()
             e=a+upper_dir*lengths[upper]
-            # Delayed elbow swing and active flexion in the recovery phase.
-            fore_swing=(-sig)*p['arm_swing']*cos(p['phase']-.62)
-            bend=(.68 if kind=='run' else .37)+.15*max(0,-fore_swing)
-            fore_dir=yaw@V((sig*.08,fore_swing-bend,-.72 if kind=='run' else -.94)).normalized()
+            # Nearly straight at the posterior extreme; gentle flexion as
+            # momentum reverses and the hand is pulled forward.
+            forward=max(0.,-cos(p['phase']-.28)*(-sig))
+            bend=(.095 if running else .10)+(.24 if running else .18)*forward
+            delayed=.065*sin(p['phase']-.52)*(-sig)
+            fore_angle=angle-bend+delayed
+            fore_dir=yaw@V((sig*abduction*.82,sin(fore_angle),-cos(fore_angle))).normalized()
             w=e+fore_dir*lengths[fore]
             segment(upper,a,e,yaw);update();segment(fore,e,w,yaw);update()
         else:
             target=transform((goal[0],goal[1],goal[2]-p['drop']*.60))
             if kind in ('hit_ground','death'):
-                # Arms react early, only brace once the character falls.
                 u=t/duration if kind=='hit_ground' else min(1,t/1.05)
                 brace=smoothstep((u-.35)/.42)
                 target=target.lerp(a+yaw@V((sig*.32,.20,-.14)),brace)
-            pole=transform((sig*.65,.22,1.12-p['drop']))
+            # Avoid flared elbows and excessively folded forearms. Restrict
+            # the minimum reach and place the bend pole down/back/outward.
+            ray=target-a
+            min_reach=(lengths[upper]+lengths[fore])*(.67 if kind in ('idle','hit','backstep') else .55)
+            if ray.length<min_reach:
+                ray=ray.normalized() if ray.length>1e-6 else yaw@V((sig*.14,0,-1))
+                target=a+ray*min_reach
+            pole=a+yaw@V((sig*.26,.27,-.32))
             e,w=solve(a,target,lengths[upper],lengths[fore],pole)
             segment(upper,a,e,yaw);update();segment(fore,e,w,yaw);update()
+        # The unrotated wrist follows the forearm's rest-relative orientation.
+        # Add blade aiming only inside a bounded wrist range, keeping the
+        # hand/grip rigidly attached and avoiding extreme wrist kinks.
+        natural=posed_q(fore)
         if side=='R':
             desired=V(p['blade'])
             if p['locomotion']:
-                # Slight shoulder-driven swing of the blade, tip remains
-                # directed away from the torso and legs.
-                desired=rot(.14*swing,0,.11*swing)@desired
-            q=yaw@blade_orientation(desired,p['blade_roll'])
+                desired=rot(.36*swing,0,.10*swing)@desired
+            aim=yaw@blade_orientation(desired,p['blade_roll'])
+            if natural.dot(aim)<0:aim=Quaternion(tuple(-v for v in aim))
+            angle=natural.rotation_difference(aim).angle
+            limit=math.radians(30 if p['locomotion'] else 65)
+            q=natural.slerp(aim,min(1.,limit/max(angle,1e-6)))
             setworld(hand,w,q)
-        else:setworld(hand,w,direction_q(hand,w-e,yaw))
+        else:setworld(hand,w,natural)
         # Weapon is rigidly attached to the palm; all grip fingers retain
         # the same curl throughout attacks and locomotion.
         for digit in range(5):
@@ -474,7 +497,7 @@ def scatter(t,data):
 # Bake keyframes on each pose bone; all clips independent and loop boundaries
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
-manifest={'stage':'animation-review','modelRevision':4,'revision':2,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+manifest={'stage':'animation-review','modelRevision':4,'revision':3,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
 # Cache actual sampled transforms independently for each clip. Hash the shared
 # solver and only the applicable profile branch; changing a slash does not
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
