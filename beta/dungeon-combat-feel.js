@@ -15,7 +15,7 @@ function weaponFeel(profile,charged=false,roll=false){
   hitstop:ranged?.023:charged?.069:heavy?.052:quick?.025:.038};
 }
 function create(){
- let freeze=0,clock=0,roll=null,kick={x:0,y:0},effects=[];
+ let freeze=0,clock=0,roll=null,kick={x:0,y:0},effects=[],combo={weapon:null,count:0,at:-Infinity};
  const states=new WeakMap(),renderers=new Map();
  function state(actor){let s=states.get(actor);if(!s){s={poise:0,stun:0,guard:0,push:0,flash:0,delay:0,angle:0};states.set(actor,s);}return s;}
  function tickReal(dt){
@@ -29,15 +29,21 @@ function create(){
  function validBuffer(b,at){return Boolean(b&&(b.until==null||at<=b.until));}
  function queueRoll(angle,at){roll={angle,until:at+ROLL_WINDOW};}
  function takeRoll(at,allowed){if(!roll)return null;if(at>roll.until){roll=null;return null;}if(!allowed)return null;const angle=roll.angle;roll=null;return angle;}
+ function resetCombo(){combo={weapon:null,count:0,at:-Infinity};}
+ function nextCombo(weapon,at,reset=false){
+  if(reset){resetCombo();return 0;}
+  const count=combo.weapon===weapon&&at-combo.at<=1.12?combo.count%3+1:1;
+  combo={weapon,count,at};return count;
+ }
  function clear(){freeze=0;roll=null;effects=[];kick={x:0,y:0};}
  function canRoll(action){
   if(!action)return true;
   return action.done?action.elapsed>=action.impactTime+.065:!action.attack.charged&&action.elapsed<action.impactTime-.055;
  }
- function impact(actor,{profile,charged=false,critical='',kill=false,power=0,stability=30,angle=0,push=0,point,floor=0,z=0,color='#f2c08a',allowStagger=true,allowPause=true}){
-  const f=weaponFeel(profile,charged),s=state(actor),strong=charged||f.heavy||!!critical;
+ function impact(actor,{profile,charged=false,finisher=false,critical='',kill=false,power=0,stability=30,angle=0,push=0,point,floor=0,z=0,color='#f2c08a',allowStagger=true,allowPause=true}){
+  const f=weaponFeel(profile,charged||finisher),s=state(actor),strong=charged||finisher||f.heavy||!!critical;
   s.flash=strong?.17:.11;
-  s.poise+=Math.max(1,power)*(charged?1.35:1)*(f.ranged?.72:1);
+  s.poise+=Math.max(1,power)*(charged?1.35:finisher?1.22:1)*(f.ranged?.72:1);
   let broken=false;
   if(allowStagger&&s.guard<=0&&s.poise>=Math.max(12,stability)){
    s.poise=0;s.stun=strong?.34:.24;s.guard=.95;broken=true;
@@ -64,7 +70,7 @@ function create(){
  }
  // Select once per variant per scene, not once per render frame.
  function renderer(kind,ready){if(!renderers.has(kind))renderers.set(kind,ready?'rig':'fallback');return renderers.get(kind);}
- return {tickReal,pause,consume,buffer,validBuffer,queueRoll,takeRoll,canRoll,clear,impact,step,renderer,
+ return {tickReal,pause,consume,buffer,validBuffer,queueRoll,takeRoll,canRoll,clear,impact,step,renderer,nextCombo,resetCombo,
   flash:actor=>states.get(actor)?.flash??0,poise:actor=>states.get(actor)?.poise??0,
   get kick(){return kick;},get effects(){return effects;},get clock(){return clock;}};
 }
