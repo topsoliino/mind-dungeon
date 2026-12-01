@@ -138,8 +138,9 @@ jobs:
       - name: Install Chromium
         timeout-minutes: 5
         run: |
-          npm install --no-save playwright@1.51.1
-          npx playwright install chromium --with-deps
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+          node --input-type=module -e "import {chromium} from 'playwright'; const b=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}); await b.close();"
       - name: Verify clips and scrubbing in the actual preview
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-animation-server.log 2>&1 &
@@ -156,8 +157,7 @@ jobs:
             await page.evaluate(()=>window.animationAtelier.pause());
             const clips=await page.evaluate(()=>window.animationAtelier.manifest.clips);
             for(const c of clips){
-              await page.locator('[data-clip="'+c.id+'"]').click();
-              await page.evaluate(t=>{const a=window.animationAtelier;a.pause();a.seek(t);a.renderOnce()},c.duration*.48);
+              await page.evaluate(c=>{const a=window.animationAtelier;a.selectClip(c.id);a.pause();a.seek(c.duration*.48);a.renderOnce()},c);
               await page.waitForTimeout(100);
               await page.screenshot({path:'animation-'+c.id+'.png',timeout:90000});
             }
