@@ -226,12 +226,15 @@ window.DungeonItems = (() => {
   {fire:.45,frost:-.35},{lightning:.45,fire:-.30},
   {fire:-.22,bleed:-.12},{lightning:.48,frost:-.16},
   {physical:.08,frost:-.15},{frost:.65,fire:-.40},{frost:.60,fire:-.34},
-  {dark:.32,poison:.65,fire:-.23},{dark:.38,poison:.65,fire:-.25},{physical:.07,fire:-.22}
+  {dark:.32,poison:.65,fire:-.23},{dark:.38,poison:.65,fire:-.25},{physical:.07,fire:-.22},
+  ...Array.from({length:4},()=>({physical:.24,fire:.60,frost:-.25,bleed:.35}))
  ];
  const foeAttack=[
   {physical:1},{physical:.35,fire:.65},{physical:.75,dark:.25},
   {physical:.4,magic:.6},{frost:.75,dark:.25},{physical:.75,dark:.25},{physical:1},{physical:1},{physical:.85,dark:.15},
-  {physical:1},{physical:1},{physical:1},{physical:1},{lightning:1},{physical:1},{frost:1},{frost:1}
+  {physical:1},{physical:1},{physical:1},{physical:1},{lightning:1},{physical:1},{frost:1},{frost:1},
+  {physical:1},{physical:1},{physical:1},{physical:1},
+  ...Array.from({length:4},()=>({physical:.65,fire:.35}))
  ];
  const cryptScythes=[
   {id:'farm-scythe',name:'Bauernsense',desc:'Eine einfache Feldsense mit breiter Schneide. Baut Blutung auf.'},
