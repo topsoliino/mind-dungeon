@@ -158,7 +158,8 @@ function candidateAccessible(generator,model){
  // Enclosed dungeon floors start within their own corridor. Using the
  // original outside alley would make every upstairs stair falsely unreachable.
  const enclosed=window.RockyCoastPrison?.enabled&&!window.RockyCoastPrison.hasEntrance;
- const start=enclosed?[14.5,5.5]:window.AlleyStudyMap.logic.spawn,
+ const sanctuary=generator.sanctuary?.spawn;
+ const start=sanctuary?[sanctuary.x/48,sanctuary.y/48]:enclosed?[14.5,5.5]:window.AlleyStudyMap.logic.spawn,
   R=.29,goal=model.bottom;
  const [a,b,c,d]=model.region;
  const pointOK=(u,v)=>{
