@@ -76,7 +76,7 @@
   const from=g.roomAt?.(c.bottom?.x,c.bottom?.y)??c.roomId,to=g.roomAt?.(c.top?.x,c.top?.y)??c.roomId;
   if(from!=null&&to!=null)verticalLinks.push({fromFloor:floor,fromRoom:from,toFloor:floor+1,toRoom:to,kind:c.kind});
  }
- const check=progression?.validate({rooms:g.rooms,doors:g.doors,verticalLinks,count,startFloor:0,startRoom:g.outdoorEntrance?0:1,levers:authoredLevers,gates:authoredGates})||
+ const check=progression?.validate({rooms:g.rooms,doors:g.doors,verticalLinks,count,startFloor:0,startRoom:g.sanctuary||g.outdoorEntrance?0:1,levers:authoredLevers,gates:authoredGates})||
   {ok:authoredGates.length===0&&authoredLevers.length===0,reason:'Progressionsprüfung nicht verfügbar',unreachableLevers:[],gateCount:authoredGates.length,leverCount:authoredLevers.length};
  for(const gate of authoredGates){gate.open=!check.ok;gate.invalid=!check.ok;add('gate',gate.floor,gate.room,gate.x,gate.y,{sourceId:gate.id,halfX:gate.halfX,halfY:gate.halfY,rot:gate.rot,open:gate.open,invalid:gate.invalid});}
  for(const lever of authoredLevers)add('lever',lever.floor,lever.room,lever.x,lever.y,{sourceId:lever.id,localReachable:lever.localReachable,note:lever.note});
