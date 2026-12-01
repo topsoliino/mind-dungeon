@@ -21,7 +21,8 @@ window.DungeonEnemies = (() => {
   {id:'crossbow',range:315,windup:.86,recovery:.73,color:'#a7e4ff',speed:40},
   {id:'veil',range:76,windup:.54,recovery:.76,color:'#ded2bc',speed:96},
   {id:'veil',range:76,windup:.54,recovery:.76,color:'#b48bbd',speed:108},
-  {id:'dog-bite',range:58,windup:.35,recovery:.46,color:'#bd9574',speed:136}
+  {id:'dog-bite',range:58,windup:.35,recovery:.46,color:'#bd9574',speed:136},
+  ...[[72,.48,.42,86],[100,.64,.50,78],[128,.83,.65,70],[110,1.02,.82,62]].map(([range,windup,recovery,speed])=>({id:'ash-warden',range,windup,recovery,speed,color:'#f68137'}))
  ];
  const depthFactor=depth=>1.5**Math.max(0,depth-1);
  const profiles=[
@@ -38,7 +39,8 @@ window.DungeonEnemies = (() => {
   {hp:31,balance:16,sight:.63},{hp:35,balance:18,sight:.67},
   {hp:49,balance:25,sight:.48},{hp:122,balance:50,sight:.55},
   {hp:105,balance:31,sight:.55},{hp:145,balance:54,sight:.30},{hp:125,balance:46,sight:.68},
-  {hp:88,balance:37,sight:.65},{hp:96,balance:42,sight:.68},{hp:72,balance:29,sight:.59}
+  {hp:88,balance:37,sight:.65},{hp:96,balance:42,sight:.68},{hp:72,balance:29,sight:.59},
+  {hp:145,balance:62,sight:.53},{hp:155,balance:67,sight:.54},{hp:165,balance:72,sight:.55},{hp:185,balance:80,sight:.52}
  ];
  function health(type,boss,depth){
   return Math.round((profiles[type].hp+(type===BAT||type===STORM_BAT||type===RAT?14:50)*Math.max(0,depth-1))*(boss?1.5:1));
@@ -82,17 +84,19 @@ window.DungeonEnemies = (() => {
  }
  const PRIEST=1,SKELETON=3,ZOMBIE=5,SNAKE=6,ARCHER=7,CROSSBOW=8,LION=9,LIONESS=10,BAT=11,STORM_BAT=12,RAT=13,ELECTRO_RAT=14,EAGLE=15,FROST_ZOMBIE=16,FROST_CROSSBOW=17;
  const WHITE_ORC=18,BLACK_ORC=19,STREET_DOG=20;
+ const ASH_SHORT=21,ASH_MEDIUM=22,ASH_LONG=23,ASH_MORNINGSTAR=24;
+ const isAsh=e=>e.type>=ASH_SHORT&&e.type<=ASH_MORNINGSTAR;
  const isOrc=e=>e.type===WHITE_ORC||e.type===BLACK_ORC;
  const names=['Anstürmer','Dunkelpriester','Spinne','Skelett','Frostgeist','Zombie','Schlange','Skelettbogenschütze',
   'Armbrustzombie','Löwe','Löwin','Feuerfledermaus','Sturmfledermaus','Kleine Ratte','Elektrodenratte','Adler',
-  'Eiszombie','Armbrust-Eiszombie','Ork in weißer Robe','Ork in schwarzer Robe','Straßenhund'];
+  'Eiszombie','Armbrust-Eiszombie','Ork in weißer Robe','Ork in schwarzer Robe','Straßenhund','Aschewärter · kurzer Brandstab','Aschewärter · Brandstab','Aschewärter · langer Brandstab','Aschewärter · Morgenstern'];
  function damageOrigin(enemy,action){
   const name=enemy?.type===SNAKE&&enemy.fireSnake?'Feuerschlange':names[enemy?.type];
   return {source:name?(enemy.boss?'Elite · ':'')+name:'Umgebung',action};
  }
  function physicalImpactCue(type,weapon){
   if(type===SKELETON||type===ARCHER)return 'hit_bone';
-  if(type===0||type===PRIEST)return 'hit_metal';
+  if(type===0||type===PRIEST||isAsh({type}))return 'hit_metal';
   if(type===4)return 'hit_stone';
   return ['blade','dagger','rapier','greatsword','spear'].includes(weapon)||weapon?.endsWith('-scythe')?'hit_cut':'hit_body';
  }
@@ -132,5 +136,5 @@ window.DungeonEnemies = (() => {
   const bundle=large&&random()<.5?3:1;
   return {kind:'bones',id:'bones',rarity:'common',bundle,source:'Skelettbeute'};
  }
- return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,isOrc};
+ return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,ASH_SHORT,ASH_MEDIUM,ASH_LONG,ASH_MORNINGSTAR,isAsh,isOrc};
 })();
