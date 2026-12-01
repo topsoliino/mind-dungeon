@@ -45,7 +45,10 @@ jobs:
               assert (p/name).stat().st_size>10000,name
           m=json.loads((p/'manifest.json').read_text())
           assert m['plannedBones']>=70 and not m['animated']
-          assert m['revision']==2 and m['ribPairs']==12
+          assert m['revision']==3 and m['ribPairs']==12
+          assert m['anatomySource']=='BodyParts3D / OrganUI'
+          assert (p/'ANATOMY-LICENSE.txt').is_file()
+          assert sum(1 for x in d['nodes'] if x.get('extras',{}).get('source_structure'))>=200
           import re
           ribs=[x['name'] for x in d['nodes'] if re.fullmatch(r'Rib [LR] (0[1-9]|1[0-2])',x.get('name',''))]
           assert len(ribs)==len(set(ribs))==24,ribs
