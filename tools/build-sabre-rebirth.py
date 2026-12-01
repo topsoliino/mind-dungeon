@@ -3,7 +3,7 @@ Run from repo root: blender -b --factory-startup --python-exit-code 1 -P tools/b
 Forward -Y, Z up, metres; old character height is the only inherited contract.
 No animation, no replacement of existing gameplay assets.
 """
-import bpy, math, random, json
+import bpy, math, random, json, hashlib, urllib.request, tempfile, re
 from pathlib import Path
 from mathutils import Vector
 from math import sin, cos, pi
@@ -16,7 +16,7 @@ bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 V=Vector
 parts=[]
-REVISION=2
+REVISION=3
 def collection(name):
     c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
 anatomy=collection('01 | Osteology')
@@ -69,13 +69,13 @@ def material(name,light,dark,metal=0.,rough=.72,kind='bone'):
     links.new(sep.outputs['Green'],bs.inputs['Roughness']);links.new(sep.outputs['Blue'],bs.inputs['Metallic'])
     t=tex('Normal',normal*.5+.5,True);nn=nodes.new('ShaderNodeNormalMap');nn.inputs['Strength'].default_value=.65;links.new(t.outputs['Color'],nn.inputs['Color']);links.new(nn.outputs['Normal'],bs.inputs['Normal'])
     return m
-bone=material('Aged cortical ivory | stained porous bone','c8b69b','5b4b37',rough=.79)
+bone=material('Aged cortical ivory | stained porous bone','a99d87','443c31',rough=.82)
 joint=material('Trabecular bone | dark mineral ends','ab9578','42352a',rough=.87)
-iron=material('Pitted black iron | orange corrosion','74716a','40251d',.83,.62,'metal')
+iron=material('Pitted black iron | orange corrosion','6a6b69','252320',.90,.51,'metal')
 edge=material('Worn steel | polished edges','b1aa94','55514b',.92,.43,'metal')
 brass=material('Oxidised bronze engravings','9f8052','463827',.72,.62,'metal')
-red=material('Oxblood linen | ash and torn weave','80443b','281b1a',0,.91,'cloth')
-black=material('Soot grey wool | frayed weave','60554a','201d1c',0,.94,'cloth')
+red=material('Oxblood linen | ash and torn weave','54332d','211917',0,.91,'cloth')
+black=material('Soot grey wool | frayed weave','45413a','181715',0,.94,'cloth')
 leather=material('Cracked brown leather','79533b','2b201b',0,.84,'leather')
 socket=material('Deep cavity','231c17','100e0c',0,.93)
 ember=bpy.data.materials.new('Faint ember eyes');ember.use_nodes=True
@@ -250,27 +250,27 @@ def shell(name,center,rx,ry,h,start,end,mat,bind,tiers=4):
     for i in range(tiers+1):
         t=i/tiers
         for j in range(21):
-            a=start+(end-start)*j/20; r=1-.11*t+.14*sin(pi*t)
-            verts.append((x+rx*r*sin(a),y-ry*r*cos(a),z-h*t+.006*sin(3*a)*t-.018*abs(sin(a))*sin(pi*t)));uv.append((j/20,t))
+            a=start+(end-start)*j/20; r=1-.19*t+.022*sin(pi*t)
+            verts.append((x+rx*r*sin(a),y-ry*r*cos(a),z-h*t+.006*sin(3*a)*t-.022*abs(sin(a))*sin(pi*t)));uv.append((j/20,t))
     faces=[(i*21+j,i*21+j+1,(i+1)*21+j+1,(i+1)*21+j) for i in range(tiers) for j in range(20)]
-    o=solid(mesh(name,verts,faces,mat,armor,bind,uv),.006,.002)
-    tube(name+' | raised forged border',verts[-21:],.0035,edge,armor,bind,8)
+    o=solid(mesh(name,verts,faces,mat,armor,bind,uv),.0035,.0012)
+    tube(name+' | raised forged border',verts[-21:],.0017,edge,armor,bind,8)
     for j in (2,7,13,18):
         p=V(verts[21+j]);p.y-=.006
-        ell('Bronze rivet',p,(.005,.004,.005),brass,armor,bind,12)
+        ell('Bronze rivet',p,(.003,.0025,.003),brass,armor,bind,12)
     return o
 for s,side in [(-1,'R'),(1,'L')]:
     # asymmetric three-plate shoulder, layered vambraces, greaves, sabatons.
-    for i in range(3 if side=='R' else 2):
-        shell('Overlapping pauldron '+side,(s*(.226+.027*i),.004,1.50-.045*i),.101-.009*i,.139-.008*i,.071,-2.25,2.25,iron,'scapula.'+side if i==0 else 'upper_arm.'+side)
+    for i in range(3 if side=='R' else 1):
+        shell('Overlapping pauldron '+side,(s*(.226+.027*i),.004,1.50-.045*i),.098-.009*i,.105-.008*i,.071,-2.15,2.15,iron,'scapula.'+side if i==0 else 'upper_arm.'+side)
     for i in range(3):
-        shell('Vambrace '+side,(s*(.365+.019*i),-.013,1.17-.047*i),.055,.066,.070,-2.1,2.1,iron,'forearm.'+side)
+        shell('Vambrace '+side,(s*(.365+.019*i),-.013,1.17-.047*i),.049,.050,.070,-2.0,2.0,iron,'forearm.'+side)
     for i in range(3):
-        shell('Greave '+side,(s*.15,-.005,.44-i*.086),.064-.006*i,.076,.105,-2.1,2.1,iron,'shin.'+side)
+        shell('Greave '+side,(s*.15,-.005,.44-i*.086),.057-.005*i,.060,.105,-2.0,2.0,iron,'shin.'+side)
     for i in range(4):
         shell('Sabatons '+side,(s*.155,-.025-i*.036,.10-i*.012),.052,.049,.03,-1.35,1.35,iron,'foot.'+side)
     for i in range(3):
-        shell('Hip lames '+side,(s*.10,.015,1.013-i*.045),.105,.110,.061,-1.9,1.9,iron,'pelvis')
+        shell('Hip lames '+side,(s*.10,.015,1.013-i*.045),.100,.100,.061,-1.8,1.8,iron,'pelvis')
     for i in range(4):
         z=.18+i*.033
         torus('Leather shin bindings',(s*.15,0,z),.052,.008,(0,0,.2*i),leather,armor,'shin.'+side)
@@ -284,8 +284,8 @@ def medallion(name,x,y,z,R,bind):
         a=2*pi*i/12
         tube('Sunburst engraving',[(x+R*.18*cos(a),y-.012,z+R*.18*sin(a)),(x+R*.69*cos(a+.12),y-.011,z+R*.69*sin(a+.12))],.0018,edge,equipment,bind,6)
     return o
-medallion('Shoulder heraldic disk',-.15,-.175,1.44,.037,'chest')
-medallion('Temple disk',-.092,-.104,1.79,.026,'head')
+medallion('Shoulder heraldic disk',-.15,-.175,1.44,.028,'chest')
+medallion('Temple disk',-.092,-.104,1.79,.019,'head')
 shell('Rusted circlet',(0,.020,1.806),.113,.129,.026,-1.35,1.35,iron,'head')
 for i in range(5):
     a=-.8+i*.4;x=.104*sin(a);y=.020-.129*cos(a)
@@ -308,11 +308,11 @@ medallion('Waist buckle',.02,-.137,1.025,.027,'pelvis')
 # CLOSED sculpted hood: a dome from crown to nape, not an open cylinder.
 # Each profile has elliptical fore-aft volume, an asymmetric facial opening and cloth folds.
 profiles=[
- (1.892,.004,.004,.028,0.),
+ (1.892,.0005,.0005,.028,0.),
  (1.887,.055,.076,.025,0.),
  (1.868,.101,.117,.026,0.),
- (1.835,.128,.139,.028,.38),
- (1.794,.134,.143,.030,.64),
+ (1.835,.128,.139,.028,0.),
+ (1.794,.132,.143,.030,.55),
  (1.750,.132,.146,.034,.76),
  (1.704,.126,.144,.038,.84),
  (1.660,.120,.142,.043,.94),
@@ -324,7 +324,7 @@ def hood_surface(name,mat,offset=0.,lining=False):
     for i,(z,rx,ry,cy,opening) in enumerate(profiles):
         for j in range(cols):
             u=j/(cols-1);a=opening+(2*pi-2*opening)*u
-            fold=(.007*sin(5*a+z*13)+.004*cos(9*a-z*8))*min(1,i/3)
+            fold=(.012*sin(5*a+z*13)+.006*cos(9*a-z*8))*min(1,i/3)
             radius=fold+offset
             hem=max(0,(i-7)/3)*(.012*sin(a*7)+.008*cos(a*13))
             verts.append(((rx+radius)*sin(a)+.008*sin(i*.35),(cy-(ry+radius)*cos(a)),z+hem+.004*sin(a)*min(1,i/3)))
@@ -332,11 +332,14 @@ def hood_surface(name,mat,offset=0.,lining=False):
     faces=[(i*cols+j,i*cols+j+1,(i+1)*cols+j+1,(i+1)*cols+j) for i in range(len(profiles)-1) for j in range(cols-1)]
     # close the tiny crown opening; front seam remains joined above the brow
     faces.append(tuple(reversed(range(cols-1))))
+    # weld crown seam for every full ring; no separate V-shaped slit at the forehead.
+    for i in range(3):
+        faces.append((i*cols+cols-1,i*cols,(i+1)*cols,(i+1)*cols+cols-1))
     o=solid(mesh(name,verts,faces,mat,cloth,'head',uv),.0045 if not lining else .002,0)
     if not lining:
         for j in (0,cols-1):
-            pts=[verts[i*cols+j] for i in range(3,len(profiles))]
-            tube('Thick folded hood face seam',pts,[.004,.006,.007,.007,.006,.006,.005,.004],black,cloth,'head',12)
+            pts=[verts[i*cols+j] for i in range(4,len(profiles))]
+            tube('Thick folded hood face seam',pts,[.003,.004,.005,.005,.004,.003,.003],black,cloth,'head',12)
             for i in range(4,len(profiles)-1):
                 p=V(verts[i*cols+j]);tube('Hood seam frayed stitch',[p,p+V((.004 if j==0 else -.004,-.003,-.012)),p+V((0,-.005,-.025))],.0009,red,cloth,'head',6)
     return o
@@ -346,8 +349,8 @@ hood_surface('Hood main folded oxblood cloth',red)
 pts=[]
 for j in range(33):
     a=-1.24+2.48*j/32
-    pts.append((.128*sin(a),.024-.145*cos(a),1.826-.075*abs(sin(a))+.008*cos(3*a)))
-tube('Hood rolled heavy brow fold',pts,[.009+.004*sin(pi*j/32) for j in range(33)],red,cloth,'head',14,.78)
+    pts.append((.128*sin(a),.024-.145*cos(a),1.810-.035*abs(sin(a))+.008*cos(3*a)))
+tube('Hood rolled heavy brow fold',pts,[.003+.003*sin(pi*j/32) for j in range(33)],red,cloth,'head',14,.78)
 
 # Mantle and cape: draped strips, controlled rips and ragged ends, separate simulation zones.
 def rag(name,x,y,z,w,length,mat,bind,back=False):
@@ -380,19 +383,19 @@ for i in range(4):
     rag('Rear skirt strip',-.13+i*.085,.137,1.01,.10,.46+rng.uniform(-.09,.08),black,'skirt.back.%02d'%i,True)
 # Layered cowl: high neck wrap connects the hood to broad asymmetric shoulder mantle.
 # Wrapped surfaces have closed circumferences, volume, helical drift and multiple fold frequencies.
-for k,(rx,ry,z0,span) in enumerate([(.095,.107,1.61,.083),(.131,.137,1.568,.098),(.190,.174,1.515,.113),(.245,.191,1.469,.092)]):
+for k,(rx,ry,z0,span) in enumerate([(.095,.107,1.61,.083),(.131,.137,1.568,.098),(.163,.150,1.515,.085),(.210,.168,1.469,.073)]):
     verts=[];uv=[];rings=11;cols=81
     for j in range(cols):
         a=2*pi*j/(cols-1)
         for i in range(rings):
             t=i/(rings-1)
             fold=.009*sin(a*4+t*6+k)+.008*sin(t*pi*3+a)
-            r=1+.14*t
+            r=1+.04*t
             verts.append(((rx*r+fold)*sin(a),.023-(ry*r+fold)*cos(a),z0-span*t-.024*cos(a)+.017*sin(a+k)*sin(pi*t)))
             uv.append((j/20,t))
     faces=[(j*rings+i,(j+1)*rings+i,(j+1)*rings+i+1,j*rings+i+1) for j in range(cols-1) for i in range(rings-1)]
-    solid(mesh('Layered scarf wrap %02d'%k,verts,faces,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',uv),.006,0)
-    tube('Scarf rolled lower edge',[verts[j*rings+rings-1] for j in range(cols)],.005,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',10)
+    solid(mesh('Layered scarf wrap %02d'%k,verts,faces,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',uv),.003,0)
+    tube('Scarf rolled lower edge',[verts[j*rings+rings-1] for j in range(cols)],.0025,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',10)
 # Shoulder-to-back drape and two asymmetrical long fabric tails.
 rag('Hood left descending fabric tail',-.116,.105,1.70,.079,.40,red,'hood.tail.L',True)
 rag('Hood right descending fabric tail',.112,.119,1.69,.062,.28,black,'hood.tail.R',True)
@@ -460,6 +463,178 @@ for i in range(5):
 for i in range(4):
     x=-.13+i*.085;name='skirt.back.%02d'%i
     bones[name]=((x,.09,1.01),(x,.12,.78),'pelvis')
+# V3 anatomical replacement. All synthetic bones/eyes are discarded. The atlas is
+# BodyParts3D 3.0, adapted by OrganUI; attribution and CC-BY-SA-2.1-JP accompany outputs.
+# Immutable upstream commit and SHA-256 prevent silent source changes.
+source_url='https://raw.githubusercontent.com/organui/skeleton-3d/120fc17278559057b37aff516eee89d263b604c6/public/models/skeleton.glb'
+source_sha='c68b05d97d70c4d33363bf71d9885c191eb25f61a82dbba935a726ddd8e60ac8'
+import os
+cached=os.environ.get('SABRE_ANATOMY_GLB')
+with tempfile.TemporaryDirectory() as tmp:
+    path=Path(cached) if cached else Path(tmp)/'anatomy.glb'
+    if not cached:
+        req=urllib.request.Request(source_url,headers={'User-Agent':'MindDungeon-Blender/3'})
+        with urllib.request.urlopen(req,timeout=60) as res:path.write_bytes(res.read())
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==source_sha,'Anatomy source checksum mismatch'
+    existing=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    imported=[o for o in bpy.data.objects if o not in existing and o.type=='MESH']
+atlas={}
+for o in imported:
+    name=o.get('structureId',o.name)
+    atlas[name]=(o,[o.matrix_world @ v.co for v in o.data.vertices])
+assert len(atlas)>=200 and 'mandible' in atlas and 'frontal-bone' in atlas
+# Coordinate orientation is inferred from real landmarks, not guessed from file axes.
+def center(id):
+    a=atlas[id][1];return sum(a,V((0,0,0)))/len(a)
+front_sign=-1 if center('body-of-sternum').y<center('first-thoracic-vertebra-t1').y else 1
+right_sign=-1 if center('right-femur').x<center('left-femur').x else 1
+def orient_atlas(v):return V((-right_sign*v.x,-front_sign*v.y,v.z))
+# Refit independent anatomical regions as groups, preserving all internal contacts.
+oriented={k:[orient_atlas(v) for v in item[1]] for k,item in atlas.items()}
+def bounds(keys):
+    pts=[v for k in keys for v in oriented[k]]
+    return V(tuple(min(v[i] for v in pts) for i in range(3))),V(tuple(max(v[i] for v in pts) for i in range(3)))
+def fitting(keys,lo,hi):
+    a,b=bounds(keys);lo,hi=V(lo),V(hi)
+    return lambda v:V(tuple(lo[i]+(v[i]-a[i])*(hi[i]-lo[i])/max(1e-8,b[i]-a[i]) for i in range(3)))
+ordinals=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth']
+def side_name(k):return 'R' if k.startswith('right-') else 'L'
+def anatomy_region(k):
+    if re.search(r'-(rib|costal-cartilage|costal-cartilages);rig=bpy.data.objects.new('Sabre rig blueprint | unbound',arm);rigcol.objects.link(rig)
+bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);bpy.context.view_layer.objects.active=rig
+bpy.ops.object.mode_set(mode='EDIT')
+for name,(a,b,p) in bones.items():
+    eb=arm.edit_bones.new(name);eb.head=a;eb.tail=b
+    if p:eb.parent=arm.edit_bones[p]
+bpy.ops.object.mode_set(mode='OBJECT');rig.show_in_front=True;rig.hide_set(True);rig.hide_render=True
+missing=sorted(set(o['rig_target'] for o in parts)-set(bones))
+assert not missing,missing
+# Review file is editable, packed textures, no environment geometry in exported mesh.
+scene.unit_settings.system='METRIC'
+scene['review_stage']='Model only. No animation or gameplay integration.'
+scene['reference']='BodyParts3D anatomical meshes, CC BY-SA 2.1 JP; generated sabre skeleton: corroded armour, red hood, ragged cloak, exposed bones, curved sabre.'
+scene['rig_plan']='Rigid bone shells; separate mandible; scapula, pelvis/spine/neck, phalanges, paired radius/ulna, foot/toe, weapon socket, cape/skirt chains; IK, roll/twist helpers, collision and skinning deferred.'
+scene.world=bpy.data.worlds.new('Review world');scene.world.use_nodes=True;scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(.075,.075,.075,1)
+def light(name,loc,power,color,size):
+    d=bpy.data.lights.new(name,'AREA');d.energy=power;d.color=color;d.shape='DISK';d.size=size;o=bpy.data.objects.new(name,d);scene.collection.objects.link(o);o.location=loc;o.rotation_euler=(V((0,0,1.0))-o.location).to_track_quat('-Z','Y').to_euler()
+light('Warm key',(-3,-4,4),460,(1,.82,.67),3)
+light('Cold rim',(2,2,3),550,(.65,.78,1),2)
+light('Soft fill',(3,-3,1.5),200,(1,.95,.87),3)
+cam=bpy.data.cameras.new('Review camera');co=bpy.data.objects.new('Review camera',cam);scene.collection.objects.link(co);scene.camera=co
+co.location=(3,-6,2.5);co.rotation_euler=(V((0,0,.98))-co.location).to_track_quat('-Z','Y').to_euler();cam.type='ORTHO';cam.ortho_scale=2.72
+scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.use_denoising=False
+for layer in scene.view_layers:layer.cycles.use_denoising=False
+scene.render.resolution_x=1000;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
+bpy.ops.object.select_all(action='DESELECT')
+for o in parts:o.select_set(True)
+bpy.context.view_layer.objects.active=parts[0]
+# Set convenient Material viewport defaults.
+for screen in bpy.data.screens:
+    for area in screen.areas:
+        if area.type=='VIEW_3D':
+            area.spaces.active.region_3d.view_distance=3.4;area.spaces.active.region_3d.view_location=(0,0,1)
+            area.spaces.active.shading.color_type='MATERIAL'
+bpy.ops.wm.save_as_mainfile(filepath=str((out/'sabre-skeleton.blend').resolve()))
+bpy.ops.export_scene.gltf(filepath=str((out/'sabre-skeleton.glb').resolve()),export_format='GLB',use_selection=True,export_animations=False,export_extras=True)
+# Separate review renders, including pure side silhouette and unclothed thorax.
+scene.cycles.samples=48
+def review(name,loc,focus,scale,res=(840,1000)):
+    co.location=loc;co.rotation_euler=(V(focus)-co.location).to_track_quat('-Z','Y').to_euler()
+    cam.ortho_scale=scale;scene.render.resolution_x,scene.render.resolution_y=res
+    scene.render.filepath=str((out/name).resolve());bpy.ops.render.render(write_still=True)
+review('front-study.png',(2.6,-6,2.45),(0,-.05,.98),2.72)
+review('side-study.png',(6,0,1.14),(0,0,.98),2.58)
+review('back-study.png',(-2,6,2.2),(0,.03,.98),2.65)
+review('head-study.png',(1.5,-4,2.3),(0,.0,1.62),.65,(800,800))
+for o in parts:
+    o.hide_render=o.users_collection[0]!=anatomy
+review('anatomy-study.png',(3,-5,2.1),(0,.02,1.34),1.06,(800,800))
+review('anatomy-side.png',(5,0,1.42),(0,.02,1.34),1.06,(800,800))
+for o in parts:o.hide_render=False
+
+print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
+(out/'manifest.json').write_text(json.dumps({'stage':'model-review','revision':REVISION,'ribPairs':len(rib_names)//2,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','heightWorld':1.9,'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
+,k) or 'sternum' in k or k=='xiphoid-process' or 'thoracic-vertebra' in k or re.search(r'disc-t[0-9]+-t',k):return 'thorax'
+    if 'cervical-vertebra' in k or k in ('atlas-c1','axis-c2','hyoid-bone') or 'disc-c' in k:return 'neck'
+    if 'lumbar-vertebra' in k or 'disc-l' in k or 'disc-t12-l' in k:return 'lumbar'
+    if 'hip-bone' in k or k=='sacrum' or 'coccyx' in k:return 'pelvis'
+    if 'clavicle' in k or 'scapula' in k:return 'shoulder'
+    if 'humerus' in k:return 'arm'+side_name(k)
+    if 'radius' in k or 'ulna' in k:return 'forearm'+side_name(k)
+    if any(n in k for n in ('metacarpal','finger','thumb','scaphoid','lunate','triquetral','pisiform','trapezium','trapezoid','capitate','hamate')):return 'hand'+side_name(k)
+    if 'femur' in k:return 'thigh'+side_name(k)
+    if any(n in k for n in ('patella','tibia','fibula')):return 'shin'+side_name(k)
+    if any(n in k for n in ('talus','calcaneus','navicular','cuboid','cuneiform','metatarsal','toe','sesamoid')):return 'foot'+side_name(k)
+    return 'head'
+groups={}
+for k in atlas:groups.setdefault(anatomy_region(k),[]).append(k)
+fits={}
+for g,lo,hi in [
+ ('head',(-.083,-.116,1.625),(.083,.103,1.850)),
+ ('neck',(-.046,-.024,1.455),(.046,.070,1.645)),
+ ('thorax',(-.197,-.167,1.16),(.197,.160,1.482)),
+ ('lumbar',(-.048,.033,1.020),(.048,.116,1.225)),
+ ('pelvis',(-.174,-.087,.903),(.174,.111,1.083)),
+ ('shoulder',(-.232,-.100,1.28),(.232,.139,1.492))]:
+    if g in groups:fits[g]=fitting(groups[g],lo,hi)
+# Align real limb bones along the intended neutral pose; orient on their own longitudinal axis.
+# For each group map source endpoints to anatomical pivots, preserving transverse profiles.
+def limb_fit(keys,a,b,width_factor=1):
+    lo,hi=bounds(keys);a,b=V(a),V(b);mid=(lo+hi)*.5
+    direction=(b-a).normalized()
+    from mathutils import Quaternion
+    q=V((0,0,-1)).rotation_difference(direction)
+    scale=(b-a).length/max(.001,hi.z-lo.z)
+    def f(v):
+        t=(hi.z-v.z)/max(.001,hi.z-lo.z)
+        transverse=q@V(((v.x-mid.x)*scale*width_factor,(v.y-mid.y)*scale*width_factor,0))
+        return a.lerp(b,t)+transverse
+    return f
+for side in ('R','L'):
+    sig=-1 if side=='R' else 1
+    for g,bn in [('arm','upper_arm'),('forearm','forearm'),('thigh','thigh'),('shin','shin')]:
+        k=g+side;a,b,_=bones[bn+'.'+side];fits[k]=limb_fit(groups[k],a,b)
+    # Whole hands preserve carpals and finger geometry, feet preserve tarsal anatomy.
+    x=sig*.421
+    fits['hand'+side]=fitting(groups['hand'+side],(x-.043,-.080,.816),(x+.043,.015,.997))
+    x=sig*.155
+    fits['foot'+side]=fitting(groups['foot'+side],(x-.047,-.209,.012),(x+.047,.058,.116))
+# Remove all procedural osteology, including the cartoon emissive eyes.
+for o in list(parts):
+    if o.users_collection[0]==anatomy:
+        parts.remove(o);bpy.data.objects.remove(o,do_unlink=True)
+rib_names=[]
+for k,(o,pts) in atlas.items():
+    g=anatomy_region(k);side=side_name(k)
+    bind={'head':'jaw' if k=='mandible' else 'head','neck':'neck','thorax':'chest','lumbar':'spine.01','pelvis':'pelvis','shoulder':'scapula.'+side}.get(g)
+    if not bind:
+        base=g[:-1];bind={'arm':'upper_arm','forearm':'forearm','thigh':'thigh','shin':'shin','hand':'hand','foot':'foot'}[base]+'.'+side
+        if base=='hand' and ('finger' in k or 'thumb' in k):
+            digit=next((i for i,n in enumerate(['thumb','index','middle-finger','ring','little']) if n in k),2)
+            seg=0 if 'proximal' in k else 1 if 'middle-phalanx' in k or digit==0 else 2
+            bind='finger.%d.%d.%s'%(digit,seg,side)
+        if base=='foot' and 'phalanx' in k:bind='toe.'+side
+    name='Anatomy | '+k
+    if k.endswith('-rib'):
+        n=next(i+1 for i,w in enumerate(ordinals) if '-'+w+'-' in k);name='Rib %s %02d'%(side,n);rib_names.append(name)
+        if n>7:bind='spine.02'
+    verts=[fits[g](v) for v in oriented[k]]
+    faces=[tuple(p.vertices) for p in o.data.polygons]
+    # Two coordinate reflections are possible; correct winding if determinant negative.
+    if right_sign*front_sign<0:faces=[tuple(reversed(f)) for f in faces]
+    new=mesh(name,verts,faces,cartilage if ('cartilage' in k or 'disc' in k) else bone,anatomy,bind)
+    new['source_structure']=k
+    bpy.data.objects.remove(o,do_unlink=True)
+assert len(rib_names)==len(set(rib_names))==24
+# Remove obsolete cosmetic features based on the old sculpt; no bright dot eyes or floating cracks.
+for o in list(parts):
+    if o.name.startswith('Cranial mineral fissure'):
+        parts.remove(o);bpy.data.objects.remove(o,do_unlink=True)
+for o in list(bpy.data.objects):
+    if o not in parts and o.type=='EMPTY':bpy.data.objects.remove(o,do_unlink=True)
+(out/'ANATOMY-LICENSE.txt').write_text('BodyParts3D, © The Database Center for Life Science, CC Attribution-Share Alike 2.1 Japan. Adapted from OrganUI Skeleton (https://github.com/organui/skeleton-3d), commit 120fc17278559057b37aff516eee89d263b604c6. Changes: pose fitting, scale, surface material and integration in a fantasy character. The adapted anatomical model and combined character mesh are distributed under CC BY-SA 2.1 Japan: https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en . Original Mind Dungeon code and unrelated game assets are not relicensed.\n')
+
 arm=bpy.data.armatures.new('Sabre anatomy blueprint');rig=bpy.data.objects.new('Sabre rig blueprint | unbound',arm);rigcol.objects.link(rig)
 bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);bpy.context.view_layer.objects.active=rig
 bpy.ops.object.mode_set(mode='EDIT')
@@ -487,7 +662,7 @@ for layer in scene.view_layers:layer.cycles.use_denoising=False
 scene.render.resolution_x=1000;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:o.select_set(True)
-bpy.context.view_layer.objects.active=sk
+bpy.context.view_layer.objects.active=parts[0]
 # Set convenient Material viewport defaults.
 for screen in bpy.data.screens:
     for area in screen.areas:
