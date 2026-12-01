@@ -1,0 +1,79 @@
+name: Build sabre skeleton model review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/build-sabre-rebirth.py
+      - beta/sabre-review.html
+      - .github/workflows/build-sabre-rebirth.yml
+permissions:
+  contents: write
+concurrency:
+  group: sabre-rebirth-review
+  cancel-in-progress: true
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source
+        run: python3 -m py_compile tools/build-sabre-rebirth.py
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+      - name: Build packed Blender model, static GLB and reference render
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-sabre-rebirth.py
+      - name: Validate generated files and texture export
+        run: |
+          python3 - <<'PY'
+          import json,struct
+          from pathlib import Path
+          p=Path('beta/art/sabre-rebirth')
+          b=(p/'sabre-skeleton.glb').read_bytes()
+          assert b[:4]==b'glTF'
+          n,k=struct.unpack_from('<II',b,12)
+          assert k==0x4e4f534a
+          d=json.loads(b[20:20+n])
+          assert len(d['meshes'])>150 and len(d['materials'])>=9
+          assert len(d.get('images',[]))>=15, 'Missing PBR texture exports'
+          assert not d.get('animations'), 'No animations in model review stage'
+          assert (p/'sabre-skeleton.blend').stat().st_size>100000
+          assert (p/'front-study.png').stat().st_size>10000
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['plannedBones']>=70 and not m['animated']
+          print(m)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabre-skeleton-model-review
+          path: beta/art/sabre-rebirth/
+          if-no-files-found: error
+      - name: Publish review assets without touching the live enemy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp -a beta/art/sabre-rebirth/. "$tmp/"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- tools/build-sabre-rebirth.py beta/sabre-review.html .github/workflows/build-sabre-rebirth.yml; then
+              echo 'Newer model source exists; skip stale build.'
+              exit 0
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/sabre-rebirth
+            cp -a "$tmp/." beta/art/sabre-rebirth/
+            git add beta/art/sabre-rebirth/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Blender: publish independent sabre skeleton review assets"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 2
+          done
+          exit 1
