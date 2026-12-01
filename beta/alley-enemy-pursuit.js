@@ -100,7 +100,7 @@ window.AlleyEnemyPursuit=(()=>{
    const memo=e.alleyPortalMemo;
    if(memo&&memo.from===from&&memo.to===targetFloor&&now<memo.until)
     return memo.choice;
-   const choices=portals(from,targetFloor).filter(c=>c.kind!=='ladder'||e.skeleton).map(connector=>{
+   const choices=portals(from,targetFloor).filter(c=>c.kind!=='ladder'||e.skeleton||e.ash).map(connector=>{
     const entry=targetFloor>from?connector.bottom:connector.top,
      exit=targetFloor>from?connector.top:connector.bottom,
      goal={x:entry.x*48,y:entry.y*48};
@@ -176,11 +176,11 @@ window.AlleyEnemyPursuit=(()=>{
     const self=surface(e),target=surface();
     if(self.lower!=null){
      e.alleyZ=self.z+(self.lower-base())*height;
-     if(reachable(self,target,d(e,hero))&&d(e,hero)<(e.skeleton==='bow'?340:85)){
+     if(reachable(self,target,d(e,hero))&&d(e,hero)<(e.skeleton==='bow'?340:e.ash?130:85)){
       e.aggro=Math.max(e.aggro||0,1);return false;
      }
     }
-    idle(e,dt);e.skeletonAction=null;e.ratMotion=null;
+    idle(e,dt);e.skeletonAction=null;e.ratMotion=null;e.ashAction=null;
     const reverse=self.lower!=null&&target.lower===self.lower&&
      (target.t-self.t)*(ride.up?1:-1)<0;
     climb(e,reverse?-dt:dt);return true;
@@ -197,7 +197,7 @@ window.AlleyEnemyPursuit=(()=>{
     return false; // Ordinary attack and animation AI only on the SAME floor.
    }
    idle(e,dt);
-   e.skeletonAction=null;e.ratMotion=null;
+   e.skeletonAction=null;e.ratMotion=null;e.ashAction=null;
    investigateFloorChange(e,hero,now);
    if(e.alleyMode==='guard')return true;
    const remembered=e.alleyLastSeen;
