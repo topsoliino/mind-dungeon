@@ -1,10 +1,14 @@
 {
   "stage": "model-review",
-  "revision": 2,
+  "revision": 4,
   "ribPairs": 12,
   "heightWorld": 1.9,
-  "meshParts": 1029,
+  "anatomySource": "BodyParts3D / OrganUI",
+  "anatomyLicense": "CC-BY-SA-2.1-JP",
+  "skullObjects": 1,
+  "skullSourceStructures": 22,
+  "meshParts": 738,
   "plannedBones": 84,
   "animated": false,
-  "materials": 11
+  "materials": 253
 }
