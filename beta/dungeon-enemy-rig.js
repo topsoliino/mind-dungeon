@@ -221,6 +221,17 @@ export async function loadEnemyRigs({only=null}={}){
    stages.delete(kind);continue;
   }
   stage.idleImage=snapshot;
+  if(kind.startsWith('ash-')){
+   // Eight real Blender directions available even before the first active
+   // attack; loading-time only, with the same capped shared cache.
+   for(let direction=0;direction<32;direction+=4){
+    stage.pivot.rotation.y=direction*TAU/32;
+    renderer.render(stage.scene,stage.camera);
+    const image=document.createElement('canvas');image.width=image.height=pixels;
+    image.getContext('2d').drawImage(renderer.domElement,0,0);
+    frames.set(kind+'|idle|12|0|'+direction,image);
+   }
+  }
  }
  if(!stages.size){
   renderer.dispose();renderer.forceContextLoss();
@@ -286,8 +297,10 @@ export async function loadEnemyRigs({only=null}={}){
     const now=performance.now();
     // Budget by ACTUAL cost of GPU->CPU readback, not a fixed extremely
     // slow 100-410ms timer that froze skeleton attack animations.
-    const safeBudget=targetFps<23?3.5:targetFps<35?5:targetFps<47?6.5:9;
-    const delay=Math.min(260,Math.max(26,gpuCostMs*1000/safeBudget));
+    // Budget is milliseconds PER DISPLAY FRAME, not milliseconds per
+    // second. The old denominator starved every active rig to ~4 fps.
+    const safeBudget=targetFps<25?1.1:targetFps<35?1.6:targetFps<50?2.5:3.2;
+    const delay=Math.min(220,Math.max(20,gpuCostMs*1000/(safeBudget*Math.max(20,targetFps))));
     if(!preview&&(renderedThisFrame>=1||now-lastGpuTime<delay)){
      stats.budgetSkips++;
     }else{
@@ -328,7 +341,7 @@ export async function loadEnemyRigs({only=null}={}){
     if(cost<score){score=cost;best={key,image,angle};}
    }
    if(best&&(!Number.isFinite(state.facing)||score<(1-Math.cos(state.facing-facing))*6+1.6)){
-    state.lastImage=best.image;state.lastKey=poseKey(best.key);state.facing=best.angle;
+    state.last=best.key;state.lastImage=best.image;state.lastKey=poseKey(best.key);state.facing=best.angle;
    }
   }
   const p=iso.toView(enemy.x,enemy.y,enemy.alleyZ||0);
