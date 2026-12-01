@@ -100,7 +100,8 @@ function frame(variant,dir,clip,phase){
 }
 function draw(e,pose,iso,groundRise=0){
  const view=iso.viewAngle(e.facing??e.angle??0),yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEV));
- const dir=((Math.round(-yaw/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?6:clip==='run'?12:16;
+ // The software mesh faces local -Y; its camera projects -Y upwards.
+ const dir=((Math.round((Math.PI-yaw)/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?6:clip==='run'?12:16;
  const looping=clip==='idle'||clip==='run'||clip.startsWith('climb'),progress=Math.max(0,pose.t||0);
  const phase=Math.min(steps-1,Math.floor((looping?progress%1:Math.min(1,progress))*steps)),key='ash-fallback-'+e.ash+'-'+dir+'-'+clip+'-'+phase;
  let image=cache.get(key);if(!image){image=frame(e.ash,dir,clip,looping?phase/steps:phase/(steps-1));cache.set(key,image);if(cache.size>240)cache.delete(cache.keys().next().value);}
