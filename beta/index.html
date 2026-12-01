@@ -2520,7 +2520,7 @@ function applyStrike(attack,swing){
   return;
  }
  let impactPoint=null;
- if(rockyPrison?.enabled&&!rockyPrison.isExterior&&!alleyVertical.state.stairRide&&!alleyVertical.state.transition){
+ if(rockyPrison?.enabled&&!rockyPrison.isExterior&&!alleyVertical?.state.stairRide&&!alleyVertical?.state.transition){
   const g=window.AlleyGenerator,a=g.rooms[g.roomAt(swing.x/48,swing.y/48)]?.authored;
   if(a?.floor===rockyPrison.storey-1){
    for(const o of a.t.data.furniture){
@@ -5649,7 +5649,7 @@ function alleySprites(actor){
    if(windowSprite)sprites.push({...windowSprite,y:windowSprite.y-(incoming?height:0),depth:incoming?4000.1:1,alpha});
   }
  }
- if(rockyPrison&&!alleyVertical.state.floor){
+ if(rockyPrison&&alleyVertical&&!alleyVertical.state.floor){
   addStairWindows(rockyPrison.storey-2,false,1-upperAlpha);
   if(rising)addStairWindows(rockyPrison.storey-1,true,upperAlpha);
  }
@@ -6383,6 +6383,7 @@ class DungeonScene extends Phaser.Scene{
 
 function switchToCanvas(error){
  console.error('Phaser-Bildaufbau fehlgeschlagen. Wechsel zu Canvas.',error);
+ window.__mindPhaserFault={message:String(error?.message??error),stack:String(error?.stack??'')};
  phaserActive=false;
  window.__engine='Canvas-Ersatzrenderer';
  canvas.style.display='';
@@ -6400,7 +6401,7 @@ function pauseOnFrameError(stage,error){
  window.__mindLastFrameFault={...lastFrameFault,stack:String(error?.stack??'').slice(0,1800)};
  controllerDash=false;
  show('<h2 class="md-title">Spiel unterbrochen</h2><p>Der Spielstand bleibt unverändert. '+(frameRetryCount?'Der Fehler ist erneut aufgetreten. Du kannst zum Hauptmenü zurückkehren.':'Du kannst versuchen, weiterzuspielen oder den gespeicherten Stand zu laden.')+'</p>'+
-  '<details><summary>Technische Fehlerdetails</summary><p>'+qEsc(stage)+': '+qEsc(message)+'</p></details>'+
+  '<details><summary>Technische Fehlerdetails</summary><p>'+qEsc(stage)+': '+qEsc(message)+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px">'+qEsc(window.__mindLastFrameFault.stack)+'</pre></details>'+
   '<div class="actions">'+(frameRetryCount?'':'<button id="frame-resume">Weiterspielen</button>')+
   '<button id="frame-reload">Letzten Spielstand laden</button><button id="frame-title">Zum Hauptmenü</button></div>','game-error');
  if(authorityMode)authorityInput(0,0,true);
