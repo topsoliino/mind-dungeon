@@ -1,8 +1,10 @@
 {
   "stage": "model-review",
+  "revision": 2,
+  "ribPairs": 12,
   "heightWorld": 1.9,
-  "meshParts": 877,
-  "plannedBones": 82,
+  "meshParts": 1029,
+  "plannedBones": 84,
   "animated": false,
-  "materials": 10
+  "materials": 11
 }
