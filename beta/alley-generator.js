@@ -53,6 +53,7 @@ function makeShape(rnd,kind,dx){
  return connected(mask)?{mask,kind,style,w,h}:null;
 }
 const pack=(dungeonLevel===1||window.CoastalChambers&&dungeonLevel>=2&&dungeonLevel<=4)?window.AlleyRoomPack:null;
+const atelierOnly=Boolean(pack&&window.GreatHalls);
 function generate(n){
  const rnd=rgen(n),occ=new Map();
  const start={id:0,kind:'start',style:'Gasse',cells:[[11,3],[11,4],[11,5],[11,6]],exits:[],level:0};
@@ -65,7 +66,7 @@ function generate(n){
  const door={from:0,to:1,edges:[[[11,4],[12,4]]],side:'east'};
  if(width===3)door.edges.push([[11,5],[12,5]]);
  doors.push(door);start.exits.push(door);passage.exits.push(door);
- for(let id=2;rooms.filter(r=>r.kind==='raum').length<(pack?8:15);id++){
+ for(let id=2;rooms.filter(r=>r.kind==='raum').length<(atelierOnly?0:pack?8:15);id++){
   let accepted=false;
   for(let trial=0;trial<1600&&!accepted;trial++){
    const parents=rooms.slice(1).filter(p=>p.exits.length<(p.kind==='gang'?3:4));
@@ -133,6 +134,7 @@ function generate(n){
   });
  }
  const layout={rooms,doors,occ:expandedOccupancy};
+ if(atelierOnly)return pack.assemble(layout,rnd,prison.count,dungeonLevel);
  return pack?pack.attach(layout,rnd,prison.count,dungeonLevel):layout;
 }
 let result=null,actualSeed=seed;
@@ -168,7 +170,7 @@ for(const room of rooms.filter(room=>room.kind==='raum'&&(!hasOutdoorExit||!room
  }
 }
 exteriorCandidates.sort((a,b)=>b.score-a.score);
-const exit=exteriorCandidates[0];
+const exit=result.exit??exteriorCandidates[0];
 if(!exit&&hasOutdoorExit)throw Error('Kein freier Außenwandabschnitt für den Ausgang');
 if(exit)exit.name='Ausgang';
 const exterior=new Set(hasOutdoorExit&&exit?exit.cells.map(cell=>key(...cell)):[]);
@@ -195,7 +197,7 @@ for(const segment of segments){
 }
 const th=.075;
 const rect=g=>g.axis==='u'?[g.p-th,g.start,g.p+th,g.end]:[g.start,g.p-th,g.end,g.p+th];
-const walls=groups.map(g=>({...g,templateFloor:rooms[g.room].authored?.floor,area:rect(g)}));
+const walls=groups.map(g=>({...g,templateFloor:rooms[g.room].layers?'atelier':rooms[g.room].authored?.floor,area:rect(g)}));
 const wallBlocks=segments.map(rect);
 // Spatial hash: testing a nearby wall costs O(local wall segments), not O(all walls).
 // The key covers the wall footprint and neighbouring cells for hero-radius checks.
@@ -214,7 +216,7 @@ const materials={
 };
 let stairs=null;
 for(const room of rooms.slice(2).reverse()){
- if(room.authored||room.kind!=='raum'||room.cells.length<14)continue;
+ if((room.authored&&!room.authored.t.data.stairHall)||room.kind!=='raum'||room.cells.length<14)continue;
  for(const [x,y] of room.cells){
   const patch=[];
   for(let dx=0;dx<2;dx++)for(let dy=0;dy<3;dy++)patch.push([x+dx,y+dy]);

@@ -499,3 +499,5 @@ Die zehn überarbeiteten Bodenobjekte behalten ihre bisherigen JSON-IDs, Maße u
 Modelle neu rendern mit `blender -b -t 4 --python-exit-code 1 -P beta/room-editor/blender/workshop.py`. Die Prüfung aus dem Repository-Stamm mit `python beta/room-editor/tests/workshop-quality.py` ausführen (Python mit Pillow und Node.js).
 
 **Hafenviertel.** Das Paket `../room-packs/harbor-district.js` ergänzt 50 Generatorräume. Die ersten fünf Vorlagen jeder Ebene haben feste Innengitter mit freien Durchgängen. Die zehn Hafenmöbel lassen sich auch einzeln im Atelier platzieren und in vier Richtungen drehen.
+
+**Große Hallen.** Das Paket `../room-packs/great-halls.js` enthält 50 weitere Räume mit großen Treppensälen, L-, T-, U-, H- und gestuften Grundrissen. Bei einer Kampagnenebene stammen alle 15 Kammern aus Atelier-Vorlagen. Einmetrige, vom Eintritt aus erreichbare Portale verbinden die Kammern über kurze Gänge. In als `stairHall` markierten Sälen bleibt die Mitte für die vertikale Verbindung frei. Wasser-Brush-Felder bilden an gemeinsamen Kanten eine durchgehende Fläche mit weichem Ufer.

@@ -288,6 +288,94 @@ def utility(kind):
             y=-.225+j*.075;rod((-.49,y,.80),(.49,y,.80),.009,iron)
         for j in range(5):blob(-.26+rng.random()*.2,-.12+rng.random()*.19,.84,.095,.073,.06,stone[j%4])
 
+    elif kind=='armillary':
+        pot(0,0,0,.32,.16,stone[1]);pot(0,0,.13,.12,.65,brass,.07)
+        for axis in ('x','y','z'):ring(0,0,1.08,.38,.023,brass,axis)
+        blob(0,0,1.08,.18,.18,.18,clay)
+        rod((-.22,-.13,.77),(.22,.13,1.39),.016,iron)
+    elif kind=='chart-drum':
+        rack(1.28,.48,.83,[.13]);rod((-.74,0,.78),(.74,0,.78),.17,paper)
+        for x in (-.68,.68):ring(x,0,.78,.20,.033,brass,'x')
+        for j in range(10):rod((-.58+j*.12,.164,.76),(-.52+j*.12,.165,.80),.009,trim)
+    elif kind=='diving-helm':
+        box(0,0,.3,.60,.48,.6,oak);pot(0,0,.62,.32,.13,brass,.24)
+        blob(0,0,.96,.53,.52,.57,brass);rod((0,.19,.96),(0,.27,.96),.137,iron)
+        ring(0,.27,.96,.14,.026,brass,'y')
+        for x in (-.07,0,.07):rod((x,.28,.86),(x,.28,1.06),.011,brass)
+    elif kind=='brine-still':
+        pot(-.18,0,0,.32,.58,clay,.4);pot(-.18,0,.58,.41,.30,brass,.075)
+        rod((-.18,0,.89),(.45,0,.73),.04,brass);jug(.43,0,.01,.17)
+        for j in range(5):ring(.43,0,.39+j*.06,.10,.018,brass)
+    elif kind=='tide-clock':
+        box(0,0,.06,.6,.51,.12,trim);box(0,0,.83,.44,.28,1.5,oak)
+        rod((0,.12,1.31),(0,.19,1.31),.26,brass);rod((0,.19,1.31),(0,.20,1.31),.21,paper)
+        rod((0,.216,1.31),(.09,.216,1.42),.016,iron)
+        rod((0,.16,.41),(0,.16,1.02),.014,brass);blob(0,.16,.42,.18,.05,.18,brass)
+    elif kind=='potter-wheel':
+        for x in (-.30,.30):box(x,0,.32,.14,.55,.63,oak)
+        pot(0,0,.16,.43,.09,trim);pot(0,0,.24,.065,.51,iron);pot(0,0,.74,.36,.065,oak)
+        jug(.02,0,.81,.14)
+    elif kind=='brazier-tripod':
+        for j in range(3):
+            a=tau*j/3;rod((.39*math.cos(a),.39*math.sin(a),0),(.22*math.cos(a),.22*math.sin(a),.79),.038,iron)
+        pot(0,0,.67,.12,.25,iron,.38);ring(0,0,.93,.38,.026,brass)
+        for j in range(11):blob(rng.uniform(-.22,.22),rng.uniform(-.14,.14),.93,.11,.09,.07,stone[0])
+    elif kind=='net-reel':
+        rack(1.28,.52,.86,[.17]);rod((-.66,0,.81),(.66,0,.81),.14,oak)
+        for j in range(16):ring(-.50+j*.065,0,.81,.21,.019,cloth,'x')
+        for j in range(12):
+            a=tau*j/12;rod((-.52,.21*math.cos(a),.81+.21*math.sin(a)),(.52,.21*math.cos(a+.6),.81+.21*math.sin(a+.6)),.015,cloth)
+    elif kind=='herb-dryer':
+        rack(1.20,.50,1.51,[.12,1.46])
+        for j in range(7):
+            x=-.48+j*.16;rod((x,0,1.44),(x,.04,1.05),.014,cloth)
+            for k in range(3):blob(x+.05*math.sin(k),.035*k,.99+k*.07,.15,.13,.23,moss)
+    elif kind=='archive-globe':
+        pot(0,0,0,.30,.13,trim);pot(0,0,.13,.09,.57,oak)
+        blob(0,0,1.02,.68,.68,.68,paper);ring(0,0,1.02,.38,.026,brass,'x')
+        for z,r in [(.89,.30),(1.04,.34),(1.16,.30)]:ring(0,0,z,r,.009,trim)
+
+def refurbish(kind):
+    if kind=='footlocker':
+        for x in (-.48,.48):ring(x,0,.30,.085,.014,iron,'x')
+        ring(0,.29,.30,.052,.013,brass,'y')
+    elif kind=='screen':
+        for x in (-.26,.26):
+            for z in (.40,1.30):pot(x,.05,z,.032,.12,brass)
+        for j in range(8):box(.02+j*.015,.148,1.02,.007,.01,.065,paper)
+    elif kind=='boot-bench':
+        for x in (-.38,-.13,.14):
+            ring(x,-.02,.38,.073,.012,trim);box(x,.08,.28,.042,.024,.055,brass)
+    elif kind=='map-rack':
+        for x,y,z in [(-.22,.034,.93),(.18,.034,1.04),(.33,.034,1.12)]:
+            blob(x,y,z,.052,.018,.052,brass)
+        rod((.27,.05,.48),(.27,.05,.30),.01,cloth);pot(.27,.05,.21,.035,.09,iron)
+    elif kind=='document-cart':
+        for x in (-.40,.40):
+            rod((x,-.30,.15),(x,.30,.15),.026,iron)
+            for y in (-.28,.28):
+                for j in range(3):
+                    a=j*math.pi/3;rod((x-.12*math.cos(a),y,.15-.12*math.sin(a)),(x+.12*math.cos(a),y,.15+.12*math.sin(a)),.015,trim)
+        rod((.42,-.19,.67),(.59,-.19,.97),.032,iron);rod((.59,-.19,.97),(.59,.22,.97),.037,trim)
+    elif kind=='grindstone':
+        box(0,.23,.49,.59,.22,.09,iron);jug(-.30,0,.21,.09)
+        for y in (-.16,.16):rod((0,y,.67),(0,y*1.1,.67),.081,brass)
+    elif kind=='anvil':
+        rod((.16,.17,.46),(.34,.20,.13),.025,iron);ring(0,0,.14,.25,.021,iron)
+        rod((-.12,.04,.84),(.17,.05,.84),.025,trim);box(-.14,.04,.86,.10,.18,.09,iron)
+    elif kind=='sawhorse':
+        for x in (-.48,.48):
+            for j in range(3):ring(x+j*.027,0,.62,.14,.013,cloth,'x')
+        for r in (.05,.10):ring(.767,0,.62,r,.008,oak,'x')
+    elif kind=='salt-bin':
+        for x in (-.4,.4):
+            box(x,.284,.34,.052,.022,.42,iron)
+            for z in (.18,.49):blob(x,.30,z,.027,.02,.027,brass)
+        pot(.25,0,.49,.063,.029,iron,.091)
+    elif kind=='tool-board':
+        for y in (.16,.25):box(0,y,.22,.91,.06,.12,trim)
+        for j in range(5):rod((-.36+j*.09,.18,.19),(-.36+j*.09,.18,.39+j*.018),.019,iron)
+
 def debris(kind):
     if kind=='rubble':
         for j in range(19):
@@ -383,7 +471,9 @@ for name,label,w,d,h in inventory:
     rng.seed(name)
     if name.startswith('floor-'):debris(name[6:])
     elif name in ('straw-cot','bunk'):bed(name=='bunk')
-    else:utility(name)
+    else:
+        utility(name)
+        refurbish(name)
     assert parts,name
     bpy.context.view_layer.update()
     corners=[ob.matrix_world @ Vector(corner) for ob in parts for corner in ob.bound_box]

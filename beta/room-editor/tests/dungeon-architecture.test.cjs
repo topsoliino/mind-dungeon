@@ -26,7 +26,7 @@ const floors=[
 ];
 assert.equal(wallTypes.length,8);
 assert.equal(floors.length,6);
-assert.equal(Object.keys(cat.furniture).length,92);
+assert.equal(Object.keys(cat.furniture).length,102);
 for(const type of wallTypes){
  const spec=cat.furniture[type];
  assert.equal(spec.category,'wall-architecture');

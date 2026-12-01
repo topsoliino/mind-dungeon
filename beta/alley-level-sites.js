@@ -28,7 +28,7 @@
  const doors=g.doors.flatMap(d=>d.edges.flat());
  const exits=[g.outdoorEntrance,g.outdoorExit].filter(Boolean);
  const roomCounts=new Map();
- for(const room of g.rooms){const a=room.authored;if(!a||!catalog||!design)continue;
+ for(const room of g.rooms){const a=room.layers?.[room.id%count]??room.authored;if(!a||!catalog||!design)continue;
   for(const marker of a.t.data.furniture||[]){const spec=catalog.furniture[marker.type];if(!spec?.designKind)continue;
    const x=a.x+marker.x,y=a.y+marker.y,floor=a.floor;
    if(spec.designKind==='soul'){
@@ -57,7 +57,7 @@
   let best=null,score=-Infinity;
   for(const room of g.rooms){
    if(room.kind!=='raum'||floorRooms[floor].has(room.id))continue;
-   const authored=room.authored?.floor===floor?room.authored:null;
+   const authored=room.layers?.[floor]??(room.authored?.floor===floor?room.authored:null);
    for(const [a,b] of room.cells){
     const u=a+.5,w=b+.5;
     if(authored&&(!authored.port.reachable.has((a-authored.x)+','+(b-authored.y))||

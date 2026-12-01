@@ -270,7 +270,7 @@ function drawMap(canvas,g,hero,iso){
  if(upper)for(const [x,y] of cells)cell(x,y,'#48656b');
  else{
   for(const room of rooms)for(const [x,y] of room.cells)cell(x,y,room.id===0?'#315548':room.kind==='gang'?'#3d4549':'#555d5d');
-  for(const wall of g.walls){if(wall.room===0&&floor!==0||wall.templateFloor!=null&&wall.templateFloor!==floor)continue;
+  for(const wall of g.walls){if(wall.room===0&&floor!==0||wall.templateFloor!=null&&wall.templateFloor!=='atelier'&&wall.templateFloor!==floor)continue;
    const [u,w,r,b]=wall.area,a=wall.axis==='u'?xy((u+r)/2,w):xy(u,(w+b)/2),z=wall.axis==='u'?xy((u+r)/2,b):xy(r,(w+b)/2);
    c.beginPath();c.moveTo(...a);c.lineTo(...z);c.strokeStyle='#a5a59b';c.lineWidth=1.6;c.stroke();
   }

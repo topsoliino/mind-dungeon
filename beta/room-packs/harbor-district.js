@@ -46,6 +46,8 @@ levels.forEach((plans,level)=>plans.forEach((plan,index)=>{
  for(const side of sides)room.portals.push({side,offset:side==='north'||side==='south'?midX:midY,width:1});
  function has(x,y){
   if(x<0||y<0||x>=width||y>=height)return false;
+  // Recess the front wall of the long galleries into two alternating bays.
+  if(gallery&&y>=height-2&&(index%2?x>=2&&x<=4:x>=width-5&&x<=width-3))return false;
   if(index%3===0&&x===0&&y===height-1)return false;
   return !(index%3===1&&x===width-1&&y===0);
  }
@@ -103,7 +105,7 @@ levels.forEach((plans,level)=>plans.forEach((plan,index)=>{
   add(level>=2?'eel-pot':'boot-bench',midX+1.6,height-1.25,180);
  }
  if(level>=2){
-  const x0=gallery?3:midX-2,wy=gallery?height-2:midY;
+  const x0=gallery?3:midX-2,wy=gallery?height-3:midY;
   for(let n=0;n<(gallery?width-6:5);n++){
    add('water-cell',x0+n+.5,wy+.5,0,{design:{depth:level===2?.16:.29}});
    if(!gallery&&index%2===0&&n>=2)add('water-cell',x0+n+.5,wy+1.5,0,{design:{depth:.16}});

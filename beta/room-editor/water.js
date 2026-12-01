@@ -56,20 +56,59 @@ function texture(frame){
  }
  ctx.putImageData(img,0,0);frames[frame]=canvas;return canvas;
 }
-function draw(ctx,project,o,w,h,t,depth){
- const frame=((Math.floor(t*12)%24)+24)%24;
+const neighbors=[[0,-1],[1,0],[0,1],[-1,0],[-1,-1],[1,-1],[1,1],[-1,1]];
+function cellIndex(objects){
+ return new Set(objects.filter(o=>o.type==='water-cell').map(o=>Math.floor(o.x)+','+Math.floor(o.y)));
+}
+function neighborsAt(index,o){
+ if(o.type!=='water-cell'||!index)return 0;
+ const x=Math.floor(o.x),y=Math.floor(o.y);
+ return neighbors.reduce((bits,[dx,dy],i)=>bits|(Number(index.has((x+dx)+','+(y+dy)))<<i),0);
+}
+// Positive inside the shoreline, in metres. Shared edges stay fully wet.
+function shore(type,x,y,w,h,bits){
+ if(type==='water-pool')return (1-Math.hypot(x/(w/2),y/(h/2)))*Math.min(w,h)/2;
+ const dx=w/2-Math.abs(x),dy=h/2-Math.abs(y);
+ const alongX=bits&(x>0?2:8),alongY=bits&(y>0?4:1);
+ const r=Math.min(.31,w*.4,h*.4);
+ if(!alongX&&!alongY)return r-Math.hypot(Math.max(0,r-dx),Math.max(0,r-dy))+Math.max(0,Math.min(dx,dy)-r);
+ if(alongX&&alongY){
+  const diag=bits&(y<0?(x<0?16:32):(x<0?128:64));
+  return diag?1:Math.hypot(dx,dy);
+ }
+ return alongX?dy:dx;
+}
+const masks=new Map();
+function mask(type,w,h,bits){
+ const key=[type,w,h,bits].join('/');
+ if(masks.has(key))return masks.get(key);
+ const c=document.createElement('canvas');c.width=Math.ceil(size*w);c.height=Math.ceil(size*h);
+ const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height);
+ for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){
+  const d=shore(type,((i+.5)/c.width-.5)*w,((j+.5)/c.height-.5)*h,w,h,bits);
+  const a=Math.max(0,Math.min(1,d/.18));im.data[(j*c.width+i)*4+3]=255*a*a*(3-2*a);
+ }
+ ctx.putImageData(im,0,0);masks.set(key,c);return c;
+}
+let scratch;
+function draw(ctx,project,o,w,h,t,depth,bits=0){
+ const frame=((Math.floor(t*12)%24)+24)%24,alpha=mask(o.type,w,h,bits);
+ scratch??=document.createElement('canvas');
+ if(scratch.width!==alpha.width||scratch.height!==alpha.height){scratch.width=alpha.width;scratch.height=alpha.height;}
+ const s=scratch.getContext('2d');s.clearRect(0,0,scratch.width,scratch.height);
+ s.fillStyle='rgba(12,40,44,'+(.15+depth*.75)+')';s.fillRect(0,0,scratch.width,scratch.height);
+ s.fillStyle=s.createPattern(texture(frame),'repeat');s.fillRect(0,0,scratch.width,scratch.height);
+ s.globalCompositeOperation='destination-in';s.drawImage(alpha,0,0);s.globalCompositeOperation='source-over';
  const origin=project(o.x,o.y,.024),a=project(o.x+1,o.y,.024),b=project(o.x,o.y+1,.024);
  ctx.save();ctx.transform(a.x-origin.x,a.y-origin.y,b.x-origin.x,b.y-origin.y,origin.x,origin.y);
- ctx.rotate(o.rot*Math.PI/180);
- if(o.type==='water-pool'){ctx.beginPath();ctx.ellipse(0,0,w/2,h/2,0,0,turn);ctx.clip();}
- ctx.fillStyle='rgba(12,40,44,'+(.15+depth*.75)+')';ctx.fillRect(-w/2,-h/2,w,h);
- ctx.scale(1/size,1/size);ctx.fillStyle=ctx.createPattern(texture(frame),'repeat');ctx.fillRect(-w*size/2,-h*size/2,w*size,h*size);ctx.restore();
+ if(o.type!=='water-cell')ctx.rotate(o.rot*Math.PI/180);
+ ctx.drawImage(scratch,-w/2,-h/2,w,h);ctx.restore();
 }
-function contains(o,s,x,y){
+function contains(o,s,x,y,bits=0){
  const dx=x-o.x,dy=y-o.y,turned=o.rot%180!==0,w=o.type==='water-cell'?1:s.footprint.w,h=o.type==='water-cell'?1:s.footprint.h;
  const u=(turned?dy:dx)*2/w,v=(turned?dx:dy)*2/h;
- return o.type==='water-pool'?u*u+v*v<=1:Math.abs(u)<=1&&Math.abs(v)<=1;
+ return Math.abs(u)<=1&&Math.abs(v)<=1&&shore(o.type,u*w/2,v*h/2,w,h,bits)>.015;
 }
 const isWater=o=>['water-cell','water-channel','water-pool','water-flood'].includes(o.type);
-root.MindRoomWater={draw,contains,isWater};
+root.MindRoomWater={draw,contains,isWater,cellIndex,neighborsAt};
 })(window);

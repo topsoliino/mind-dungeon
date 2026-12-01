@@ -4,7 +4,7 @@ const path=require('node:path');
 const sources=[
  'room-editor/catalog','room-editor/placement','room-editor/shape','room-editor/architecture',
  'room-editor/portals','room-editor/level-design','room-editor/water','room-packs/rocky-coast-1',
- 'room-packs/coastal-chambers','room-packs/tideworks','room-packs/harbor-district','alley-room-pack',
+ 'room-packs/coastal-chambers','room-packs/tideworks','room-packs/harbor-district','room-packs/great-halls','alley-room-pack',
  'alley-study-map','rocky-coast-prison','alley-generator','alley-stair-geometry',
  'alley-stair-navigation','alley-stair-controller','alley-vertical','alley-progression','alley-level-sites'
 ].map(name=>new vm.Script(fs.readFileSync(path.join(__dirname,'../beta',name+'.js'),'utf8'),{filename:name}));
@@ -17,9 +17,10 @@ for(let level=1;level<=4;level++)for(let seed=4147;seed<=4156;seed++){
  assert.equal(pack.length,50);
  assert.equal(pack.filter(r=>r.walls.some(w=>w.style.startsWith('bars-'))).length,20);
  const attached=window.AlleyGenerator.rooms.filter(r=>r.authored);
- assert.equal(attached.length,7);
+ assert.equal(attached.length,15);
+ assert.equal(attached.length,window.AlleyGenerator.rooms.filter(r=>r.kind==='raum').length);
  for(const {authored:{t,port}} of attached){
-  if(!window.HarborDistrict[t.id])continue;
+  if(!window.HarborDistrict[t.id]&&!window.GreatHalls[t.id])continue;
   sampled.add(t.id);
   assert.equal(t.data.level,level);
   assert.equal(t.portals.length,t.data.portals.length,t.id+' rejected portal');
@@ -32,5 +33,5 @@ for(let level=1;level<=4;level++)for(let seed=4147;seed<=4156;seed++){
   }
  }
 }
-assert.equal(sampled.size,50);
-console.log('All 50 harbor rooms sampled across 40 stage/seed combinations, including 20 with grilles.');
+assert.equal(sampled.size,100);
+console.log('All 100 harbor and hall rooms sampled across 40 stage/seed combinations, including 20 with grilles.');

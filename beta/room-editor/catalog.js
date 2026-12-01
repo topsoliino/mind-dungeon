@@ -501,7 +501,17 @@ const workshopModels=[
  ["well-pump", "Schwengelpumpe aus Gusseisen", 1, 0.84, 1.31],
  ["salt-kiln", "Gemauerter Salzofen", 1.18, 1.17, 1.35],
  ["pigeon-loft", "Taubenschlag mit Sitzstangen", 1.08, 0.72, 1.76],
- ["riddle-sieve", "Rüttelsieb für Erz und Salz", 1.18, 0.68, 0.96]
+ ["riddle-sieve", "Rüttelsieb für Erz und Salz", 1.18, 0.68, 0.96],
+ ["armillary", "Armillarsphäre", 0.82, 0.82, 1.45],
+ ["chart-drum", "Kartentrommel", 1.53, 0.61, 1.04],
+ ["diving-helm", "Taucherhelm auf Sockel", 0.61, 0.55, 1.24],
+ ["brine-still", "Sole-Destille", 1.22, 0.83, 0.96],
+ ["tide-clock", "Gezeitenuhr", 0.62, 0.54, 1.65],
+ ["potter-wheel", "Töpferscheibe", 0.88, 0.86, 1.03],
+ ["brazier-tripod", "Kohlenpfanne auf Dreifuß", 0.82, 0.8, 1.0],
+ ["net-reel", "Netzhaspel", 1.45, 0.64, 1.05],
+ ["herb-dryer", "Kräuterdarre", 1.31, 0.63, 1.55],
+ ["archive-globe", "Archivglobus", 0.8, 0.72, 1.44]
 ];
 for(const [id,label,w,h,height] of workshopModels){
  catalog.furniture[id]={...joinery(id),asset:'assets/workshop/'+id,label,kind:'furniture',footprint:{w,h},height,

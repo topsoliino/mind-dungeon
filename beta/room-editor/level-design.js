@@ -93,7 +93,7 @@ function hit(state,o,s){
 }
 const TAU=Math.PI*2;
 function hash(s){let n=2166136261;for(const c of String(s))n=Math.imul(n^c.charCodeAt(0),16777619);return (n>>>0)/4294967296;}
-function draw(ctx,o,s,project,zoom,t,playing,state,selected,hero){
+function draw(ctx,o,s,project,zoom,t,playing,state,selected,hero,waterBits=0){
  const k=s.designKind,c=s.category,d=normalize(s,o.design),p=project(o.x,o.y,0),w=s.footprint.w,h=s.footprint.h,rad=o.rot*Math.PI/180,co=Math.cos(rad),si=Math.sin(rad),q=(x,y,z=0)=>project(o.x+x*co-y*si,o.y+x*si+y*co,z),z=d.z||2.2;
  const line=(ps,color,width=1)=>{ctx.beginPath();ctx.moveTo(ps[0].x,ps[0].y);for(const a of ps.slice(1))ctx.lineTo(a.x,a.y);ctx.strokeStyle=color;ctx.lineWidth=width*zoom;ctx.lineCap='round';ctx.stroke();};
  const poly=(ps,color,stroke)=>{ctx.beginPath();ctx.moveTo(ps[0].x,ps[0].y);for(const a of ps.slice(1))ctx.lineTo(a.x,a.y);ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.8*zoom;ctx.stroke();}};
@@ -117,7 +117,7 @@ function draw(ctx,o,s,project,zoom,t,playing,state,selected,hero){
    if(k==='cage'){const lo=z-1.15,hi=z-.65;poly(rect(.30,.30,lo),'#302d29','#796f60');for(const x of [-.30,-.15,0,.15,.30])for(const y of [-.30,.30])line([q(x,y,lo),q(x,y,hi)],'#77736a',1.8);poly(rect(.30,.30,hi),'#3f3a32','#77736a');}}
   else {const a=q(-w/2,-h/2,z);for(let i=0;i<=8;i++)line([a,q(w/2,-h/2+i*h/8,z-.12)],'#99968a80',.6);for(let i=1;i<6;i++){const f=i/6;line([q(-w/2+w*f,-h/2,z-.12*f),q(-w/2+w*f,h/2,z-.12*f)],'#a4a09670',.6);}}
  }else if(c==='liquid'&&root.MindRoomWater?.isWater(o)){
-  const cell=k==='water-cell';root.MindRoomWater.draw(ctx,project,o,cell?1:w,cell?1:h,t,d.depth);
+  const cell=k==='water-cell';root.MindRoomWater.draw(ctx,project,o,cell?1:w,cell?1:h,t,d.depth,waterBits);
  }else if(c==='liquid'){
   const col=k==='blood'?'#571d20b5':k==='poison'?'#4c6333b5':'#344b51bc',edge=k==='blood'?'#8f3a3b':k==='poison'?'#819256':'#728b8b';
   if(k==='well'){box(.50,.50,0,.54,'#6d6558','#3c3a34');poly(rect(.35,.35,.55),col,'#202c2c');}

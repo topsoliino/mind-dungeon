@@ -34,6 +34,7 @@ const buildingCells=new Map();
 for(const chamber of generator.rooms.slice(1))
  for(const cell of chamber.cells)buildingCells.set(key(...cell),chamber);
 const tile=p=>key(Math.floor(p.x),Math.floor(p.y));
+const atelierBuilding=generator.rooms.some(chamber=>chamber.layers);
 function placeLadder(plan){
  const {room,upper}=plan;
  const upperStart=tile(plan.top),parent=new Map([[upperStart,null]]);
@@ -41,7 +42,7 @@ function placeLadder(plan){
  const surfaces=plan.steps.concat(plan.landings);
  function clearDeck(x,y){
   const cell=key(Math.floor(x),Math.floor(y));
-  return buildingCells.has(cell)&&(buildingCells.get(cell)!==room||
+  return buildingCells.has(cell)&&(!atelierBuilding||!generator.blocked(x,y,.29))&&(buildingCells.get(cell)!==room||
    upper.has(cell)&&(distance({x,y},plan.top)<=.58+.29*.65||
    !surfaces.some(part=>intersectsStair(part,{x,y},.29))));
  }
@@ -57,7 +58,7 @@ function placeLadder(plan){
  const openings=new Set(generator.doors.flatMap(d=>d.edges.flatMap(pair=>pair.map(p=>key(...p)))));
  for(const p of generator.outdoorExit?.edges||[])openings.add(key(...p[0]));
  const candidates=[];
- for(const chamber of generator.rooms.filter(r=>r.kind==='raum'&&!r.authored&&r!==room)){
+ for(const chamber of generator.rooms.filter(r=>r.kind==='raum'&&(!r.authored||r.layers)&&r!==room)){
   for(const [u,v] of chamber.cells)for(const dir of directions){
    if(prison&&(dir.id==='south'||dir.id==='east'))continue;
    const cell=key(u,v),wall=key(u+dir.dx,v+dir.dy);

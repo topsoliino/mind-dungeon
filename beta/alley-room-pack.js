@@ -46,9 +46,81 @@ function geometry(data){
  }
  const gateIds=data.furniture.filter(o=>cat.furniture[o.type]?.designKind==='portcullis').map(o=>o.id),attachedGateIds=new Set(portals.flatMap(p=>p.gates));
  const orphanGates=gateIds.filter(id=>!attachedGateIds.has(id));
- return {surfaces:{furniture:data.furniture.filter(o=>cat.furniture[o.type]?.surface)},water:data.furniture.filter(o=>root.MindRoomWater?.isWater(o)),cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
+ return {waterCells:root.MindRoomWater?.cellIndex(data.furniture),surfaces:{furniture:data.furniture.filter(o=>cat.furniture[o.type]?.surface)},water:data.furniture.filter(o=>root.MindRoomWater?.isWater(o)),cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
 }
 let templates;
+// Grow a graph exclusively through mutually reachable Atelier portals.
+// Two spacious halls reserve a clear stair bay on every resident storey.
+function assemble(layout,random,count,level){
+ const {rooms,doors,occ}=layout,stage=root.RockyCoastPrison;
+ templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers,...root.Tideworks,...root.HarborDistrict,...root.GreatHalls})
+  .map(([id,data])=>({id,data,...geometry(data)}));
+ const pool=templates.filter(t=>(t.data.level||(t.data.furniture.some(o=>o.type.startsWith('torture-')||o.type==='dungeon-torture-bench')?2:1))===level&&!t.orphanGates.length);
+ const stride=Math.ceil(pool.length/10),start=(stage.runSeed-4147)*stride;
+ const favored=new Set(Array.from({length:stride},(_,i)=>pool[(start+i)%pool.length]));
+ const deck=shuffled(pool,random).sort((a,b)=>Number(favored.has(b))-Number(favored.has(a)));
+ const foyer=rooms[1],front=[];
+ for(const side of ['east','north','south']){
+  const [dx,dy]=normals[side],cells=foyer.cells.filter(([x,y])=>!occ.has(key(x+dx,y+dy)));
+  if(cells.length){const [x,y]=cells[Math.floor(cells.length/2)];front.push({host:foyer,x,y,side});}
+ }
+ const used=new Set();
+ function append(kind,style,cells,parent,side,a,b){
+  const id=rooms.length,door={from:parent.id,to:id,side,edges:[[a,b]]};
+  const r={id,kind,style,cells,parent:parent.id,exits:[door],level:0};
+  rooms.push(r);doors.push(door);parent.exits.push(door);
+  for(const p of cells)occ.set(key(...p),id);
+  return r;
+ }
+ for(let i=0;i<15;i++){
+  let success=false;
+  for(const t of deck){
+   if(used.has(t)||i<2&&!t.data.stairHall||t.gatedPorts.length&&(i<14||!Array.from(used).some(u=>u.data.furniture.some(o=>o.type==='mechanism-lever'))))continue;
+   for(const socket of shuffled(front,random)){
+    const {host,x,y,side}=socket,[dx,dy]=normals[side],a=[x,y];
+    const clear=([u,v])=>u>=13&&!occ.has(key(u,v))&&Object.values(normals).every(([sx,sy])=>
+     !occ.has(key(u+sx,v+sy))||(u+sx===x&&v+sy===y));
+    const hallCells=[1,2,3].map(d=>[x+dx*d,y+dy*d]);
+    if(!hallCells.every(clear))continue;
+    for(const port of (t.gatedPorts.length?t.gatedPorts:t.portals).filter(p=>p.p.side===opposite[side])){
+     const dest=[x+4*dx,y+4*dy],ox=dest[0]-port.x,oy=dest[1]-port.y;
+     const cells=t.cells.map(([u,v])=>[ox+u,oy+v]);
+     if(!cells.every(clear))continue;
+     const hall=append('gang','Verbindungsgang',hallCells,host,side,a,hallCells[0]);
+     const r=append('raum',t.data.name,cells,hall,side,hallCells[2],dest);
+     r.layers=Array.from({length:count},(_,floor)=>({t,x:ox,y:oy,floor,port,removed:new Set()}));
+     Object.defineProperty(r,'authored',{get:()=>r.layers[stage.storey-1]});
+     front.splice(front.indexOf(socket),1);
+     for(const q of t.portals)if(q!==port&&!q.gated&&port.reachable.has(key(q.x,q.y)))
+      front.push({host:r,x:ox+q.x,y:oy+q.y,side:q.p.side});
+     used.add(t);success=true;break;
+    }
+    if(success)break;
+   }
+   if(success)break;
+  }
+  if(!success)return null;
+ }
+ if(level===4){
+  const exit=front.filter(({host,x,y,side})=>{
+   const [dx,dy]=normals[side];return host.layers&&[1,2].every(n=>!occ.has(key(x+dx*n,y+dy*n)));
+  }).sort((a,b)=>b.host.id-a.host.id)[0];
+  if(!exit)return null;
+  const {host,x,y,side}=exit,[dx,dy]=normals[side];
+  layout.exit={roomId:host.id,x:x+.5+dx*.5,y:y+.5+dy*.5,dx,dy,
+   cells:[[x+dx,y+dy],[x+2*dx,y+2*dy]],edges:[[[x,y],[x+dx,y+dy]]]};
+ }
+ for(const socket of front){
+  const {host,x,y,side}=socket;
+  if(!host.layers||layout.exit?.edges.some(([[u,v]])=>u===x&&v===y&&normals[side][0]===layout.exit.dx&&normals[side][1]===layout.exit.dy))continue;
+  const a=host.layers[0],cap={x:x-a.x+Number(side==='east'),y:y-a.y+Number(side==='south'),
+   edge:side==='east'||side==='west'?'west':'north',style:a.t.data.wallStyle};
+  (host.caps??=[]).push(cap);
+ }
+ for(const r of rooms)if(r.layers)for(const a of r.layers)a.walls=a.t.data.walls.concat(r.caps||[]);
+ return layout;
+}
+
 function attach(layout,random,count,level=1){
  const {rooms,doors,occ}=layout;
  templates??=Object.entries({...root.RockyRoomPack,...root.CoastalChambers,...root.Tideworks,...root.HarborDistrict}).map(([id,data])=>({id,data,...geometry(data)}));
@@ -106,7 +178,7 @@ function attach(layout,random,count,level=1){
 }
 const images=new Map();
 function image(path){
- if(!images.has(path)){const img=new Image();img.src='beta/room-editor/'+path;images.set(path,img);}
+ if(!images.has(path)){const img=new Image();img.src='beta/room-editor/'+path+(path.startsWith('assets/workshop/')?'?v=halls1':'');images.set(path,img);}
  const img=images.get(path);return img.complete&&img.naturalWidth?img:null;
 }
 function furniture(o,pt,depth){
@@ -137,7 +209,7 @@ function waterDepth(x,y){
  const u=x/48-a.x,v=y/48-a.y;
  if(root.AlleyRoomPackArt.lift(a,x/48,y/48)>0)return 0;
  let depth=0;
- for(const o of a.t.water)if(!a.removed.has(o.id)&&root.MindRoomWater.contains(o,cat.furniture[o.type],u,v))
+ for(const o of a.t.water)if(!a.removed.has(o.id)&&root.MindRoomWater.contains(o,cat.furniture[o.type],u,v,root.MindRoomWater.neighborsAt(a.t.waterCells,o)))
   depth=Math.max(depth,root.MindRoomLevelDesign.normalize(cat.furniture[o.type],o.design).depth);
  return depth;
 }
@@ -180,6 +252,6 @@ function withoutFurniture(hit,read){
  a.removed.add(o.id);
  try{return read();}finally{if(!wasRemoved)a.removed.delete(o.id);}
 }
-root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth,terrainStep,segmentBox,sweepFurniture,withoutFurniture};
+root.AlleyRoomPack={assemble,attach,cat,image,furniture,shuffled,waterDepth,terrainStep,segmentBox,sweepFurniture,withoutFurniture};
 })(window);
 

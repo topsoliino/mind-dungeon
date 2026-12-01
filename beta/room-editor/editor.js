@@ -66,7 +66,7 @@ function spriteName(type,rot){const spec=cat.furniture[type];return spec.asset+'
   return true;
  }
  
-function spriteUrl(type,rot){return spriteName(type,rot)+'?v='+spriteVersion+(artRevision?'-'+artRevision:'')}
+function spriteUrl(type,rot){return spriteName(type,rot)+'?v='+(cat.furniture[type]?.asset?.startsWith('assets/workshop/')?'halls1-':'')+spriteVersion+(artRevision?'-'+artRevision:'')}
 function loadSprite(entry,retry=false){
  const ticket=++entry.ticket;
  const img=new Image();entry.img=img;entry.ready=false;entry.failed=false;entry.loading=true;
@@ -403,10 +403,11 @@ function shadeFurniture(type,obj,paint,outline,highlight){
  }
 }
 const tableImages=new Map();
+let waterCells=new Set();
 function drawFurniture(obj){
  if(playing&&playHP.has(obj.id)&&playHP.get(obj.id)<=0)return;
  const spec=cat.furniture[obj.type],p=pt(obj.x,obj.y,spec.frame&&spec.category==='ceiling'?obj.design?.z||2.2:0),floor=spec.category==='architectural-floor',legacy=obj.type==='prison-table'||obj.type==='prison-chair',exact=floor||spec.category==='lighting'||obj.type.startsWith('deco-'),ortho=exact?3.5:3.35,size=(spec.frame?42*Math.SQRT2*spec.frame:exact||legacy?42*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1))*zoom;
- if(spec.designKind&&!spec.frame){levelDesign.draw(ctx,obj,spec,pt,zoom,performance.now()/1000,playing,designState,selected===obj.id||obj.id==='ghost',hero);return;}
+ if(spec.designKind&&!spec.frame){levelDesign.draw(ctx,obj,spec,pt,zoom,performance.now()/1000,playing,designState,selected===obj.id||obj.id==='ghost',hero,window.MindRoomWater.neighborsAt(waterCells,obj));return;}
  if(spec.ambient){if(!playing&&(selected===obj.id||obj.id==='ghost')){const p=pt(obj.x,obj.y);ctx.strokeStyle='#c6b49b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,7*zoom,0,TAU);ctx.stroke();}return;}
  // Low-profile dungeon floor clutter is baked with its own Cycles ambient
  // occlusion. The generic furniture contact oval would hide wet puddles/rugs.
@@ -511,6 +512,7 @@ function hitFurniture(x,y){
  })||null;
 }
 function draw(){
+ waterCells=window.MindRoomWater.cellIndex(room.furniture);
  if(width<1||height<1)return;
  dirty=false;frame++;
  ctx.setTransform(c.width/width,0,0,c.height/height,0,0);
@@ -731,7 +733,7 @@ function playStep(dt){
  const len=Math.hypot(dx,dy);
  if(len>.001){
   dx/=len;dy/=len;hero.face=Math.atan2(dy,dx);
-  const wet=hero.z<.03&&room.furniture.find(o=>window.MindRoomWater.isWater(o)&&window.MindRoomWater.contains(o,cat.furniture[o.type],hero.x,hero.y));
+  const wet=hero.z<.03&&room.furniture.find(o=>window.MindRoomWater.isWater(o)&&window.MindRoomWater.contains(o,cat.furniture[o.type],hero.x,hero.y,window.MindRoomWater.neighborsAt(waterCells,o)));
   const depth=wet?levelDesign.normalize(cat.furniture[wet.type],wet.design).depth:0;
   const step=Math.min(len,dt*2.3*(1-depth*.8));
   if(canOccupy(hero.x+dx*step,hero.y+dy*step)){hero.x+=dx*step;hero.y+=dy*step}
@@ -1219,7 +1221,7 @@ $('importFile').onchange=async e=>{
  e.target.value='';
 };
 const chamberSelect=$('coastalRoom');
-const chamberLibrary={...window.CoastalChambers,...window.Tideworks,...window.HarborDistrict};
+const chamberLibrary={...window.CoastalChambers,...window.Tideworks,...window.HarborDistrict,...window.GreatHalls};
 for(const template of Object.values(chamberLibrary)){
  chamberSelect.add(new Option('E'+template.level+' · '+template.name,template.id));
 }

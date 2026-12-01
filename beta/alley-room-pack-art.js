@@ -116,7 +116,7 @@ function append(sprites,a,iso,z,alpha,player=null){
   sprites.push({image:img,key:'authored/'+key,x,y,width:img.width,height:img.height,depth:d,originX:0,originY:0,alpha});
  }
  if(ground)layer(ground,t.id,origin.x-t.data.height*sx-1,origin.y-1,depth-.5);
- for(const wall of t.data.walls){
+ for(const wall of a.walls??t.data.walls){
   // A camera-facing boundary is hidden; internal partitions stay visible.
   if(!root.MindRoomShape.has(t.data,wall.x,wall.y))continue;
   const art=wallArt(wall);if(!art)continue;
@@ -132,12 +132,14 @@ function append(sprites,a,iso,z,alpha,player=null){
    const water=root.MindRoomWater.isWater(o);
    const drip=spec.designKind==='drip',period=1.6-.7*(o.design?.intensity??.55);
    const phase=drip?Math.floor((now/period+(o.x+o.y)*.17)*24)%24:spec.category==='ceiling'?0:water?Math.floor(now*12)%24:Math.floor(now*6)%8;
-   const key='detail/'+o.type+'/'+o.rot+'/'+phase+'/'+JSON.stringify(o.design||{});
-   const stamp=bitmap(key,240,240,ctx=>{
-    const project=(x,y,z)=>({x:120+((x-o.x)-(y-o.y))*sx,y:160+((x-o.x)+(y-o.y))*sy-z*48});
-    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,drip?phase*period/24:water?phase/12:phase*.22,true,null,false,null);
+   const bits=water?root.MindRoomWater.neighborsAt(t.waterCells,o):0;
+   const key='detail/'+bits+'/'+o.type+'/'+o.rot+'/'+phase+'/'+JSON.stringify(o.design||{});
+   const cell=o.type==='water-cell',cx=cell?Math.ceil(sx)+1:120,cy=cell?Math.ceil(sy)+3:160;
+   const stamp=bitmap(key,cx*2,cell?cy*2:240,ctx=>{
+    const project=(x,y,z)=>({x:cx+((x-o.x)-(y-o.y))*sx,y:cy+((x-o.x)+(y-o.y))*sy-z*48});
+    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,drip?phase*period/24:water?phase/12:phase*.22,true,null,false,null,bits);
    });
-   layer(stamp,key,pt.x-120,pt.y-160,depth+(spec.category==='liquid'?-.3:pt.y+.15));
+   layer(stamp,key,pt.x-cx,pt.y-cy,depth+(spec.category==='liquid'?-.3:pt.y+.15));
    continue;
   }
   const obj=furniture(o,pt,depth+(spec.surface?-.18:clutter?-.2:world(o.x,o.y).y+.1));

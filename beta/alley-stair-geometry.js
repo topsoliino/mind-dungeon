@@ -217,13 +217,15 @@ function select(generator,placeLadder,reserved=null,previousKind=null){
  const viable=[];
  for(const style of order){
   const template=buildTemplate(style),{w,h}=template.cfg;
-  for(const room of generator.rooms.filter(r=>r.kind==='raum'&&!r.authored)){
+  for(const room of generator.rooms.filter(r=>r.kind==='raum'&&(!r.authored||r.authored.t.data.stairHall))){
    const occupied=new Set(room.cells.map(([x,y])=>K(x,y))),
     cells=room.cells,rx=cells.map(c=>c[0]),ry=cells.map(c=>c[1]);
    const minX=Math.min(...rx),maxX=Math.max(...rx),minY=Math.min(...ry),maxY=Math.max(...ry);
    for(let rotation=0;rotation<4;rotation++){
     const W=rotation%2?h:w,L=rotation%2?w:h;
     for(let x=minX;x<=maxX-W+1;x++)for(let y=minY;y<=maxY-L+1;y++){
+     const a=room.authored;
+     if(a&&(x<a.x+3||y<a.y+3||x+W>a.x+a.t.data.width-3||y+L>a.y+a.t.data.height-3))continue;
      let fits=true;
      for(let a=x;a<x+W&&fits;a++)for(let b=y;b<y+L;b++){
       if(!occupied.has(K(a,b))){fits=false;break;}
