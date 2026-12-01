@@ -6,7 +6,7 @@ import gzip
 import json
 import hashlib
 import math
-from mathutils import Vector as V, Matrix, Euler
+from mathutils import Vector as V, Matrix, Euler, Quaternion
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -33,7 +33,7 @@ def bake(variant):
     wind,recover=SPECS[variant]
     impact=wind/(wind+recover+.22)
     guard_dir=V((-.9,0,.44)).normalized()
-    guard_right=V((.20,-.26,1.12))
+    guard_right=V((.20,-.26,1.22))
     def update(): bpy.context.view_layer.update()
     def orient(name,pos,rotation):
         anchor=rest[name][0]
@@ -59,7 +59,20 @@ def bake(variant):
         return target
     def arms(right,direction,left=None,stow=False):
         direction=direction.normalized()
-        for side,goal in [('R',right),('L',left if left is not None else right+direction*.35)]:
+        # Find a feasible rigid two-hand grip before solving either arm.
+        # Move the common shaft, never let a supporting hand slide off it.
+        right=right.copy()
+        if left is None:
+            for _ in range(12):
+                for side,offset in [('L',direction*.35),('R',V((0,0,0)))]:
+                    a=bones['Arm.'+side].head.copy()
+                    upper='Arm.'+side; lower='Forearm.'+side
+                    reach=(rest[upper][1]-rest[upper][0]).length+(rest[lower][1]-rest[lower][0]).length-.012
+                    delta=right+offset-a
+                    if delta.length>reach:
+                        right+=delta.normalized()*(reach-delta.length)
+        for side in ('R','L'):
+            goal=right if side=='R' else (left if left is not None else actual+direction*.35)
             arm='Arm.'+side;fore='Forearm.'+side;glove='Glove.'+side
             a=bones[arm].head.copy()
             sign=1 if side=='R' else -1
@@ -67,7 +80,7 @@ def bake(variant):
             orient(glove,target,V((0,0,-1)).rotation_difference(-direction).to_matrix())
             # Shoulder armor follows part of the upper arm movement.
             bones['Pauldron.'+side].rotation_mode='QUATERNION'
-            bones['Pauldron.'+side].rotation_quaternion=bones[arm].matrix_basis.to_quaternion().slerp(__import__('mathutils').Quaternion(),.55)
+            bones['Pauldron.'+side].rotation_quaternion=bones[arm].matrix_basis.to_quaternion().slerp(Quaternion(),.55)
             update()
             if side=='R': actual=target
         if stow:orient('Grip.R',V((.17,.23,1.12)),V((0,0,1)).rotation_difference(V((-.24,.04,.97))).to_matrix())
@@ -106,6 +119,9 @@ def bake(variant):
             else:
                 winddir=V((.92,.28,.25));hitdir=V((-.75,-.64,.04))
                 back=V((.35,.04,1.25));hit=V((.02,-.40,1.15))
+                if heavy:
+                    winddir=V((-.22,.35,.91));back=V((.24,-.08,1.30))
+                    hitdir=V((-.35,-.90,.12));hit=V((.12,-.32,1.16))
             direction=blend(t,[(0,guard_dir),(pre,winddir),(impact,hitdir),(min(.9,impact+.18),hitdir),(1,guard_dir)])
             right=blend(t,[(0,guard_right),(pre,back),(impact,hit),(1,guard_right)])
             left=None
@@ -156,6 +172,7 @@ def bake(variant):
     scene.frame_start=1;scene.frame_end=(len(CLIPS)-1)*(N+1)+N
     scene.render.fps=FPS
     scene.frame_set(1)
+    rig['authoringStage']='model and packed gameplay clips'
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
     # Keep the saved .blend fully editable. Only the ephemeral web export
     # joins the rigid plates into one weighted mesh, like the skeleton rigs.
