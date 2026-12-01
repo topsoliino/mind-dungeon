@@ -52,6 +52,10 @@ function create(api){
  function act(e,dt,actor,clock,width,height){
   player=actor;combatClock=clock;cw=width;ch=height;
   const x=e.x,y=e.y;
+  if(enemyRules.isAsh(e)){
+   e.ashBuff=Math.max(0,(e.ashBuff||0)-dt);
+   e.ashHornCooldown=Math.max(0,(e.ashHornCooldown||0)-dt);
+  }
   updateEnemy(e,dt);
   if(e.skeleton||enemyRules.isAsh(e)||e.type===enemyRules.RAT){
    const distance=Math.hypot(e.x-x,e.y-y);
@@ -250,8 +254,6 @@ function updateEnemy(e,dt){
 // Ash Wardens: separate contact events, interruptible support actions and floor-local fire.
 function updateAsh(e,dt,spec,d,angle,clear){
  const variant=e.type-enemyRules.ASH_SHORT,heavy=variant===3;
- e.ashBuff=Math.max(0,(e.ashBuff||0)-dt);
- e.ashHornCooldown=Math.max(0,(e.ashHornCooldown||0)-dt);
  const same=(a,b)=>a.alleyFloor===b.alleyFloor&&!a.alleyClimb&&!b.alleyClimb;
  const allies=()=>getEnemies().filter(a=>a!==e&&a.hp>0&&enemyRules.isAsh(a)&&same(a,e)&&Math.hypot(a.x-e.x,a.y-e.y)<330);
  const a=e.ashAction;
