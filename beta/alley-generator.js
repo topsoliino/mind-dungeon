@@ -312,6 +312,17 @@ function extend(map){
   map.logic.waypoints.push([(a[0]+b[0]+1)/2,(a[1]+b[1]+1)/2]);
  map.art.routeWalls=walls;
 }
+// Structural impact lookup, excluding destructible furniture and seals.
+function structuralWallAt(u,v){
+ const contains=([l,t,r,b])=>u>=l&&u<=r&&v>=t&&v<=b;
+ const room=rooms[occ.get(key(Math.floor(u),Math.floor(v)))]?.authored;
+ if(room?.floor===prison.storey-1){
+  for(const [l,t,r,b] of room.t.walls){
+   const box=[l+room.x,t+room.y,r+room.x,b+room.y];if(contains(box))return box;
+  }
+ }
+ return (wallIndex.get(key(Math.floor(u),Math.floor(v)))||[]).find(contains)??null;
+}
 function blocked(u,v,r=0){
  if(pack){
   const id=occ.get(key(Math.floor(u),Math.floor(v))),a=rooms[id]?.authored;
@@ -487,7 +498,7 @@ const generator={
  sanctuary,outdoorEntrance:hasOutdoorEntrance&&!sanctuary?entrance:null,
  outdoorExit:hasOutdoorExit?exit:null,dungeonLevel,containsGround,
  stairs:stairs?[stairs]:[],materials,metadata,seal:null,
- extend,blocked,areaAt,renderFloor,renderWall,
+ extend,blocked,structuralWallAt,areaAt,renderFloor,renderWall,
  renderSeal(){},renderProp(){},unlock(){},isUnlocked(){return true;},path,prewarm,clearNavigation:()=>navigation.clear()
 };
 generator.extend(window.AlleyStudyMap);
