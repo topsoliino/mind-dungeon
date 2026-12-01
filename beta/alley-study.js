@@ -325,6 +325,7 @@
   const entranceU=window.AlleyGenerator?.outdoorEntrance?.x;
   const fitsStreet=home=>!(entranceU!=null&&home.area[2]>entranceU)&&!overlapsDungeon(home);
   const skyline=backdrop.map((building,index)=>({building,index})).filter(({building})=>fitsStreet(building));
+  const sanctuaryArea=area=>Boolean(route?.sanctuary&&area[0]>=8&&area[1]>=3&&area[2]<=12&&area[3]<=7);
   const drawUnderlay=(ctx,interior=false)=>{
    const gradient=ctx.createLinearGradient(0,45,0,height);
    gradient.addColorStop(0,'#272637');gradient.addColorStop(.85,'#151622');
@@ -334,6 +335,7 @@
    for(const {index,building} of (interior?[]:skyline))facadeArt.skyline(ctx,{...building,roof:18+index*5},index);
    ctx.restore();
    for(const area of interior?walkable.slice(map.logic.streetAreaCount):walkable){
+    if(interior&&sanctuaryArea(area))continue;
     const [u,v,r,b]=area;
     block(ctx,[u-.13,v-.13,r+.13,b+.13],0,['#272635','#272635','#39394b','#20212f']);
    }
@@ -346,7 +348,7 @@
   };
   const drawFloor=(ctx,interior=false)=>{
    seed=71129;
-   for(const surface of interior?ground.slice(map.art.streetSurfaceCount):ground)paving(ctx,surface,random);
+   for(const surface of interior?ground.slice(map.art.streetSurfaceCount):ground){if(interior&&sanctuaryArea(surface.area))continue;paving(ctx,surface,random);}
    route?.renderFloor(ctx,routePainter);
   };
   const floor=generatorMode?null:bitmap(drawFloor);
@@ -517,7 +519,7 @@
      result.push({image,depth,alpha,street:true});
     }
     for(const wall of wallPanels){
-     result.push({image:wall.image,depth:wall.renderDepth,templateFloor:wall.wall.templateFloor,
+     result.push({image:wall.image,depth:wall.renderDepth,templateFloor:wall.wall.templateFloor,sanctuaryWall:Boolean(route?.sanctuary&&wall.wall.room===0),
       alpha:(generatorMode&&!wall.wall.shared&&!wall.wall.interior||wall.wall.axis==='u'&&feet[0]>=wall.area[2]||
        wall.wall.axis==='v'&&feet[1]>=wall.area[3])?1:wallVisibility(wall,x,heroY)});
     }
@@ -596,13 +598,18 @@
    [{canvas:detail,x:0,y:0,depth:-2}],
    [{canvas:bitmap(ctx=>drawGroundLight(ctx,0)),x:0,y:0,depth:-1}]
   ];
-  const street=combinedGround&&window.RockyCoastPrison.hasEntrance?
+  const street=combinedGround&&window.RockyCoastPrison.hasEntrance&&!route?.sanctuary?
    cacheObject([-3,-3,15,13],150,ctx=>{
     for(const {index:i,building} of skyline)facadeArt.skyline(ctx,{...building,roof:18+i*5},i);
     for(const surface of ground.slice(0,map.art.streetSurfaceCount))paving(ctx,surface,random);
     drawDetails(ctx,groundDetails);drawGroundLight(ctx,0);
    }):null;
   if(street)bakedGround.push([{...street,depth:-3,street:true}]);
+  if(combinedGround&&route?.sanctuary){
+   const draw=ctx=>{for(const surface of ground.slice(map.art.streetSurfaceCount))if(sanctuaryArea(surface.area))paving(ctx,surface,random);};
+   const chamber=cacheObject([8,3,12,7],0,draw);chunkCache.push({...chamber,draw});
+   bakedGround.push([{...chamber,depth:-3,sanctuaryFloor:true}]);
+  }
   if(dungeonMaterial){
    dungeonMaterial.onReady(kind=>{
     // Re-bake the affected CPU canvases. The Phaser renderer uploads only
