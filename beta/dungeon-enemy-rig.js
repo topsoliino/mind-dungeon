@@ -47,7 +47,12 @@ async function glb(url){
  if(parsed.animations.length!==1)throw Error('Packed enemy animation missing: '+url);
  let skinned=0;
  parsed.scene.traverse(node=>{if(node.isSkinnedMesh)skinned++;});
- if(skinned<1)throw Error('Enemy export contains no live skinned meshes: '+url);
+ if(skinned<1){
+  // Guardian-style rigid plate meshes are bone-parented, not deforming skin.
+  // Only Warden exports may use this alternate, fully animated contract.
+  let bones=0,meshes=0;parsed.scene.traverse(n=>{if(n.isBone)bones++;if(n.isMesh)meshes++;});
+  if(!url.includes('/ash-warden/')||meshes<20)throw Error('Enemy export contains no live skinned meshes: '+url);
+ }
  return parsed;
 }
 
@@ -130,7 +135,7 @@ export async function loadEnemyRigs({only=null}={}){
  renderer.setClearColor(0,0);
  renderer.toneMapping=ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.13;
- const versions={sabre:11,bow:11,rat:9};
+ const versions={sabre:11,bow:11,rat:9,'ash-short':1,'ash-medium':1,'ash-long':1,'ash-morningstar':1};
  const files=[
   ['sabre','beta/art/skeleton/skeleton-sabre-rig.glb.gz',
    'beta/art/skeleton/skeleton-live.json','sabre'],
@@ -138,6 +143,7 @@ export async function loadEnemyRigs({only=null}={}){
    'beta/art/skeleton/skeleton-live.json','bow'],
   ['rat','beta/art/rat/rat-live-rig.glb.gz',
    'beta/art/rat/rat-live.json',null],
+  ...['short','medium','long','morningstar'].map(v=>['ash-'+v,'beta/art/ash-warden/ash-warden-'+v+'-rig.glb.gz','beta/art/ash-warden/ash-warden-live.json',v]),
  ];
  const stages=new Map();
  await Promise.all(files.filter(([id])=>!only||only.includes(id))
