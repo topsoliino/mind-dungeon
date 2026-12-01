@@ -254,7 +254,9 @@ def ribbon(name,pts,width,mat,col,bind):
     verts=[]
     for i,p in enumerate(pts):
         p=V(p);d=V(pts[min(i+1,len(pts)-1)])-V(pts[max(0,i-1)])
-        a=d.cross(V((0,1,0))).normalized()*width/2
+        a=d.cross(V((0,1,0)))
+        if a.length<.00001:a=V((0,0,1))
+        a=a.normalized()*width/2
         verts.extend([p-a,p+a])
     return solid(mesh(name,verts,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(pts)-1)],mat,col,bind,[(i%2,(i//2)/max(1,len(pts)-1)) for i in range(len(verts))]),.004,.001)
 ribbon('Cross-body leather harness',[(-.18,-.086,1.48),(-.09,-.12,1.37),(.03,-.12,1.27),(.13,-.09,1.08)],.042,leather,equipment,'chest')
@@ -302,6 +304,26 @@ for i in range(5):
     rag('Torn skirt panel %d'%i,x,-.105,1.02,.083,.41+rng.uniform(-.10,.11),red if i==2 else black,'skirt.%02d'%i)
 for i in range(4):
     rag('Rear skirt strip',-.13+i*.085,.091,1.01,.10,.46+rng.uniform(-.09,.08),black,'skirt.back.%02d'%i,True)
+# Ragged scarf wraps, shoulder folds and wisps from the reference.
+for k in range(3):
+    verts=[];uv=[]
+    for j in range(41):
+        a=-1.42+4.4*j/40
+        for i in range(4):
+            t=i/3
+            verts.append((.153*sin(a)*(1+.12*t),.013-.110*cos(a)-.011*t,1.52-k*.023-.047*t-.035*cos(a)+.008*sin(a*5+k)));uv.append((j/20,t))
+    faces=[(j*4+i,(j+1)*4+i,(j+1)*4+i+1,j*4+i+1) for j in range(40) for i in range(3) if not (i==2 and j%11==4)]
+    solid(mesh('Ash-stained folded neck scarf '+str(k),verts,faces,red if k==1 else black,cloth,'chest',uv),.003,0)
+for k in range(13):
+    side=(-1 if k<6 else 1);x=side*rng.uniform(.076,.112);y=rng.uniform(-.041,.035);z=rng.uniform(1.75,1.79)
+    tube('Tattered hood fibre',[(x,y,z),(x+side*.007,y-.005,z-.045),(x+side*.019,y+.006,z-.09-rng.random()*.038)],.0012,black,cloth,'head',5)
+# Fine mineral fractures across the brow, subtle embossed curling lines on metal plates.
+for sgn in (-1,1):
+    tube('Cranial mineral fissure',[(sgn*.015,-.074,1.797),(sgn*.026,-.083,1.78),(sgn*.020,-.087,1.765)],.0012,joint,anatomy,'head',6)
+    for k in range(2):
+        x=sgn*(.226+.027*k);z=1.48-k*.045
+        for h in (-1,1):
+            tube('Pauldron relief scroll',[(x+h*.012,-.084,z),(x+h*.023,-.082,z-.012),(x+h*.041,-.076,z-.008),(x+h*.045,-.073,z-.021)],.0017,brass,armor,'scapula.'+('R' if sgn<0 else 'L') if k==0 else 'upper_arm.'+('R' if sgn<0 else 'L'),6)
 # Pale embroidered branching motif on front panel.
 for k in range(5):
     z=.91-k*.047
@@ -374,7 +396,8 @@ light('Cold rim',(2,2,3),550,(.65,.78,1),2)
 light('Soft fill',(3,-3,1.5),200,(1,.95,.87),3)
 cam=bpy.data.cameras.new('Review camera');co=bpy.data.objects.new('Review camera',cam);scene.collection.objects.link(co);scene.camera=co
 co.location=(3,-6,2.5);co.rotation_euler=(V((0,0,.98))-co.location).to_track_quat('-Z','Y').to_euler();cam.type='ORTHO';cam.ortho_scale=2.35
-scene.render.engine='CYCLES';scene.cycles.samples=32
+scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.use_denoising=False
+for layer in scene.view_layers:layer.cycles.use_denoising=False
 scene.render.resolution_x=1000;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts:o.select_set(True)
