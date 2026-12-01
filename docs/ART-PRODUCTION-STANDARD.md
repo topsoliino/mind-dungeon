@@ -1,0 +1,44 @@
+# Mind Dungeon — approved art production standard
+
+**Status: user-approved model V4, animation V5.3 (revision 8, exact V4 run), and gameplay sprite preview.** Apply this standard to future characters, creatures, weapons, props, furnishings and architectural assets, adapting rigging and output requirements to the object. The sabre skeleton is the quality benchmark, not a template whose anatomy or colours should be copied blindly.
+
+## 1. Art direction and modelling
+
+Aim for convincing dark-fantasy realism, not stylized toy geometry. Establish silhouette, believable proportions, actual scale, construction and materials before details. Inspect a reference front/side/back/three-quarter; use licensed authoritative meshes when they materially improve accuracy, record source, version, checksum, licence and attribution. Do not treat generated primitives as a substitute for complex real anatomy. For the sabre, the breakthrough was replacing synthetic bones with BodyParts3D 3.0 via OrganUI (pinned commit, CC BY-SA 2.1 JP; see source and licence), fitting regions as anatomical groups, mapping real joint landmarks to the A-pose and maintaining contacts and transverse profiles. The final skull uses continuous anterior-only deformation, fine 0.00085-unit voxel union, gentle smoothing, rebuilt UVs and preserved articulated jaw group; no fake glowing eyes. These numeric parameters are asset-specific, not universal.
+
+Build detail at three scales:
+- Macro: clear silhouette and masses, functional relationships, believable construction and asymmetry.
+- Meso: actual layered armor shells aligned to limbs, variable cross-sections, raised ridges, solid thickness, rolled rims, bevels, rivets, straps, seams, folds, hoods with closed crowns and real face openings, separate lining, draped fabric, individual interlocked chain links, engraved ornament, blade thickness and cutting edge. For furniture/architecture use corresponding joinery, functional parts, stone/wood profile, broken edges, and construction logic. Do not model meaningless decorative clutter.
+- Micro: material-dependent stains, roughness, pores, scratches, weave, grain, corrosion and edge wear. Geometry for details that change silhouette or shadows; normal/roughness maps for subpixel surface detail. Keep details legible at actual gameplay size.
+
+Generate UV-mapped PBR textures using reproducible seeds and multi-scale fields. Sabre used 512x512 images per material, combined coarse/medium/fine noise (8/35/128 lattice sizes plus independent grain), separate BaseColor, packed ORM (roughness green, metallic blue), and tangent-space normal derived from height gradients. BaseColor in correct color space; data maps non-color. Use physically differentiated bone, steel, bronze, cloth, leather etc., localized weathering and irregular detail rather than uniform dirt or repeating noise. Avoid painting all lighting into albedo; use actual PBR lighting. Texture dimensions, noise and material parameters are context-specific.
+
+Master mesh is not constrained by runtime polygon budget. Use real volume, hollow openings, appropriate bevels, smooth/weighted normals, clean UVs, layered geometry, named collections, named rig targets, and packed textures in editable .blend. Preserve master source and license. Never silently replace approved geometry with old models.
+
+## 2. Model approval gate
+
+Provide a separate model atelier: orbit, zoom, front/side/back/isometric views, clay/wire/material, layer toggles, studio and game lighting. Inspect actual renders and silhouettes, joints, contact points, material response, clipping, topology and game-scale readability. Do not confuse concept imagery or source code with inspected output. Iterate until user approval, archive revision and keep editable source. Sabre reference: beta/sabre-atelier.html; tools/build-sabre-rebirth.py; docs/sabre-rebirth-rig-plan.md.
+
+## 3. Rig and motion approval gate (animated assets)
+
+Plan hierarchy and deformation targets during modelling. For articulated characters: ground/root, pelvis, segmented torso, head, shoulder girdle, anatomically appropriate limb hinges, stable poles, hands and equipment sockets, secondary chains. Rigid items use rigid weights; flexible cloth/body uses appropriate blended weights. The sabre has 96 bones, analytic two-bone IK, rigid bone/armor binding, articulated jaw and wrist/forearm orientation. Do not claim a full interactive IK/FK control rig or physics simulation where only baked procedural poses exist.
+
+Use anticipation, kinetic chain, weight shift, acceleration/deceleration, contact, follow-through, overlapping secondary motion, arcs, readable silhouette and natural asymmetry. Preserve weapon grip, anatomically plausible joint range, grounded foot contact, and coherent loop position/velocity. Separate root displacement from pose. Author contact/impact/settle event markers; exact clip timing must drive gameplay. Sabre cloth uses damped spring bones, capsule proxies and ground constraints, not full cloth FEM/self-collision. Death uses deterministic group separation with approximate ground support, not full rigid-body physics.
+
+Review all clips at full-quality in separate Motion Atelier with speed, frame step, scrubbing, event markers and synchronized A/B comparison. Use native pre-rendered 30-FPS isometric videos when interactive high-poly WebGL is too slow. Inspect rendered frame sequences including end poses and contacts, not just code. Implement targeted revisions; preserve approved clips. If a revision regresses and user liked the old animation, restore exact original action and cloth curves rather than repeatedly guessing at fixes. Sabre V5.3 uses exact V4 run; other ten clips from approved later revision. Source: tools/animate-sabre-rebirth.py and tools/restore-sabre-run-v4.py; review: beta/sabre-motion-atelier.html.
+
+## 4. Offline bake and runtime assets
+
+Keep editable full-quality master independent from game assets. Verify source hashes and animation signatures (joint names, channel samples and times) during geometry simplification. Sabre: 1,351,915 triangles master -> 302,371 triangles offline bake mesh; no runtime mesh load for sprite player. Bake transparent genuine 3D views with consistent game lighting, orthographic camera, established world scale, correct facing, shared ground anchor and sufficient padding for wide attacks and falling parts. Characters: normally 32 directions (11.25 degree spacing), isometric elevation 35.264 degrees. Static furniture may only require 4 cardinal rotations; choose based on actual design. Do not blindly use character settings for all objects.
+
+Sabre uses 128px cells, four 8-direction WebP pages per clip, max 4096x1024 per page, 44 pages total, 10,628,526 compressed bytes. Run retains all 23 unique source frames at 30Hz; other clips use up to 32 samples, variable rate. The runtime shares images across enemies, lazily decodes needed pages with 48MiB estimated RGBA LRU cache; no per-enemy canvas or WebGL context. Preserve vertical animation, remove horizontal root translation from sprites and export displacement separately. Apply motion through collision-aware gameplay exactly once. Validate opacity, clipping, sizes, frame counts, source revision, event markers and actual image decoding. The 32-enemy Canvas 2D test achieved 60 FPS and ~39.5MiB estimated cache usage; not a whole-dungeon FPS guarantee. Test actual target hardware and Phaser texture memory later.
+
+Source tools/prepare-sabre-game-atlas.mjs, tools/bake-sabre-game-atlas.html/.mjs, beta/sabre-game-sprites.js; review beta/sabre-game-atelier.html. Workflow .github/workflows/build-sabre-game-atlases.yml. Reference docs/sabre-game-implementation.md.
+
+## 5. Production safeguards and integration
+
+Pinned tool versions, deterministic seeds, cached Blender/browser dependencies, parallel offline jobs, source hash checks, isolated outputs, automated artifact checks and real browser tests. Don't reinstall Ubuntu browser dependencies unnecessarily. Publish only verified outputs; GitHub Actions success does not by itself prove Pages deployment. Verify deployed version and assets. Report what actually completed, what is still running, and what was not visually verified. Use review gates rather than replacing live assets prematurely. Preserve existing fallback or feature flag until new art, collision, contact timing, navigation and performance pass. For sabre, ladder and ghost-vessel throwing are still unresolved; approved sprite preview is not live dungeon integration.
+
+## Project convention
+
+For each new asset, read this standard first and relevant builder/source code. Reuse production architecture, not old low-detail meshes. Explain any intentional deviations. Do not regress approved asset quality to achieve speed: optimize the export or sampling, preserve the master. The user explicitly approved this approach and wants it applied project-wide.
