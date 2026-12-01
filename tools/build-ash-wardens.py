@@ -159,11 +159,27 @@ def create(variant, length):
     horn=V(m.design['Horn'][0])
     path=[horn+V(p) for p in [(0,0,0),(-.075,.005,-.07),(-.16,.008,-.11),(-.245,.01,-.09),(-.30,.015,-.015)]]
     radii=[.024,.035,.052,.075,.094]
-    for i in range(len(path)-1):
-        L('Curved signal horn segment '+str(i),path[i],path[i+1],[(0,radii[i],radii[i]),(1,radii[i+1],radii[i+1])],[hornmat,leather], 'Horn',12)
+    # Continuous open horn with a real internal wall and no capped bell.
+    verts=[]; faces=[]; n=16; count=len(path)
+    for inner in (False,True):
+        for i,p in enumerate(path):
+            tangent=(path[min(count-1,i+1)]-path[max(0,i-1)]).normalized()
+            u=tangent.cross(V((0,1,0))).normalized(); v=tangent.cross(u)
+            r=radii[i]-(.008 if inner else 0)
+            verts.extend(p+r*(u*math.cos(j*math.tau/n)+v*math.sin(j*math.tau/n)) for j in range(n))
+    for k in (0,count*n):
+        for i in range(count-1):
+            for j in range(n):
+                a=k+i*n+j; b=k+i*n+(j+1)%n
+                face=(a,b,b+n,a+n)
+                faces.append(tuple(reversed(face)) if k else face)
+    for i in (0,count-1):
+        for j in range(n):
+            a=i*n+j; b=i*n+(j+1)%n
+            faces.append((a,a+count*n,b+count*n,b))
+    m.mesh('Continuous hollow signal horn',verts,faces,[hornmat],'Horn',.002,collection=props)
     tip=path[-1]; axis=(tip-path[-2]).normalized()
     ring('Hollow brass bell rim',tip,axis,.087,.013,bronze,'Horn',props)
-    L('Dark bell recess',tip-axis*.009,tip+axis*.002,[(0,.072,.072),(1,.075,.075)],[black],'Horn',16)
     ring('Horn mouthpiece collar',path[0],path[1]-path[0],.025,.008,bronze,'Horn',props)
     px,py,pz=m.design['Potion'][0]
     P('Fire tonic flask',[(pz-.19,px,py,.043,.039),(pz-.16,px,py,.067,.053),(pz-.065,px,py,.064,.053),(pz-.035,px,py,.025,.024),(pz+.015,px,py,.024,.024)],[glass,glass,bronze],'Potion',12)
@@ -173,7 +189,21 @@ def create(variant, length):
     # Weapon model is authored around the right grip; the shaft axis is +Z.
     g=V(m.design['Grip.R'][0]); bottom=-length*.29; top=length*.71
     def rod(name,a,b,widths,mats,sides=12):
-        return L(name,g+V(a),g+V(b),widths,mats,'Grip.R',sides,collection=weapon)
+        a,b=g+V(a),g+V(b)
+        axis=(b-a).normalized()
+        u=axis.cross(V((0,1,0)))
+        if u.length < .01: u=axis.cross(V((1,0,0)))
+        u.normalize(); v=axis.cross(u)
+        verts=[a.lerp(b,t)+u*rx*math.cos(i*math.tau/sides)+v*ry*math.sin(i*math.tau/sides)
+               for t,rx,ry in widths for i in range(sides)]
+        faces=[tuple(reversed(range(sides)))]
+        indices=[0]
+        for j in range(len(widths)-1):
+            for i in range(sides):
+                k=j*sides+i; n=j*sides+(i+1)%sides
+                faces.append((k,n,n+sides,k+sides)); indices.append((i+j)%len(mats))
+        faces.append(tuple(range(len(verts)-sides,len(verts)))); indices.append(len(mats)-1)
+        return m.mesh(name,verts,faces,mats,'Grip.R',.003,indices,weapon)
     rod('Full-length forged weapon shaft',(0,0,bottom),(0,0,top),[(0,.038,.038),(.12,.034,.034),(.75,.032,.032),(1,.045,.045)],[soot,iron,iron])
     rod('Textured leather two-hand grip',(0,0,-.085),(0,0,.42),[(0,.046,.046),(.5,.043,.043),(1,.046,.046)],[leather],12)
     for i in range(12):
@@ -234,6 +264,7 @@ def create(variant, length):
     right=solve('R', V((.20,-.26,1.12)))
     # Left glove meets the same shaft rather than following an arbitrary hand.
     left=solve('L',right+direction*.35)
+    assert (left-(right+direction*.35)).length < .035, 'Support hand cannot reach shaft'
     for side,target in (('R',right),('L',left)):
         orient('Glove.'+side,target,V((0,0,-1)).rotation_difference(-direction).to_matrix())
     orient('Grip.R',right,V((0,0,1)).rotation_difference(direction).to_matrix())
