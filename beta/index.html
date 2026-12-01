@@ -246,12 +246,15 @@ const accountId=mdSession?.user?.id??null;
 const sourceSaveKey=accountId?KEY+'-account-'+accountId:KEY;
 const campaignKey=sourceSaveKey+'-'+campaignAPI.marker;
 const saveStorageKey=testRun?sourceSaveKey+(bossTest?'-boss-test':'-alley-test'):campaignKey;
+const packCacheKey=sourceSaveKey+'-question-library-v1';
 if(testRun)mdSession=null;
 const coopAPI=window.DungeonCoop;
 const coopRoom=null,authorityMode=Boolean(coopRoom?.authority),coopHost=coopRoom?.seat===1&&!authorityMode;
 function saveRun(data){
  if(testRun)return;
- const text=JSON.stringify(data);
+ const cached=cacheQuestionLibrary(data.packs,data.activePack);
+ const payload=cached&&!coopRoom?{...data,packs:undefined}:data;
+ const text=JSON.stringify(payload);
  if(coopRoom)sessionStorage.setItem(coopAPI.key(coopRoom),text);
  else localStorage.setItem(saveStorageKey,text);
 }
@@ -262,13 +265,21 @@ const menuSource=storedCampaign??legacySave;
 const raw=campaign?JSON.stringify(storedCampaign):publicMenu?JSON.stringify(menuSource?{...menuSource,...run.freshRun(run.freshSeed()),solved:menuSource.solved,questionReview:menuSource.questionReview,questionCount:menuSource.questionCount,bones:menuSource.bones,rubies:menuSource.rubies}:null):bossTest?localStorage.getItem(sourceSaveKey):null;
 let save={hp:100,xp:0,gold:0,kills:0,packs:[]};
 try{if(raw)Object.assign(save,JSON.parse(raw));}catch(e){console.warn('Spielstand ist ungültig',e);}
+function cacheQuestionLibrary(packs,activePack){
+ if(testRun||coopRoom||!Array.isArray(packs))return false;
+ try{localStorage.setItem(packCacheKey,JSON.stringify({packs,activePack}));return true;}catch(error){console.warn('Lokaler Fragenpaket-Cache:',error.message);return false;}
+}
 const packLibrary=new Map();
-for(const item of save.packs||[]){
+const cachedLibrary=!testRun?campaignAPI.read(localStorage,packCacheKey):null;
+const cachedPacks=Array.isArray(cachedLibrary?.packs)?cachedLibrary.packs:[];
+for(const item of [...(Array.isArray(save.packs)?save.packs:[]),...cachedPacks]){
  try{const pack=run.validatePack(item);if(pack.packId!==DEFAULT_PACK)packLibrary.set(pack.packId,pack);}
  catch(e){console.warn('Ein älteres Fragenpaket konnte nicht geladen werden:',e.message);}
 }
 save.packs=[...packLibrary.values()];
-if(!packLibrary.has(save.activePack))save.activePack=DEFAULT_PACK;
+if(publicMenu&&cachedLibrary?.activePack&&(!hasSavedHero||!save.activePack))save.activePack=cachedLibrary.activePack;
+save.activePack??=DEFAULT_PACK;
+if(save.activePack!==DEFAULT_PACK&&!packLibrary.has(save.activePack)&&!accountId)save.activePack=DEFAULT_PACK;
 save.runs=Array.isArray(save.runs)?save.runs:[];
 save.trophies=Array.isArray(save.trophies)?save.trophies:[];
 const bossProfileKey=sourceSaveKey+'-boss-profile';
@@ -338,6 +349,8 @@ if(rockyPrison){
  save.floor=Math.min(4,rockyPrison.level);
  save.dungeonSeed=rockyPrison.levels[rockyPrison.level-1].seed;
 }
+for(const key of ['solved','questionReview','questionSeen'])if(!save[key]||typeof save[key]!=='object'||Array.isArray(save[key]))save[key]={};
+if(!Number.isFinite(save.questionCount)||save.questionCount<0)save.questionCount=0;
 save.consumeQueue=Array.isArray(save.consumeQueue)?save.consumeQueue.filter(it=>it?.kind==='food'||it?.kind==='potion'):
  save.consumeQueue?.kind==='food'||save.consumeQueue?.kind==='potion'?[save.consumeQueue]:[];
 save.damageQueue=Array.isArray(save.damageQueue)?save.damageQueue.filter(hit=>hit?.amount>0&&Number.isFinite(hit.amount)&&
@@ -1492,12 +1505,17 @@ function clearAccountSession(){
 async function mdRest(path,options={},authenticated=true){if(!mdConfig)throw Error('Supabase ist noch nicht konfiguriert');if(authenticated){if(!mdSession)throw Error('Bitte zuerst anmelden');if(Date.now()>mdSession.expires_at-60000)await mdRefresh()}const r=await fetch(mdConfig.url+'/rest/v1/'+path,{...options,headers:{apikey:mdConfig.publishableKey,...(authenticated?{Authorization:'Bearer '+mdSession.access_token}:{}),...(options?.headers||{})}});if(!r.ok)throw Error('Datenbankfehler '+r.status+': '+(await r.text()).slice(0,160));if(r.status===204)return null;const t=await r.text();return t?JSON.parse(t):null}
 async function mdAuth(action,email,password){if(!mdConfig)mdConfig=MD_PUBLIC_CONFIG;const url=action==='register'?'/auth/v1/signup?redirect_to='+encodeURIComponent('https://topsoliino.github.io/mind-dungeon/beta/'):'/auth/v1/token?grant_type=password';const r=await fetch(mdConfig.url+url,{method:'POST',headers:{apikey:mdConfig.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok)throw Error(d.msg||d.error_description||d.message||'Anmeldung fehlgeschlagen');if(d.access_token)mdSetSession(d);return !!d.access_token}
 async function syncSave(){if(testRun||coopRoom||!mdSession||saveBusy||publicMenu&&!hasSavedHero)return;saveBusy=true;try{await mdRest('character_saves?on_conflict=user_id,slot',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:mdSession.user.id,slot:mdSlot,data:publicMenu?{...storedCampaign??legacySave,packs:undefined,activePack:save.activePack}:{...save,packs:undefined,hp:player.hp,x:save.x,y:save.y,playtime:save.playtime},updated_at:new Date().toISOString()})})}catch(err){console.warn('Cloud-Speichern fehlgeschlagen:',err.message);throw err}finally{saveBusy=false}}
-let mdNavigatingToNewCharacter=false,deathPending=false;function persist(){if(publicMenu){
+let mdNavigatingToNewCharacter=false,deathPending=false;function persist(){
+ // The old title-page closure must NEVER overwrite the freshly committed
+ // character during beforeunload or a late account-sync callback.
+ if(mdNavigatingToNewCharacter||deathPending||modalType==='game-error')return false;
+ if(publicMenu){
+ cacheQuestionLibrary(save.packs,save.activePack);
  if(!hasSavedHero)return true;
  try{const source=storedCampaign??legacySave;const next={...source,packs:save.packs,activePack:save.activePack};
   if(storedCampaign){saveRun(next);storedCampaign=next;}return true;
  }catch(error){console.warn(error);return false;}
- }if(mdNavigatingToNewCharacter||deathPending||modalType==='game-error')return;
+ }
  const slots=save.quickSlots.map((key,i)=>slotItem(i)?key:null);
  save.hp=player.hp;save.x=vault?.start.x??player.x;save.y=vault?.start.y??player.y;
  save.underpass=world.underpassAt(player)?.id;
@@ -2241,8 +2259,7 @@ $('#import').onchange=async e=>{
   if(mdNavigatingToNewCharacter)return;
   if(accountId)await writeAccountPacks([{pack_id:pack.packId,data:pack}]);
   const packs=[...save.packs.filter(p=>p.packId!==pack.packId),pack];
-  if(!accountId&&!testRun)try{localStorage.setItem(saveStorageKey,JSON.stringify({...save,packs,hp:player.hp,x:player.x,y:player.y}));}
-  catch{throw Error('Der Browserspeicher ist voll. Verkleinere die Bilder im Fragenpaket.');}
+  if(!accountId&&!testRun&&!cacheQuestionLibrary(packs,save.activePack))throw Error('Der Browserspeicher ist voll. Verkleinere die Bilder im Fragenpaket.');
   setPackList(packs);
   if(save.activePack===pack.packId)usePack(pack);
   persist();
@@ -6451,14 +6468,19 @@ function packTitle(id=save.activePack){
  return packLibrary.get(id)?.title||(id===DEFAULT_PACK?'KVT III – Die Festung der Vermeidung':'Importierter Fragenpool');
 }
 function startCampaign(data){
+ if(mdNavigatingToNewCharacter)return;
  if(!data?.character){mdCreator();return;}
  try{
-  const next=campaignAPI.migrate(data,run.freshRun(run.freshSeed()));
-  if(!storedCampaign&&legacySave)localStorage.setItem(campaignKey+'-legacy-backup',JSON.stringify(legacySave));
-  saveRun(next);mdNavigatingToNewCharacter=true;
+  const next=campaignAPI.migrate({...data,packs:Array.isArray(data.packs)?data.packs:save.packs},run.freshRun(run.freshSeed()));
+  next.activePack=effectivePackId(next.activePack);
+  const url=campaignAPI.playURL(document.baseURI,next).href;
+  // Stop every title-page save before committing the destination state.
+  mdNavigatingToNewCharacter=true;
+  if(!storedCampaign&&legacySave){try{localStorage.setItem(campaignKey+'-legacy-backup',JSON.stringify(legacySave));}catch{}}
+  saveRun(next);storedCampaign=next;
   sessionStorage.removeItem(rockyRunKey);
-  location.assign(campaignAPI.playURL(document.baseURI,next).href);
- }catch(error){alert('Spielstand konnte nicht geöffnet werden: '+error.message);}
+  location.assign(url);
+ }catch(error){mdNavigatingToNewCharacter=false;alert('Spielstand konnte nicht geöffnet werden: '+error.message);}
 }
 function writeAndReload(data,resume,message='',transitionCue){
  if(publicMenu){
@@ -6481,9 +6503,11 @@ function writeAndReload(data,resume,message='',transitionCue){
  }
 }
 function setPackList(packs){
+ if(mdNavigatingToNewCharacter)return;
  for(const id of packLibrary.keys())if(id!==DEFAULT_PACK)packLibrary.delete(id);
  save.packs=packs;
  for(const pack of packs)packLibrary.set(pack.packId,pack);
+ cacheQuestionLibrary(packs,save.activePack);
 }
 function effectivePackId(id){return packLibrary.has(id)?id:DEFAULT_PACK;}
 async function writeAccountPacks(rows,policy='merge-duplicates'){
@@ -6494,10 +6518,12 @@ async function writeAccountPacks(rows,policy='merge-duplicates'){
 }
 let packSync=null;
 async function syncAccountPacks(legacy=[]){
- if(coopRoom||!accountId||mdSession?.user?.id!==accountId)return;
+ if(coopRoom||!accountId||mdSession?.user?.id!==accountId||mdNavigatingToNewCharacter)return;
  if(packSync)await packSync;
+ if(mdNavigatingToNewCharacter)return;
  const task=(async()=>{
   const rows=await mdRest('question_packs?select=pack_id,data&order=pack_id.asc');
+  if(mdNavigatingToNewCharacter)return;
   const known=new Set(rows.map(row=>row.pack_id));
   const missing=new Map();
   for(const pack of [...save.packs,...legacy]){
@@ -6510,6 +6536,7 @@ async function syncAccountPacks(legacy=[]){
    await writeAccountPacks([...missing].map(([pack_id,data])=>({pack_id,data})),'ignore-duplicates');
    rows.splice(0,rows.length,...await mdRest('question_packs?select=pack_id,data&order=pack_id.asc'));
   }
+  if(mdNavigatingToNewCharacter)return;
   const packs=rows.flatMap(({pack_id,data})=>{
    if(!data||pack_id===DEFAULT_PACK)return [];
    try{return [run.validatePack(data)];}catch{return [];}
@@ -6518,12 +6545,12 @@ async function syncAccountPacks(legacy=[]){
   setPackList(packs);
   save.runs=save.runs.filter(row=>!removed.has(row.packId));
   if(effectivePackId(save.activePack)!==save.activePack){
-   const stored=save.runs.find(row=>row.packId===DEFAULT_PACK)?.state;
-   writeAndReload({...save,...run.freshRun(run.freshSeed()),...stored,activePack:DEFAULT_PACK},false);
-  }else{
-   if(save.activePack!==DEFAULT_PACK)usePack(packLibrary.get(save.activePack));
-   persist();
+   // A missing/tombstoned deck is not a request to regenerate or replace
+   // the character's dungeon. Switch learning content in-place.
+   save.activePack=DEFAULT_PACK;
   }
+  usePack(packLibrary.get(save.activePack));
+  persist();
  })();
  packSync=task;
  try{await task;}finally{if(packSync===task)packSync=null;}
@@ -6799,10 +6826,13 @@ guardianArt.load('beta/art/player-study/',{preview:true}).then(data=>{
 }).catch(error=>{if(!previewDisposed){previewStatus.textContent='3D-Vorschau nicht verfügbar. Bitte Seite neu laden.';console.warn(error);}});
 for(const id of ['md-skin','md-hair','md-hairstyle','md-gender'])document.getElementById(id).oninput=()=>{if(id==='md-gender')$('#md-hairstyle').value=$('#md-gender').value==='female'?'long':'short';if(id!=='md-skin')$('#md-preview-helmet').checked=false;updatePreview();};
 updatePreview();
-mdButton('md-back',mdTitle);mdButton('md-begin',()=>{const name=document.getElementById('md-name').value.trim();if(!name){alert('Bitte gib einen Namen ein.');return}if(hasSavedHero&&!confirm('Neuen Charakter beginnen? Der aktuelle lokale 3D-Spielstand wird ersetzt.'))return;
-const c=classes[selected],attrs=classAttributes(c),armor=items.startingArmor(c.id);
-const newSave={ingredients:[],bones:0,rubies:0,hp:32+(attrs.vigor||10)*3,x:5.5*TILE,y:6.5*TILE,xp:0,gold:0,kills:0,solved:{},packs:save.packs||[],opened:[],floor:1,gates:{},gateProgress:{},gateQuestions:{},level:1,attributes:attrs,inventory:[{kind:'weapon',id:c.weapon_id},...(c.starting_item_id?[{kind:'ring',id:c.starting_item_id}]:[]),...Object.values(armor).map(id=>({kind:'armor',id})),{kind:'food',id:'bread',source:'Startausrüstung'},emptyCup('Startausrüstung')],equipment:{weapon:c.weapon_id,rings:[c.starting_item_id||null,null],armor},pendingLevels:0,enemyTier:1,playtime:0,character:{name,classId:c.id,className:c.name_de,...previewLook()}};
-startCampaign({...newSave,...run.freshRun(run.freshSeed()),activePack:save.activePack,trophies:save.trophies})})}
+mdButton('md-back',mdTitle);mdButton('md-begin',async()=>{const name=document.getElementById('md-name').value.trim();if(!name){alert('Bitte gib einen Namen ein.');return}if(hasSavedHero&&!confirm('Neuen Charakter beginnen? Der aktuelle lokale 3D-Spielstand wird ersetzt.'))return;
+const c=classes[selected],attrs=classAttributes(c),armor=items.startingArmor(c.id),look=previewLook();
+const begin=$('#md-begin');begin.disabled=true;
+try{if(packSync)await packSync;}catch(error){console.warn('Fragenpakete offline:',error.message);}
+if(!begin.isConnected||mdNavigatingToNewCharacter)return;
+const newSave={ingredients:[],bones:0,rubies:0,hp:32+(attrs.vigor||10)*3,x:5.5*TILE,y:6.5*TILE,xp:0,gold:0,kills:0,solved:{},packs:save.packs||[],opened:[],floor:1,gates:{},gateProgress:{},gateQuestions:{},level:1,attributes:attrs,inventory:[{kind:'weapon',id:c.weapon_id},...(c.starting_item_id?[{kind:'ring',id:c.starting_item_id}]:[]),...Object.values(armor).map(id=>({kind:'armor',id})),{kind:'food',id:'bread',source:'Startausrüstung'},emptyCup('Startausrüstung')],equipment:{weapon:c.weapon_id,rings:[c.starting_item_id||null,null],armor},pendingLevels:0,enemyTier:1,playtime:0,character:{name,classId:c.id,className:c.name_de,...look}};
+startCampaign({...newSave,...run.freshRun(run.freshSeed()),activePack:save.activePack,trophies:save.trophies});if(!mdNavigatingToNewCharacter)begin.disabled=false;})}
 function mdSaves(){
 show('<div class="md-kicker">Chroniken der Wanderer</div><h2 class="md-title">Spielstände</h2><p class="md-status">Lokal wird immer der aktuelle Charakter gesichert. Cloud-Slots sind an dein Konto gebunden.</p><div class="md-slot"><div><b>Lokaler Spielstand</b><br><small>'+mdEscape(save.character?.name||'Wanderer')+' · '+mdDuration(save.playtime)+'</small></div><button id="md-local">Fortsetzen</button></div><div id="md-cloud-slots"><p>Cloud-Spielstände werden geladen …</p></div><div class="md-actions"><button id="md-account">Konto</button><button id="md-back">Zurück</button></div>','saves');
 mdButton('md-local',()=>hasSavedHero?startCampaign({...storedCampaign??legacySave,packs:save.packs,activePack:save.activePack}):mdCreator());mdButton('md-back',mdTitle);mdButton('md-account',mdAccount);
