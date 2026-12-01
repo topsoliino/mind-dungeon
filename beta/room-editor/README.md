@@ -474,3 +474,26 @@ Vor dem Schließen eines Gitters baut `AlleyProgression` einen Graphen aus `(Sto
 Unter **Grundriss → Generatorraum laden** stehen die 30 Räume aus `../room-packs/coastal-chambers.js` als editierbare Vorlagen bereit. Der Editor lädt eine Kopie. Über **JSON exportieren** lassen sich Änderungen mit Portalen, Grundriss und Ebenennummer sichern. Das Bearbeiten im Atelier ändert die ausgelieferte Vorlage erst nach Übernahme ins Paket.
 
 Die Eigenschaft `level` (1–4) meint die Dungeon-Ebene, unabhängig vom Stockwerk. Ebene 1 enthält acht Küsten- und Eingangsräume, Ebene 2 acht Räume des Zellenblocks, Ebene 3 sieben Versorgungsräume und Ebene 4 sieben Räume des oberen Gefängnisses. Der Generator wählt sieben verschiedene passende Vorlagen und ergänzt acht prozedurale Räume. Ältere Vorlagen mit Folterausstattung gehören zum Zellenblock. In Ebene 4 öffnet die Glockenwinde das Gitter der Reliquienkammer.
+
+## Werkstatt, Archiv und Quartier
+
+Die Palette enthält 20 einzeln platzierbare Gegenstände. Die Auswahl folgt der Nutzung eines Raums.
+
+| Raum | Ausstattung |
+|---|---|
+| Quartier | Strohlager mit Holzrahmen, Doppelstockpritsche, beschlagene Fußtruhe, geflickter Leinenschirm, Stiefelbank |
+| Archiv | Lesepult mit Kettenbuch, Kartenständer, Schriftrollenschrank, Spindel-Buchpresse, Archivwagen |
+| Werkstatt | Schleifbock mit Handkurbel, Amboss auf Eichenstock, Sägebock mit Stamm, Seilwinde, Werkzeugbrett auf Füßen |
+| Versorgung | Wasserfass mit Hahn, Waschzuber mit Waschbrett, offener Salztrog, Krugständer, Kornwaage |
+
+Die zehn überarbeiteten Bodenobjekte behalten ihre bisherigen JSON-IDs, Maße und Kollisionsregeln. Gespeicherte Räume zeigen automatisch die neuen Ansichten.
+
+### Qualitätsprüfung für diese Serie
+
+- **Lesbarkeit im Raum.** Bei normalem Zoom sollen Funktionsdetails wie Kurbel, Auslauf, Leiter und Waagschalen erkennbar sein. Die Sichtprüfung erfolgt auf einem texturierten Boden, auch aus der Rückansicht.
+- **Physischer Maßstab.** Breite, Tiefe und Höhe im Katalog sind die Zielmaße des Blender-Modells. Der Ursprung liegt mittig am Boden. Alle vier Ansichten benutzen dieselbe Kamera und denselben Fußpunkt.
+- **Verhalten im Editor.** Massive Möbel blockieren den Weg. Niedrige Möbel bis 80 cm sind übersteigbar. Unter den zehn Bodenobjekten blockieren nur Schutt und Holzbruch. Rotation und JSON-Rundlauf müssen die gespeicherte Instanz erhalten.
+- **Bildqualität.** Der Test dekodiert vier unterschiedliche transparente 256 × 256-WebP-Ansichten je Modell. Er prüft mindestens sechs Pixel Rand, 800 belegte Pixel, eine Silhouette von mindestens 42 × 30 Pixeln und eine Helligkeits-Standardabweichung von mindestens sechs Graustufen innerhalb der Silhouette.
+- **Ladebudget.** Jede Ansicht darf höchstens 24 KiB belegen. Alle 120 Ansichten zusammen dürfen höchstens 1 MiB groß sein. Der Editor lädt die Ansichten bei Bedarf.
+
+Modelle neu rendern mit `blender -b -t 4 --python-exit-code 1 -P beta/room-editor/blender/workshop.py`. Die Prüfung aus dem Repository-Stamm mit `python beta/room-editor/tests/workshop-quality.py` ausführen (Python mit Pillow und Node.js).

@@ -470,6 +470,43 @@ Object.assign(catalog.furniture['alchemy-work-table'],{tableHeight:.47});
 catalog.tableSettings=settings;
 catalog.tableItems=tableItems;
 catalog.joinery=joinery;
+// Footprint and height in metres; the Blender turntable reads the same dimensions.
+const workshopModels=[
+ ["straw-cot", "Strohlager mit Holzrahmen", 1.96, 0.79, 0.53],
+ ["bunk", "Doppelstockpritsche", 2.03, 0.86, 1.63],
+ ["footlocker", "Beschlagene Fußtruhe", 0.94, 0.52, 0.47],
+ ["screen", "Geflickter Leinenschirm", 1.46, 0.48, 1.62],
+ ["boot-bench", "Stiefelbank", 1.32, 0.48, 0.6],
+ ["lectern", "Lesepult mit Kettenbuch", 0.78, 0.65, 1.18],
+ ["map-rack", "Kartenständer", 1.21, 0.68, 1.51],
+ ["scroll-cabinet", "Schriftrollenschrank", 1.28, 0.49, 1.52],
+ ["copy-press", "Spindel-Buchpresse", 0.93, 0.62, 1.28],
+ ["document-cart", "Archivwagen", 1.09, 0.62, 0.86],
+ ["grindstone", "Schleifbock mit Handkurbel", 1.08, 0.67, 1.02],
+ ["anvil", "Amboss auf Eichenstock", 0.94, 0.54, 0.79],
+ ["sawhorse", "Sägebock mit Stamm", 1.49, 0.73, 0.77],
+ ["rope-winch", "Seilwinde", 1.27, 0.68, 0.94],
+ ["tool-board", "Werkzeugbrett auf Füßen", 1.28, 0.55, 1.35],
+ ["water-butt", "Wasserfass mit Hahn", 0.83, 0.77, 1.18],
+ ["wash-tub", "Waschzuber mit Waschbrett", 1.12, 0.79, 0.7],
+ ["salt-bin", "Offener Salztrog", 1.15, 0.62, 0.67],
+ ["jar-rack", "Krugständer", 1.21, 0.54, 1.33],
+ ["grain-scale", "Kornwaage", 1.12, 0.58, 1.27]
+];
+for(const [id,label,w,h,height] of workshopModels){
+ catalog.furniture[id]={...joinery(id),asset:'assets/workshop/'+id,label,kind:'furniture',footprint:{w,h},height,
+  destroyable:true,vaultable:height<=.8,blocksMovement:true,blocksProjectiles:height>=.8,maxHP:100,render:'blender-ortho-4'};
+}
+const weatheredClutter={
+ 'floor-rubble':'Eingestürztes Bruchsteinmauerwerk','floor-bones':'Verwitterte Knochen',
+ 'floor-rug':'Ausgefranster Wollteppich','floor-chains':'Ankerkette mit Schäkel',
+ 'floor-wood':'Splitterholz mit Schmiedenägeln','floor-moss':'Moospolster mit Pilzen',
+ 'floor-scrolls':'Aufgerollte Urkunde mit Siegel','floor-puddles':'Feuchte Mulde mit Kies',
+ 'floor-pottery':'Tonkrug und glasierte Scherben','floor-cloth':'Verschnürte Säcke auf Packtuch'
+};
+for(const [id,label] of Object.entries(weatheredClutter)){
+ Object.assign(catalog.furniture[id],joinery(id,1.65),{asset:'assets/workshop/'+id,label});
+}
 const preset={
  schema:'mind-dungeon-room/v1',id:'prison-cell-01',
  name:'Gefängniszelle · Musterraum',width:7,height:5,

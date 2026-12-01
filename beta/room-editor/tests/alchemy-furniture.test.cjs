@@ -41,7 +41,7 @@ const expected={
  'floor-pottery': ['floor-pottery',.73,.46],
  'floor-cloth': ['floor-cloth',.71,.52],
 };
-assert.equal(Object.keys(catalog.furniture).length,62,'60 Blender props and 2 procedural ambient emitters');
+assert.equal(Object.keys(catalog.furniture).length,82,'80 Blender props and 2 procedural ambient emitters');
 assert.equal(catalog.furniture['prison-table'].asset,'assets/furniture/table');
 assert.equal(catalog.furniture['prison-chair'].asset,'assets/furniture/chair');
 const build=fs.readFileSync(path.join(root,'blender/build-room-kit.py'),'utf8');
@@ -64,8 +64,8 @@ assert.match(pack,/Legacy CI intentionally counts exactly eight existing \.webp 
 for(const [id,[name,w,h]] of Object.entries(expected)){
  const prop=catalog.furniture[id];
  assert.ok(prop,'Missing catalogue entry '+id);
- assert.equal(prop.asset,'assets/furniture/'+name);
- assert.equal(prop.extension,'png');
+ assert.equal(prop.asset,(id.startsWith('floor-')?'assets/workshop/':'assets/furniture/')+name);
+ assert.equal(prop.extension,id.startsWith('floor-')?'webp':'png');
  assert.equal(prop.render,'blender-ortho-4');
  assert.equal(prop.editorSpriteScale,.5,'Half-size viewport display required');
  assert.equal(prop.footprint.w,w);

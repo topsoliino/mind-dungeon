@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const win={},root=path.resolve(__dirname,'..');vm.runInNewContext(fs.readFileSync(path.join(root,'catalog.js'),'utf8'),{window:win});
 const cat=win.MindRoomKit.catalog,arch=require('../architecture.js'),shape=require('../shape.js'),placement=require('../placement.js'),env=require('../environment.js');
 const room={width:8,height:7,walls:[{x:2,y:0,edge:'north',style:'stone'},{x:0,y:2,edge:'west',style:'stone'}],furniture:[]};
-assert.equal(Object.keys(cat.furniture).length,62);
+assert.equal(Object.keys(cat.furniture).length,82);
 assert.equal(cat.furniture['prison-table'].lights.length,3);
 assert.ok(cat.furniture['prison-table'].footprint.w<1.85);
 assert.ok(cat.furniture['prison-chair'].footprint.w<.78);

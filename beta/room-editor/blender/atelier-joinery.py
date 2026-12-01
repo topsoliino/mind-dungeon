@@ -170,22 +170,23 @@ def ceiling(kind):
             parts[-1].rotation_euler.x=.29+i*.1
 models={'bookcase':4,'supply-shelf':4,'cupboard':4,'ledger':1,'inkset':1,'tankard':1,'oak-beam':4,'broken-beam':4,
         'stone-dais':4,'wood-stage':4,'raised-walkway':4,'sunken-floor':4}
-for kind,frame in models.items():
-    if kind in ('bookcase','supply-shelf','cupboard'):case(kind)
-    elif kind in ('ledger','inkset','tankard'):accessory(kind)
-    elif kind.endswith('beam'):ceiling(kind)
-    else:
-        w,d,e={'stone-dais':(1.8,1.85,.55),'wood-stage':(1.76,1.72,.55),'raised-walkway':(2.16,1.5,.74),'sunken-floor':(1.84,1.72,-.55)}[kind]
-        masonry(kind,w,d,e)
-    pivot=bpy.data.objects.new('Turntable',None)
-    scene.collection.objects.link(pivot)
-    for ob in parts:ob.parent=pivot
-    camera.data.ortho_scale=frame
-    camera.location.z=5.72 if frame==4 else 5.18
-    look(camera,(0,0,.72 if frame==4 else .18))
-    for rot in range(0,360,90):
-        pivot.rotation_euler.z=-math.radians(rot)
-        scene.render.filepath=str(output/f'{kind}-{rot}.webp')
-        bpy.ops.render.render(write_still=True)
-    for ob in parts+[pivot]:bpy.data.objects.remove(ob,do_unlink=True)
-    parts.clear()
+if __name__ == '__main__':
+    for kind,frame in models.items():
+        if kind in ('bookcase','supply-shelf','cupboard'):case(kind)
+        elif kind in ('ledger','inkset','tankard'):accessory(kind)
+        elif kind.endswith('beam'):ceiling(kind)
+        else:
+            w,d,e={'stone-dais':(1.8,1.85,.55),'wood-stage':(1.76,1.72,.55),'raised-walkway':(2.16,1.5,.74),'sunken-floor':(1.84,1.72,-.55)}[kind]
+            masonry(kind,w,d,e)
+        pivot=bpy.data.objects.new('Turntable',None)
+        scene.collection.objects.link(pivot)
+        for ob in parts:ob.parent=pivot
+        camera.data.ortho_scale=frame
+        camera.location.z=5.72 if frame==4 else 5.18
+        look(camera,(0,0,.72 if frame==4 else .18))
+        for rot in range(0,360,90):
+            pivot.rotation_euler.z=-math.radians(rot)
+            scene.render.filepath=str(output/f'{kind}-{rot}.webp')
+            bpy.ops.render.render(write_still=True)
+        for ob in parts+[pivot]:bpy.data.objects.remove(ob,do_unlink=True)
+        parts.clear()
