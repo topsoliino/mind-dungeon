@@ -59,7 +59,17 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-motion-server.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
-          if python3 -c "import json; a=json.load(open('beta/art/sabre-animation/manifest.json')); b=json.load(open('beta/art/sabre-animation/motion/manifest.json')); assert a.get('revision') in (6,7) and a.get('changedClips')==['run'] and b.get('animationRevision') in (5,6)"; then
+          if python3 -c "import json; a=json.load(open('beta/art/sabre-animation/manifest.json')); b=json.load(open('beta/art/sabre-animation/motion/manifest.json')); assert a.get('revision')==8 and a.get('runSourceRevision')==4 and b.get('animationRevision') in (7,8)"; then
+            mkdir -p motion/iso
+            for clip in ${{ matrix.clips }}; do
+              if [ "$clip" = run ]; then
+                cp beta/art/sabre-animation/motion-v4/iso/run.mp4 motion/iso/run.mp4
+                cmp beta/art/sabre-animation/motion-v4/iso/run.mp4 motion/iso/run.mp4
+              else
+                cp "beta/art/sabre-animation/motion/iso/$clip.mp4" motion/iso/
+              fi
+            done
+          elif python3 -c "import json; a=json.load(open('beta/art/sabre-animation/manifest.json')); b=json.load(open('beta/art/sabre-animation/motion/manifest.json')); assert a.get('revision') in (6,7) and a.get('changedClips')==['run'] and b.get('animationRevision') in (5,6)"; then
             mkdir -p motion/iso
             for clip in ${{ matrix.clips }}; do
               if [ "$clip" = run ]; then
@@ -111,7 +121,7 @@ jobs:
           views=['iso']
           # Preserve the exact published V5 before replacing any review media.
           old=json.loads((p/'manifest.json').read_text()) if (p/'manifest.json').exists() else {}
-          if old.get('animationRevision') in (5,6) and m.get('revision') in (6,7) and old['animationRevision']<m['revision']:
+          if old.get('animationRevision') in (5,6,7) and m.get('revision') in (6,7,8) and old['animationRevision']<m['revision']:
               archive=root/('motion-v'+str(old['animationRevision']))
               if not archive.exists():shutil.copytree(p,archive)
               assert json.loads((archive/'manifest.json').read_text())['animationRevision']==old['animationRevision']
@@ -126,6 +136,9 @@ jobs:
                   d=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames,codec_name','-of','json',str(f)]))['streams'][0]
                   expected=c['frames']-int(c['loop'])
                   assert d['codec_name']=='h264' and d['width']==d['height']==640 and d['r_frame_rate']=='30/1' and int(d['nb_frames'])==expected,(f,d,expected)
+                  if m.get('revision')==8:
+                      original=(root/'motion-v4/iso/run.mp4') if c['id']=='run' else dest/f.name
+                      assert f.read_bytes()==original.read_bytes(),('unexpected changed video',c['id'])
                   shutil.copy2(f,dest/f.name)
           (p/'manifest.json').write_text(json.dumps({**m,'revision':4+m['revision'],'animationRevision':m['revision'],'views':views,'width':640,'height':640,'fps':30,'sourceSha256':hashlib.sha256((root/'sabre-animated.glb.gz').read_bytes()).hexdigest()},indent=2))
           print('Validated all 11 full-detail isometric videos')
@@ -137,7 +150,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           base=$(git rev-parse HEAD)
           cp -a beta/art/sabre-animation/motion /tmp/sabre-motion
-          for rev in 5 6; do if test -d beta/art/sabre-animation/motion-v$rev; then cp -a beta/art/sabre-animation/motion-v$rev /tmp/sabre-motion-v$rev; fi; done
+          for rev in 5 6 7; do if test -d beta/art/sabre-animation/motion-v$rev; then cp -a beta/art/sabre-animation/motion-v$rev /tmp/sabre-motion-v$rev; fi; done
           for n in 1 2 3; do
             git fetch origin main
             if ! git diff --quiet "$base" origin/main -- beta/art/sabre-animation/sabre-animated.glb.gz tools/bake-sabre-iso-group.mjs tools/bake-sabre-motion.html; then
@@ -147,7 +160,7 @@ jobs:
             mkdir -p beta/art/sabre-animation/motion
             cp -a /tmp/sabre-motion/. beta/art/sabre-animation/motion/
             git add beta/art/sabre-animation/motion/
-            for rev in 5 6; do
+            for rev in 5 6 7; do
               if test -d /tmp/sabre-motion-v$rev; then
                 mkdir -p beta/art/sabre-animation/motion-v$rev
                 cp -a /tmp/sabre-motion-v$rev/. beta/art/sabre-animation/motion-v$rev/
