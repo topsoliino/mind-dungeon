@@ -1,0 +1,84 @@
+name: Verify and accelerate V4 model atelier
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/check-sabre-atelier.yml
+      - beta/sabre-atelier.html
+permissions:
+  contents: write
+concurrency:
+  group: sabre-atelier-browser
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compress already published V4 asset
+        run: |
+          python3 - <<'PY'
+          import gzip, json, pathlib
+          p=pathlib.Path('beta/art/sabre-rebirth')
+          assert json.loads((p/'manifest.json').read_text())['revision']==4
+          data=(p/'sabre-skeleton.glb').read_bytes()
+          out=p/'sabre-skeleton-v4.glb.gz'
+          out.write_bytes(gzip.compress(data,compresslevel=6,mtime=0))
+          assert gzip.decompress(out.read_bytes())==data
+          print('GLB bytes:',len(data),'gzip bytes:',out.stat().st_size)
+          PY
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+      - name: Exercise viewer, material switching and rotation
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try {
+            const page=await browser.newPage({viewport:{width:1280,height:900}});
+            page.on('pageerror',e=>console.error('PAGE ERROR',e));
+            page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log(m.type(),m.text())});
+            await page.goto('http://127.0.0.1:8765/beta/sabre-atelier.html');
+            await page.waitForFunction(()=>window.sabreReady===true,{},{timeout:120000});
+            await page.locator('[data-view="head"]').click();
+            await page.locator('#mode').selectOption('clay');
+            await page.locator('#mode').selectOption('pbr');
+            await page.waitForTimeout(1000);
+            await page.screenshot({path:'sabre-atelier-browser.png'});
+            console.log(await page.locator('#stats').innerText());
+            if(await page.locator('#status').innerText())throw Error('Viewer did not clear loading state');
+          } finally {await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sabre-atelier-browser-check
+          path: sabre-atelier-browser.png
+      - name: Publish losslessly compressed browser asset
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          cp beta/art/sabre-rebirth/sabre-skeleton-v4.glb.gz /tmp/sabre-skeleton-v4.glb.gz
+          for n in 1 2 3; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- beta/art/sabre-rebirth/sabre-skeleton.glb beta/art/sabre-rebirth/manifest.json beta/sabre-atelier.html; then
+              echo 'Source changed; newer test required'; exit 1
+            fi
+            git reset --hard origin/main
+            cp /tmp/sabre-skeleton-v4.glb.gz beta/art/sabre-rebirth/
+            git add beta/art/sabre-rebirth/sabre-skeleton-v4.glb.gz
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish losslessly compressed V4 browser model"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
