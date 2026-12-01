@@ -2,7 +2,7 @@
 // are unavailable. Orthographic shaded geometry, cached poses, no GPU context.
 (function(root){
 'use strict';
-const cache=new Map(),TAU=Math.PI*2,ELEV=Math.atan(1/Math.sqrt(2)),S=55;
+const cache=new Map(),TAU=Math.PI*2,ELEV=Math.atan(1/Math.sqrt(2)),S=72;
 const lens={short:1.10,medium:1.52,long:1.94,morningstar:1.43};
 const plus=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -98,7 +98,8 @@ function frame(variant,dir,clip,phase){
 function draw(e,pose,iso,groundRise=0){
  const view=iso.viewAngle(e.facing??e.angle??0),yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEV));
  const dir=((Math.round(-yaw/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?4:8;
- const phase=Math.min(steps-1,Math.floor(Math.max(0,pose.t||0)%1*steps)),key='ash-fallback-'+e.ash+'-'+dir+'-'+clip+'-'+phase;
+ const looping=clip==='idle'||clip==='run'||clip.startsWith('climb'),progress=Math.max(0,pose.t||0);
+ const phase=Math.min(steps-1,Math.floor((looping?progress%1:Math.min(1,progress))*steps)),key='ash-fallback-'+e.ash+'-'+dir+'-'+clip+'-'+phase;
  let image=cache.get(key);if(!image){image=frame(e.ash,dir,clip,phase/(steps-1));cache.set(key,image);if(cache.size>240)cache.delete(cache.keys().next().value);}
  const p=iso.toView(e.x,e.y,(e.alleyZ||0)+groundRise);
  return {image,key,x:p.x,y:p.y,width:210,height:210,originX:.5,originY:211/256,depth:p.y};
