@@ -314,7 +314,23 @@ export async function loadEnemyRigs({only=null}={}){
   }
   // A stale rear-facing snapshot is worse than a motion-matched fallback.
   // Avoid showing a neutral or opposite-facing GLB while GPU budget is busy.
-  if(ash&&(!Number.isFinite(state.facing)||Math.cos(state.facing-facing)<Math.cos(Math.PI/4)))return null;
+  if(ash&&state.last!==signature){
+   // Never switch an already visible Warden to a different art style.
+   // Under load use the nearest cached pose of THIS Blender rig. A
+   // turn/strike pose is preferred to a stale rear-facing locomotion pose.
+   let best=null,score=Infinity;
+   for(const [key,image] of frames){
+    const [kit,clip,steps,pose,view]=key.split('|');if(kit!==type)continue;
+    const angle=preview?Number(view)/300:Number(view)*TAU/32;
+    const facingError=1-Math.cos(angle-facing);
+    const phaseError=Math.abs(Number(pose)/Number(steps)-t);
+    const cost=facingError*6+(clip===selection.clip?0:1.6)+phaseError*.7;
+    if(cost<score){score=cost;best={key,image,angle};}
+   }
+   if(best&&(!Number.isFinite(state.facing)||score<(1-Math.cos(state.facing-facing))*6+1.6)){
+    state.lastImage=best.image;state.lastKey=poseKey(best.key);state.facing=best.angle;
+   }
+  }
   const p=iso.toView(enemy.x,enemy.y,enemy.alleyZ||0);
   const feet=iso.toView(enemy.x,enemy.y,0).y;
   const size=displaySize*(enemy.size||1);
