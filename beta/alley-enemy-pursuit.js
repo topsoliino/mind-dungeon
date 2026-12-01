@@ -195,6 +195,9 @@ window.AlleyEnemyPursuit=(()=>{
    }
    e.alleyZ=(ownFloor(e)-base())*height;
    const seen=inSight(e,hero);
+   // A committed Warden strike must finish its release and follow-through
+   // even if the hero dodges behind cover; damage still requires clear sight.
+   if(e.ashAction&&!protectedHero(hero)&&ownFloor(e)===heroFloor()&&!seen)return false;
    if(seen){
     e.alleyLastSeen={...point(hero),floor:heroFloor(),time:now};
     e.alleyMode='chase';e.alleySearch=null;
