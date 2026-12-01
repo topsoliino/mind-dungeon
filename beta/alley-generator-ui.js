@@ -280,5 +280,17 @@ function drawMap(canvas,g,hero,iso){
  for(const link of v?.connectors??[]){const p=upper?link.top:link.bottom;dot(...xy(p.x,p.y),link.kind==='ladder'?'#aab9cf':'#70bdc7',4);}
  dot(...xy(hero.x/48,hero.y/48),'#f3d9a1',6);
 }
-window.AlleyGeneratorUI={mount,drawMap};
+function drawTerrainMap(canvas,terrain,hero){
+ const c=canvas.getContext('2d'),size=terrain.diagnostic??{width:1500,height:1350},step=15;
+ const scale=Math.min((canvas.width-72)/size.width,(canvas.height-72)/size.height);
+ const left=(canvas.width-size.width*scale)/2,top=(canvas.height-size.height*scale)/2;
+ const colors={walk:'#55674c',strain:'#6f7250',slide:'#827452','cliff-slide':'#675b51',border:'#272e2c',death:'#294955'};
+ c.fillStyle='#111719';c.fillRect(0,0,canvas.width,canvas.height);
+ for(let y=0;y<size.height;y+=step)for(let x=0;x<size.width;x+=step){
+  const cell=terrain.surfaceAt(x+step/2,y+step/2);
+  c.fillStyle=colors[cell.zone]??colors.walk;c.fillRect(left+x*scale,top+y*scale,step*scale+.2,step*scale+.2);
+ }
+ c.beginPath();c.arc(left+hero.x*scale,top+hero.y*scale,6,0,Math.PI*2);c.fillStyle='#f3d9a1';c.fill();c.strokeStyle='#e6eddb';c.stroke();
+}
+window.AlleyGeneratorUI={mount,drawMap,drawTerrainMap};
 })();
