@@ -316,7 +316,7 @@ function extend(map){
 function structuralWallAt(u,v){
  const contains=([l,t,r,b])=>u>=l&&u<=r&&v>=t&&v<=b;
  const room=rooms[occ.get(key(Math.floor(u),Math.floor(v)))]?.authored;
- if(room?.floor===prison.storey-1){
+ if(room&&room.floor===(prison?.storey??1)-1){
   for(const [l,t,r,b] of room.t.walls){
    const box=[l+room.x,t+room.y,r+room.x,b+room.y];if(contains(box))return box;
   }
