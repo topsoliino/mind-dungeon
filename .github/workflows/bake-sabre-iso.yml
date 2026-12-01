@@ -1,13 +1,14 @@
 name: Bake isometric sabre review in parallel
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Build V4 sabre animation atelier]
+    types: [completed]
   push:
     branches: [main]
     paths:
       - tools/bake-sabre-motion.html
       - tools/bake-sabre-iso-group.mjs
-      - beta/art/sabre-animation/sabre-animated.glb.gz
-      - .github/workflows/bake-sabre-iso.yml
 permissions:
   contents: write
 concurrency:
@@ -15,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -31,6 +33,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Install pinned browser
         run: npm install --no-save --package-lock=false playwright@1.51.1
       - uses: actions/cache@v4
@@ -67,6 +71,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/download-artifact@v4
         with:
           pattern: iso-batch-*
@@ -104,7 +110,7 @@ jobs:
                   expected=c['frames']-int(c['loop'])
                   assert d['codec_name']=='h264' and d['width']==d['height']==640 and d['r_frame_rate']=='30/1' and int(d['nb_frames'])==expected,(f,d,expected)
                   shutil.copy2(f,dest/f.name)
-          (p/'manifest.json').write_text(json.dumps({**m,'revision':4,'views':views,'width':640,'height':640,'fps':30,'sourceSha256':hashlib.sha256((root/'sabre-animated.glb.gz').read_bytes()).hexdigest()},indent=2))
+          (p/'manifest.json').write_text(json.dumps({**m,'revision':4+m['revision'],'animationRevision':m['revision'],'views':views,'width':640,'height':640,'fps':30,'sourceSha256':hashlib.sha256((root/'sabre-animated.glb.gz').read_bytes()).hexdigest()},indent=2))
           print('Validated all 11 full-detail isometric videos')
           PY
       - name: Publish only review media
