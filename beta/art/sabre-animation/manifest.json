@@ -1,7 +1,11 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 5,
+  "revision": 6,
+  "versionLabel": "V5.1",
+  "changedClips": [
+    "run"
+  ],
   "fps": 30,
   "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
   "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
@@ -186,5 +190,73 @@
     }
   ],
   "rigBones": 96,
-  "skinnedMeshes": 4
+  "skinnedMeshes": 4,
+  "runContinuity": {
+    "pelvis": {
+      "maxAngularStepDeg": 3.438,
+      "seamAngularStepDeg": 1.563,
+      "maxTranslationStepM": 0.02842,
+      "seamTranslationStepM": 0.02842
+    },
+    "chest": {
+      "maxAngularStepDeg": 3.021,
+      "seamAngularStepDeg": 1.108,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "upper_arm.R": {
+      "maxAngularStepDeg": 14.302,
+      "seamAngularStepDeg": 5.38,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "forearm.R": {
+      "maxAngularStepDeg": 4.096,
+      "seamAngularStepDeg": 0.621,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "hand.R": {
+      "maxAngularStepDeg": 15.235,
+      "seamAngularStepDeg": 2.052,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "thigh.R": {
+      "maxAngularStepDeg": 19.028,
+      "seamAngularStepDeg": 10.198,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "shin.R": {
+      "maxAngularStepDeg": 33.949,
+      "seamAngularStepDeg": 11.383,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "foot.R": {
+      "maxAngularStepDeg": 16.397,
+      "seamAngularStepDeg": 2.728,
+      "maxTranslationStepM": 1e-05,
+      "seamTranslationStepM": 0.0
+    },
+    "thigh.L": {
+      "maxAngularStepDeg": 18.567,
+      "seamAngularStepDeg": 11.509,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "shin.L": {
+      "maxAngularStepDeg": 30.592,
+      "seamAngularStepDeg": 24.262,
+      "maxTranslationStepM": 0.0,
+      "seamTranslationStepM": 0.0
+    },
+    "foot.L": {
+      "maxAngularStepDeg": 18.038,
+      "seamAngularStepDeg": 9.559,
+      "maxTranslationStepM": 1e-05,
+      "seamTranslationStepM": 0.0
+    }
+  }
 }
