@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mind Dungeon | Gameplay Sprite Atelier</title><style>
+*{box-sizing:border-box}body{margin:0;color:#e5ded2;background:#171615;font:14px system-ui}header{padding:18px;border-bottom:1px solid #49423b}h1{font-size:23px;margin:0}p,small{color:#b9ada0}main{display:grid;grid-template-columns:1fr 300px;gap:12px;padding:12px}canvas{width:100%;height:auto;background:#20201e;border:1px solid #49423b;display:block}aside{background:#24211e;padding:14px}label{display:block;margin:12px 0}input,select,button{accent-color:#b9956c}select,button{background:#302b25;color:#e5ded2;padding:8px;border:1px solid #65584b;border-radius:4px}select,input[type=range]{width:100%}a{color:#d8b99a}#stats{white-space:pre-line;font-variant-numeric:tabular-nums} @media(max-width:780px){main{grid-template-columns:1fr}}</style></head>
+<body><header><h1>Gameplay Sprite Atelier · Säbelskelett</h1><p>Freigegebene Animation V5.3 · 32 Richtungen · echte Offline-3D-Sprites · kein Echtzeit-3D</p></header>
+<main><section><canvas id="canvas" width="960" height="600"></canvas><p id="status">Prüfe veröffentlichte Gameplay-Assets …</p><p id="stats"></p></section><aside>
+<label>Animation<select id="clip"></select></label><label>Richtung <output id="heading">0°</output><input id="direction" type="range" min="0" max="31" value="4"></label>
+<label>Wiedergabe<select id="speed"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></label>
+<button id="play">Pause</button> <button id="restart">Neustart</button>
+<label>Zeitleiste<input id="time" type="range" min="0" max="1" step=".001" value="0"></label>
+<label><input id="root" type="checkbox" checked> Root Motion simulieren</label>
+<label>Darstellung<select id="size"><option value="1" selected>Spielgröße 1×</option><option value="2">Detail 2×</option><option value="3">Detail 3×</option></select></label>
+<label>Anzahl gleichzeitig sichtbarer Gegner<select id="count"><option>1</option><option>8</option><option>16</option><option>32</option></select></label>
+<p>Der Lasttest zeichnet dieselben Gameplay-Sprites in Canvas 2D; er misst nicht die vollständige Dungeon-Simulation.</p><p><a href="./sabre-motion-atelier.html">Freigegebene Originalanimationen</a></p></aside></main>
+<script type="module">
+import {SabreGameSprites} from './sabre-game-sprites.js';
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+let engine,playing=true,t=0,last=performance.now(),frames=0,stamp=last,fps=0,serial=0,drawn=0;
+function floor(){ctx.fillStyle='#252523';ctx.fillRect(0,0,960,600);ctx.strokeStyle='#363631';ctx.lineWidth=1;for(let i=-16;i<17;i++){ctx.beginPath();ctx.moveTo(480+i*58-600,0);ctx.lineTo(480+i*58+600,600);ctx.stroke();ctx.beginPath();ctx.moveTo(480+i*58+600,0);ctx.lineTo(480+i*58-600,600);ctx.stroke()}}
+async function preload(){if(!engine)return;const ticket=++serial,id=$('clip').value,row=+$('direction').value;await engine.ensure(id,row);if(ticket===serial)$('status').textContent='Sprites bereit';}
+$('clip').onchange=()=>{t=0;void preload()};$('direction').oninput=()=>{ $('heading').value=Math.round(+$('direction').value*360/32)+'°';void preload()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Abspielen'};$('restart').onclick=()=>{t=0;playing=true;$('play').textContent='Pause'};$('time').oninput=()=>{t=+$('time').value;playing=false;$('play').textContent='Abspielen'};
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;frames++;if(now-stamp>=1000){fps=frames*1000/(now-stamp);frames=0;stamp=now}
+ floor();
+ if(engine){const id=$('clip').value,c=engine.clips.get(id),direction=+$('direction').value,n=+$('count').value,scale=+$('size').value;
+ if(playing)t+=dt*+$('speed').value;if(t>=c.duration)t=c.loop?t%c.duration:0;
+ $('time').max=c.duration;$('time').value=t;
+ drawn=0;
+ for(let i=0;i<n;i++){
+  const cols=n===1?1:Math.ceil(Math.sqrt(n*1.6)),rows=Math.ceil(n/cols),x=n===1?480:80+(i%cols)*800/Math.max(1,cols-1),y=n===1?340:95+Math.floor(i/cols)*420/Math.max(1,rows-1),time=(t+i*.061)%c.duration;
+  let dx=0,dy=0;if($('root').checked){const [a,b]=engine.rootMotion(id,time),theta=direction*Math.PI*2/32;dx=(a*Math.cos(theta)+b*Math.sin(theta))*36;dy=(b*Math.cos(theta)-a*Math.sin(theta))*36/Math.sqrt(3)}
+  ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x+dx,y+dy,15*scale,5*scale,0,0,Math.PI*2);ctx.fill();
+  if(engine.draw(ctx,id,time,direction,x+dx,y+dy,engine.manifest.displaySize*scale))drawn++;
+ }
+ const s=engine.stats();$('stats').textContent='Canvas-FPS: '+fps.toFixed(1)+' | gezeichnet: '+drawn+'/'+n+' | dekodierte Seiten: '+s.pages+' | Cache: '+(s.decodedBytes/1048576).toFixed(1)+' / '+(s.maxDecodedBytes/1048576).toFixed(0)+' MiB';
+ }requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+try{engine=await SabreGameSprites.load();for(const c of engine.manifest.clips){const o=document.createElement('option');o.value=c.id;o.textContent=c.label+' · '+c.frames+' Frames';$('clip').append(o)}$('clip').value='idle';$('direction').oninput();await preload();window.sabreGameAtelier={engine,drawn:()=>drawn,select:async(id,row=4)=>{$('clip').value=id;$('direction').value=row;t=0;await preload()},stats:()=>({fps,drawn,...engine.stats()})};window.sabreGameReady=true}catch(e){$('status').textContent='Gameplay-Assets noch nicht vollständig veröffentlicht: '+e.message;console.warn(e)}
+</script></body></html>
