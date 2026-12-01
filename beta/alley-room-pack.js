@@ -141,6 +141,45 @@ function waterDepth(x,y){
   depth=Math.max(depth,root.MindRoomLevelDesign.normalize(cat.furniture[o.type],o.design).depth);
  return depth;
 }
-root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth,terrainStep};
+// Continuous segment/footprint intersection shared by ranged object hits.
+function segmentBox(ax,ay,bx,by,box){
+ let enter=0,exit=1;
+ for(const [a,d,lo,hi] of [[ax,bx-ax,box.left,box.right],[ay,by-ay,box.top,box.bottom]]){
+  if(Math.abs(d)<1e-9){if(a<lo||a>hi)return null;continue;}
+  const t1=(lo-a)/d,t2=(hi-a)/d;
+  enter=Math.max(enter,Math.min(t1,t2));exit=Math.min(exit,Math.max(t1,t2));
+  if(enter>exit)return null;
+ }
+ return enter;
+}
+function sweepFurniture(ax,ay,bx,by,floor){
+ const g=root.AlleyGenerator,p=root.RockyCoastPrison;
+ if(!p?.enabled||p.isExterior||!g||floor!==p.storey-1)return null;
+ const v=root.AlleyVertical?.state;
+ if(v?.floor||v?.transition||v?.stairRide)return null;
+ let first=null;
+ // At most a few neighboring cells per 6px projectile substep.
+ const rooms=new Set();
+ for(let u=Math.floor((Math.min(ax,bx)-2)/48);u<=Math.floor((Math.max(ax,bx)+2)/48);u++)
+  for(let w=Math.floor((Math.min(ay,by)-2)/48);w<=Math.floor((Math.max(ay,by)+2)/48);w++){
+   const a=g.rooms[g.roomAt(u,w)]?.authored;if(a?.floor===floor)rooms.add(a);
+  }
+ for(const a of rooms)for(const o of a.t.data.furniture){
+  const spec=cat.furniture[o.type];
+  if(!spec||spec.designKind||a.removed.has(o.id)||!(o.destroyable??spec.destroyable))continue;
+  const b=placement.bounds(o,cat),pad=2;
+  const box={left:(a.x+b.left)*48-pad,right:(a.x+b.right)*48+pad,top:(a.y+b.top)*48-pad,bottom:(a.y+b.bottom)*48+pad};
+  const t=segmentBox(ax,ay,bx,by,box);
+  if(t===null||first&&t>=first.t)continue;
+  first={a,o,spec,t,x:ax+(bx-ax)*t,y:ay+(by-ay)*t};
+ }
+ return first;
+}
+function withoutFurniture(hit,read){
+ const {a,o}=hit,wasRemoved=a.removed.has(o.id);
+ a.removed.add(o.id);
+ try{return read();}finally{if(!wasRemoved)a.removed.delete(o.id);}
+}
+root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth,terrainStep,segmentBox,sweepFurniture,withoutFurniture};
 })(window);
 
