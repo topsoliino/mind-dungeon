@@ -129,6 +129,32 @@ window.DungeonEnemies = (() => {
  function alert(enemy){
   enemy.alerted=true;enemy.aggro=chaseSeconds;
  }
+ function ashEncounters(generator,scene,occupied,storey=0){
+  if(generator.dungeonLevel<2||generator.dungeonLevel>4)return [];
+  let seed=((Number(generator.seed)||1)+Math.imul(storey+1,7919))>>>0;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const rooms=(generator.rooms||[]).filter(r=>r.kind==='raum'&&r.cells?.length);
+  const order=rooms.map(room=>({room,roll:random()})).sort((a,b)=>a.roll-b.roll);
+  const results=[],limit=generator.dungeonLevel===4?4:3;
+  for(const {room} of order){
+   const count=random()<.42?2:1;
+   const mixed=occupied.some(p=>p.roomId===room.id);
+   if(mixed&&random()<.38)continue;
+   const cells=room.cells.map(([x,y])=>({x:(x+.5)*48,y:(y+.5)*48,roll:random()})).sort((a,b)=>a.roll-b.roll);
+   let added=0;
+   for(const p of cells){
+    if(results.length>=limit||added>=count)break;
+    if(Math.hypot(p.x-scene.spawn.x,p.y-scene.spawn.y)<190||
+       occupied.concat(results).some(q=>Math.hypot(q.x-p.x,q.y-p.y)<76)||
+       !scene.walkable(p.x,p.y,22)||!scene.routeTo(scene.spawn,p))continue;
+    const type=ASH_SHORT+Math.floor(random()*4);
+    results.push({x:p.x,y:p.y,roomId:room.id,type,ash:['short','medium','long','morningstar'][type-ASH_SHORT],
+     spawnIndex:results.length});added++;
+   }
+   if(results.length>=limit)break;
+  }
+  return results;
+ }
  function boneDrop(enemy,random){
   if(enemy.type!==SKELETON&&enemy.type!==ARCHER)return null;
   const large=enemy.boss||enemy.size>=1.2;
@@ -136,5 +162,5 @@ window.DungeonEnemies = (() => {
   const bundle=large&&random()<.5?3:1;
   return {kind:'bones',id:'bones',rarity:'common',bundle,source:'Skelettbeute'};
  }
- return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,ASH_SHORT,ASH_MEDIUM,ASH_LONG,ASH_MORNINGSTAR,isAsh,isOrc};
+ return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,ASH_SHORT,ASH_MEDIUM,ASH_LONG,ASH_MORNINGSTAR,isAsh,ashEncounters,isOrc};
 })();
