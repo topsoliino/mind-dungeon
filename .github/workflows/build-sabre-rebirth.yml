@@ -41,9 +41,14 @@ jobs:
           assert len(d.get('images',[]))>=15, 'Missing PBR texture exports'
           assert not d.get('animations'), 'No animations in model review stage'
           assert (p/'sabre-skeleton.blend').stat().st_size>100000
-          assert (p/'front-study.png').stat().st_size>10000
+          for name in ('front-study.png','side-study.png','back-study.png','head-study.png','anatomy-study.png','anatomy-side.png'):
+              assert (p/name).stat().st_size>10000,name
           m=json.loads((p/'manifest.json').read_text())
           assert m['plannedBones']>=70 and not m['animated']
+          assert m['revision']==2 and m['ribPairs']==12
+          import re
+          ribs=[x['name'] for x in d['nodes'] if re.fullmatch(r'Rib [LR] (0[1-9]|1[0-2])',x.get('name',''))]
+          assert len(ribs)==len(set(ribs))==24,ribs
           print(m)
           PY
       - uses: actions/upload-artifact@v4
