@@ -172,7 +172,7 @@ CLIPS=[
  ('spin_slash','Drehung + Hieb',1.40,False,[('impact',.76)]),
  ('hit','Treffer erleiden',.70,False,[('hit',.10)]),
  ('hit_ground','Treffer + zu Boden',1.65,False,[('hit',.12),('ground_contact',.90)]),
- ('run','Rennen',.76,True,[('right_contact',0),('right_takeoff',.2964),('left_contact',.38),('left_takeoff',.6764)]),
+ ('run','Rennen',.80,True,[('right_contact',0),('right_takeoff',.312),('left_contact',.40),('left_takeoff',.712)]),
  ('backstep','Rückwärtssprung',1.04,False,[('takeoff',.24),('landing',.63)]),
  ('death','Sterben + Auseinanderfallen',2.55,False,[('hit',.12),('collapse',.78),('settle',2.35)])
 ]
@@ -255,7 +255,9 @@ def profile(kind,t,duration):
         ph=(t/duration)%.5
         # At contact the pelvis absorbs the load; extension drives the next
         # step. True unsupported flight in the run (22% of the stride cycle).
-        flight=gait_flight(t,duration) if run else 0.
+        # Run uses one continuous pelvis height curve; no independent root
+        # pulse on the last 2-3 flight frames before each contact.
+        flight=0.
         support=1 if (t/duration)%1<.5 else -1
         compress=sin(pi*min(1,ph/(.39 if run else .5)))**(2 if run else 1.65)
         swing=cos(phase-.22)
@@ -269,6 +271,11 @@ def profile(kind,t,duration):
                  locomotion=True,arm_swing=.91 if run else .50,phase=phase,
                  blade=(-.45,-.53,-.54) if not run else (-.50,.08,-.78),
                  blade_roll=.10+.09*sin(phase-.35))
+        if run:
+            # Equal 12-frame steps. Lowest pelvis shortly after contact,
+            # highest near push-off, descending through the next contact.
+            # The vertical trajectory is periodic and continuously differentiable.
+            p['drop']=.091+.031*cos(4*pi*(t/duration-.115))
         for side in ('R','L'):
             y,z,pitch=gait(t,duration,run,side);p['feet'][side]=((-.135 if side=='R' else .135),y,.105+z,pitch)
     elif kind in ('slash','double_slash','dash_slash','spin_slash'):
@@ -419,9 +426,7 @@ def body(kind,t,duration):
     pelvis=transform(V((0,0,.94-p['drop']))+V(p['shift']))
     # Avoid unreachable support targets: lower the pelvis just enough to
     # preserve leg length and floor contact without flattening the stride.
-    if kind=='run':
-        pelvis.z-=run_support_smooth(t,duration)
-    elif p['locomotion']:
+    if p['locomotion'] and kind!='run':
         correction=0.
         for side in ('R','L'):
             x,y,z,pitch=p['feet'][side]
@@ -657,7 +662,7 @@ def scatter(t,data):
 # Bake keyframes on each pose bone; all clips independent and loop boundaries
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
-manifest={'stage':'animation-review','modelRevision':4,'revision':6,'versionLabel':'V5.1','changedClips':['run'],'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+manifest={'stage':'animation-review','modelRevision':4,'revision':7,'versionLabel':'V5.2','changedClips':['run'],'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
 # Cache actual sampled transforms independently for each clip. Hash the shared
 # solver and only the applicable profile branch; changing a slash does not
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
@@ -745,7 +750,31 @@ for kind,label,duration,loop,events in CLIPS:
                 right=(gait(tt+eps,duration,True,side)[0]-y0)/eps
                 assert abs(left-right)<.015,(side,phase,left,right)
         assert abs(run_support_smooth(0,duration)-run_support_smooth(duration,duration))<1e-6
+        # Reconstruct the exported world-space root/pelvis transforms from
+        # sampled local channels; a matching first/last frame alone is not
+        # sufficient. Bound vertical velocity and frame-to-frame acceleration
+        # throughout both contacts and every other frame of the cycle.
+        def sample_world(name,i):
+            bone=rig.data.bones[name]
+            row=samples[name][i]
+            basis=Matrix.LocRotScale(V(row[:3]),Quaternion(row[3:7]),V(row[7:10]))
+            if bone.parent and bone.parent.name in samples:
+                return sample_world(bone.parent.name,i)@rest[bone.parent.name].inverted()@rest[name]@basis
+            return rest[name]@basis
+        heights=[sample_world('pelvis',i).translation.z for i in range(count)]
+        root_heights=[sample_world('root',i).translation.z for i in range(count)]
+        steps=[b-a for a,b in zip(heights,heights[1:])]
+        accelerations=[abs(steps[i]-steps[i-1]) for i in range(len(steps))]
+        assert max(root_heights)-min(root_heights)<1e-5,root_heights
+        assert max(abs(v) for v in steps)<.019,steps
+        assert max(accelerations)<.012,accelerations
+        assert abs(heights[0]-heights[-1])<1e-6
+        assert count==25 and abs(duration/2-.4)<1e-8
+        contact=12
+        assert heights[contact+1]<heights[contact] and heights[contact]<heights[contact-1],heights[contact-2:contact+3]
         manifest['runContinuity']=report
+        manifest['runVerticalAudit']={'fps':30,'rootHeightRangeM':round(max(root_heights)-min(root_heights),6),'pelvisHeightsM':[round(v,5) for v in heights],'maxHeightStepM':round(max(abs(v) for v in steps),6),'maxStepChangeM':round(max(accelerations),6),'leftContactFrame':contact+1,'leftContactHeightsM':[round(v,5) for v in heights[contact-2:contact+3]]}
+        print('RUN VERTICAL AUDIT',json.dumps(manifest['runVerticalAudit']),flush=True)
         print('RUN CONTINUITY',json.dumps(report),flush=True)
     # Blender 4.3 uses legacy action curves. Allocate points in bulk to avoid
     # millions of individual insertions and repeated dependency graph updates.
