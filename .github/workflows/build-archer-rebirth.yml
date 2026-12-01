@@ -1,0 +1,150 @@
+name: Build skeleton archer model atelier
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/build-archer-rebirth.py
+      - beta/archer-atelier.html
+      - .github/workflows/build-archer-rebirth.yml
+permissions:
+  contents: write
+concurrency:
+  group: archer-rebirth-review
+  cancel-in-progress: true
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source
+        run: python3 -m py_compile tools/build-archer-rebirth.py
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mind-dungeon/blender-4.3.2
+          key: blender-official-4.3.2-linux-x64-v1
+      - name: Provision pinned Blender without apt
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$HOME/.cache/mind-dungeon/blender-4.3.2"
+          if ! test -x "$dir/blender"; then
+            mkdir -p "$dir"
+            archive=$(mktemp --suffix=.tar.xz)
+            trap 'rm -f "$archive"' EXIT
+            curl --fail --location --retry 2 --retry-max-time 180 --connect-timeout 15 --max-time 120 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o "$archive"
+            tar -xJf "$archive" --strip-components=1 -C "$dir"
+          fi
+          "$dir/blender" --version
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Fetch pinned anatomical geometry
+        run: |
+          curl -fL --retry 3 --max-time 60 https://raw.githubusercontent.com/organui/skeleton-3d/120fc17278559057b37aff516eee89d263b604c6/public/models/skeleton.glb -o /tmp/archer-anatomy.glb
+          echo 'c68b05d97d70c4d33363bf71a82dbba935a726ddd8e60ac8  /tmp/archer-anatomy.glb' | sha256sum -c
+      - name: Build packed Blender model, static GLB and control renders
+        env:
+          SABRE_ANATOMY_GLB: /tmp/archer-anatomy.glb
+          PYTHONUNBUFFERED: "1"
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-archer-rebirth.py
+      - name: Validate anatomy, bow, quiver, materials and review stage
+        run: |
+          python3 - <<'PY'
+          import json,struct,gzip,re,hashlib
+          from pathlib import Path
+          p=Path('beta/art/archer-rebirth')
+          b=(p/'archer-skeleton.glb').read_bytes()
+          assert b[:4]==b'glTF'
+          n,k=struct.unpack_from('<II',b,12)
+          assert k==0x4e4f534a
+          d=json.loads(b[20:20+n])
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['revision']==1 and m['asset']=='skeleton-archer' and m['headwear'] is False
+          assert not m['animated'] and not d.get('animations') and not d.get('skins')
+          assert m['ribPairs']==12 and m['skullObjects']==1 and m['plannedBones']>=70
+          assert len(d['meshes'])>250 and len(d['materials'])>=9 and len(d.get('images',[]))>=24
+          nodes=d['nodes']; names=[x.get('name','') for x in nodes]
+          assert len([x for x in nodes if x.get('extras',{}).get('source_structure')=='unified-skull'])==1
+          assert not [x for x in nodes if x.get('extras',{}).get('rig_target')=='head' and not x.get('extras',{}).get('source_structure')]
+          assert not any(re.search(r'hood|circlet|crown spike|sabre|pommel',v,re.I) for v in names)
+          assert len([v for v in names if re.fullmatch(r'Rib [LR] (0[1-9]|1[0-2])',v)])==24
+          assert len([v for v in names if v.startswith('Quiver arrow ')])==10
+          assert len([v for v in names if v.startswith('Individual split feather vane')])==30
+          assert any(v.startswith('Birch longbow |') for v in names)
+          assert sum(v.startswith('Taut flax bowstring ') for v in names)==2
+          assert any(v.startswith('Quiver | hollow') for v in names)
+          assert sum(v.startswith('Long torn slate-blue overskirt') and not any(w in v for w in ('stitch','warp','selvedge')) for v in names)==5
+          assert any('Seasoned pale birch' in x.get('name','') for x in d['materials'])
+          assert any('slate-blue' in x.get('name','') for x in d['materials'])
+          assert (p/'ANATOMY-LICENSE.txt').is_file()
+          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','bow-study.png','quiver-study.png','anatomy-study.png','anatomy-side.png','skull-front.png','skull-side.png','skull-three-quarter.png'):
+              assert (p/f).stat().st_size>10000,f
+          (p/'archer-skeleton.glb.gz').write_bytes(gzip.compress(b,compresslevel=5,mtime=0))
+          m['glbSha256']=hashlib.sha256(b).hexdigest()
+          m['glbMeshes']=len(d['meshes']);m['glbMaterials']=len(d['materials']);m['glbImages']=len(d['images'])
+          (p/'manifest.json').write_text(json.dumps(m,indent=2))
+          for f in p.iterdir():
+              if f.is_file(): assert 0<f.stat().st_size<100_000_000,f
+          print(m)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archer-model-review
+          path: beta/art/archer-rebirth/
+          if-no-files-found: error
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.51.1-${{ runner.os }}
+      - name: Install Chromium without apt
+        timeout-minutes: 5
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Verify actual model atelier in browser
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/archer-model-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          try{
+            const page=await browser.newPage({viewport:{width:1100,height:850}});
+            page.on('pageerror',e=>console.error(e));
+            await page.goto('http://127.0.0.1:8765/beta/archer-atelier.html');
+            await page.waitForFunction(()=>window.archerReady===true,{},{timeout:120000});
+            const layers=await page.locator('#layers label').allTextContents();
+            if(layers.length!==5||!layers.some(x=>x.includes('Langbogen'))||!layers.some(x=>x.includes('Köcher')))throw Error('Missing layer controls');
+            await page.locator('[data-view="iso"]').click();
+            await page.screenshot({path:'archer-atelier.png',timeout:90000});
+            console.log('Archer model atelier loaded',layers);
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archer-atelier-browser
+          path: archer-atelier.png
+      - name: Publish model review only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          cp -a beta/art/archer-rebirth /tmp/archer-model
+          for n in 1 2 3; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- tools/build-archer-rebirth.py beta/archer-atelier.html .github/workflows/build-archer-rebirth.yml; then
+              echo 'Source changed; refuse stale model publication'; exit 1
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/archer-rebirth
+            cp -a /tmp/archer-model/. beta/art/archer-rebirth/
+            git add beta/art/archer-rebirth/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish independent archer V1 model atelier assets"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
