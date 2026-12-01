@@ -6,6 +6,10 @@ on:
       - beta/index.html
       - beta/dungeon-campaign.js
       - beta/dungeon-run.js
+      - beta/alley-stair-geometry.js
+      - beta/alley-vertical.js
+      - beta/alley-generator.js
+      - tools/check-sanctuary-stair-start.cjs
       - tools/check-campaign-pack-start*.cjs
       - .github/workflows/check-campaign-pack-start.yml
   workflow_dispatch:
@@ -21,7 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check account synchronization and beforeunload
-        run: node tools/check-campaign-pack-start.cjs
+        run: |
+          node tools/check-campaign-pack-start.cjs
+          node tools/check-sanctuary-stair-start.cjs
       - name: Install browser
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
