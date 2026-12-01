@@ -1,0 +1,181 @@
+"""Author actual Ash Warden Blender actions and export Guardian-style GLBs.
+Run after tools/build-ash-wardens.py. All armour stays bone-parented and editable.
+"""
+import bpy
+import gzip
+import json
+import hashlib
+import math
+from mathutils import Vector as V, Matrix, Euler
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT=Path.cwd()/'beta/art/ash-warden'
+FPS=24
+N=25
+CLIPS=('idle','run','swing','thrust','horn','drink','slam','climb-up','climb-down','death')
+SPECS={'short':(.48,.42),'medium':(.64,.50),'long':(.83,.65),'morningstar':(1.02,.82)}
+
+def bake(variant):
+    path=ROOT/f'ash-warden-{variant}.blend'
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    bpy.context.preferences.filepaths.save_version=0
+    rig=bpy.data.objects['Ash Warden rig']
+    scene=bpy.context.scene
+    bones=rig.pose.bones
+    rest={b.name:(b.head_local.copy(),b.tail_local.copy()) for b in rig.data.bones}
+    guard={b.name:b.matrix_basis.copy() for b in bones}
+    action=bpy.data.actions.new('Ash Warden | packed 24 fps')
+    rig.animation_data_create()
+    rig.animation_data.action=action
+    action.use_fake_user=True
+    heavy=variant=='morningstar'
+    wind,recover=SPECS[variant]
+    impact=wind/(wind+recover+.22)
+    guard_dir=V((-.9,0,.44)).normalized()
+    guard_right=V((.20,-.26,1.12))
+    def update(): bpy.context.view_layer.update()
+    def orient(name,pos,rotation):
+        anchor=rest[name][0]
+        bones[name].matrix=Matrix.Translation(pos)@rotation.to_4x4()@Matrix.Translation(-anchor)@rig.data.bones[name].matrix_local
+        update()
+    def point(name,a,b):
+        axis=(rest[name][1]-rest[name][0]).normalized()
+        orient(name,a,axis.rotation_difference(b-a).to_matrix())
+    def solve(upper,lower,start,goal,bias):
+        ab=(rest[upper][1]-rest[upper][0]).length
+        bc=(rest[lower][1]-rest[lower][0]).length
+        delta=goal-start
+        if delta.length<.001: delta=V((0,-.01,0))
+        axis=delta.normalized()
+        dist=max(abs(ab-bc)+.001,min(ab+bc-.001,delta.length))
+        normal=bias-axis*axis.dot(bias)
+        if normal.length<.001:normal=axis.cross(V((0,1,0)))
+        normal.normalize()
+        along=(ab*ab-bc*bc+dist*dist)/(2*dist)
+        elbow=start+axis*along+normal*math.sqrt(max(0,ab*ab-along*along))
+        target=start+axis*dist
+        point(upper,start,elbow);point(lower,elbow,target)
+        return target
+    def arms(right,direction,left=None,stow=False):
+        direction=direction.normalized()
+        for side,goal in [('R',right),('L',left if left is not None else right+direction*.35)]:
+            arm='Arm.'+side;fore='Forearm.'+side;glove='Glove.'+side
+            a=bones[arm].head.copy()
+            sign=1 if side=='R' else -1
+            target=solve(arm,fore,a,goal,V((sign*.65,.24,-.7)))
+            orient(glove,target,V((0,0,-1)).rotation_difference(-direction).to_matrix())
+            # Shoulder armor follows part of the upper arm movement.
+            bones['Pauldron.'+side].rotation_mode='QUATERNION'
+            bones['Pauldron.'+side].rotation_quaternion=bones[arm].matrix_basis.to_quaternion().slerp(__import__('mathutils').Quaternion(),.55)
+            update()
+            if side=='R': actual=target
+        if stow:orient('Grip.R',V((.17,.23,1.12)),V((0,0,1)).rotation_difference(V((-.24,.04,.97))).to_matrix())
+        else:orient('Grip.R',actual,V((0,0,1)).rotation_difference(direction).to_matrix())
+    def leg(side,travel,lift):
+        thigh='Thigh.'+side;shin='Shin.'+side;boot='Boot.'+side
+        hip=bones[thigh].head.copy()
+        goal=rest[boot][0]+V((0,travel,lift))
+        pos=solve(thigh,shin,hip,goal,V((0,-1,.06)))
+        orient(boot,pos,Matrix.Identity(3))
+    def blend(t,keys):
+        for (t0,v0),(t1,v1) in zip(keys,keys[1:]):
+            if t<=t1:
+                k=max(0,min(1,(t-t0)/(t1-t0))); k=k*k*(3-2*k)
+                return v0.lerp(v1,k)
+        return keys[-1][1]
+    def pose(clip,t):
+        for name,b in guard.items(): bones[name].matrix_basis=b.copy()
+        update()
+        phase=math.tau*t
+        if clip=='idle':
+            arms(guard_right+V((0,0,.012*math.sin(phase))),guard_dir)
+        elif clip=='run':
+            for side,offset in [('L',0),('R',math.pi)]:
+                q=phase+offset
+                leg(side,.19*math.cos(q),.105*max(0,math.sin(q)))
+            arms(guard_right+V((0,.012*math.sin(phase),.025*math.cos(2*phase))),guard_dir)
+        elif clip in ('swing','thrust','slam'):
+            pre=impact*.74
+            if clip=='thrust':
+                winddir=V((-.35,-.65,.16)); hitdir=V((0,-1,.02))
+                back=V((.30,-.10,1.14));hit=V((.10,-.44,1.20))
+            elif clip=='slam':
+                winddir=V((-.16,.28,.96));hitdir=V((-.12,-.50,-.86))
+                back=V((.19,-.12,1.48));hit=V((.16,-.32,.94))
+            else:
+                winddir=V((.92,.28,.25));hitdir=V((-.75,-.64,.04))
+                back=V((.35,.04,1.25));hit=V((.02,-.40,1.15))
+            direction=blend(t,[(0,guard_dir),(pre,winddir),(impact,hitdir),(min(.9,impact+.18),hitdir),(1,guard_dir)])
+            right=blend(t,[(0,guard_right),(pre,back),(impact,hit),(1,guard_right)])
+            left=None
+            if not heavy:
+                free=V((-.36,-.09,1.03))
+                left=blend(t,[(0,guard_right+guard_dir*.35),(.20,free),(.84,free),(1,guard_right+guard_dir*.35)])
+            arms(right,direction,left)
+        elif clip in ('horn','drink'):
+            event=1.05/(1.55 if clip=='horn' else 1.65)
+            prop='Horn' if clip=='horn' else 'Potion'
+            stored=rest[prop][0]
+            mouth=V((-.045,-.22,1.57))
+            pickup=V((-.32,.0,1.03)) if clip=='horn' else V((.20,-.08,1.02))
+            left=blend(t,[(0,guard_right+guard_dir*.35),(.18,pickup),(.40,mouth),(event+.08,mouth),(.85,pickup),(1,guard_right+guard_dir*.35)])
+            arms(guard_right,V((.22,0,.98)),left)
+            if .18<=t<=.85:
+                pos=bones['Glove.L'].head.copy()
+                if clip=='drink':rot=Euler((-.85,0,0)).to_matrix()
+                else:rot=Euler((0,0,-math.pi/2)).to_matrix()
+                orient(prop,pos,rot)
+        elif clip.startswith('climb'):
+            q=phase if clip=='climb-up' else -phase
+            right=V((.19,-.28,1.37+.16*math.sin(q)))
+            left=V((-.19,-.28,1.37-.16*math.sin(q)))
+            arms(right,V((0,0,1)),left,True)
+            leg('L',-.12,.15+.12*math.sin(q))
+            leg('R',-.12,.15-.12*math.sin(q))
+        elif clip=='death':
+            # Turn the torso and hips together, descending to ground in rig space.
+            p=min(1,t/.85);p=p*p*(3-2*p)
+            h=rest['Hips'][0]+V((0,.19*p,-.85*p))
+            orient('Hips',h,Euler((-math.pi*.48*p,0,.13*p)).to_matrix())
+        update()
+    layout={}
+    for i,clip in enumerate(CLIPS):
+        start=i*(N+1)+1;layout[clip]=[start-1,N]
+        scene.timeline_markers.new(clip,frame=start)
+        for j in range(N):
+            frame=start+j
+            scene.frame_set(frame)
+            pose(clip,j/(N-1))
+            for b in bones:
+                basis=b.matrix_basis.copy()
+                b.rotation_mode='QUATERNION'
+                b.matrix_basis=basis
+                for prop in ('location','rotation_quaternion','scale'):
+                    b.keyframe_insert(data_path=prop,frame=frame,group=b.name)
+    scene.frame_start=1;scene.frame_end=(len(CLIPS)-1)*(N+1)+N
+    scene.render.fps=FPS
+    scene.frame_set(1)
+    bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    rig.select_set(True)
+    for o in scene.objects:
+        if o.type=='MESH' and o.parent==rig:
+            o.hide_set(False);o.hide_render=False;o.select_set(True)
+    bpy.context.view_layer.objects.active=rig
+    with TemporaryDirectory() as tmp:
+        target=Path(tmp)/'ash.glb'
+        # Same rigid bone-parented export as the Guardian.
+        bpy.ops.export_scene.gltf(filepath=str(target),export_format='GLB',use_selection=True,
+            export_apply=True,export_extras=True,export_animations=True,
+            export_animation_mode='SCENE',export_optimize_animation_size=True,
+            export_anim_slide_to_zero=True)
+        data=target.read_bytes()
+        assert data[:4]==b'glTF' and len(data)>10000
+        (ROOT/f'ash-warden-{variant}-rig.glb.gz').write_bytes(gzip.compress(data,compresslevel=9,mtime=0))
+    return {'clips':layout,'fps':FPS,'field':4.7,'targetHeight':1.32,'displaySize':169,
+            'materialColorSpace':'srgb-to-linear','sourceBlendSha256':hashlib.sha256(path.read_bytes()).hexdigest()}
+
+if __name__=='__main__':
+    manifest={v:bake(v) for v in SPECS}
+    (ROOT/'ash-warden-live.json').write_text(json.dumps(manifest,separators=(',',':'))+'\n')
