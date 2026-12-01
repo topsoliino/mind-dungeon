@@ -36,7 +36,7 @@ assert(!spawn.blocked&&!spawn.tooLarge&&spawn.valid&&!spawn.snapped&&!spawn.unre
 const attackCode=extract(html,'function startAttack(input,','function updateAttackAudio()');
 const attacks=new Function(`let heldAttack=null,bufferedMouse=null,vaultInput=null,combatClock=0;
 let alley=true,authorityMode=false,modalType='',paused=false,alleyVertical=null,mdNavigatingToNewCharacter=false,vault=null,alleyHit=null,alleyChest=null,alleyPickup=null,player={wallRecoil:0,attack:0,dash:0},save={consumeQueue:[]},alleyQueuedLight=null,audio=null,balance={chargeSeconds:.55};
-const bossIntro=()=>false,heroFallProgress=()=>-1,isConsuming=()=>false,tryVault=()=>false,faceMouse=()=>{},mobileAttackTarget=()=>null,facePoint=()=>{};const hits=[];const strike=charged=>hits.push(charged);
+const bossIntro=()=>false,heroFallProgress=()=>-1,isConsuming=()=>false,tryVault=()=>false,faceMouse=()=>{},mobileAttackTarget=()=>null,facePoint=()=>{};const hits=[];const strike=charged=>hits.push(charged);const localCombat=()=>false,submitAttack=(_input,charged,target)=>strike(charged,target);
 ${attackCode}
 startAttack(1);combatClock=.1;releaseAttack(1);startAttack(2);combatClock=.8;releaseAttack(2);
 startAttack(3);clearHeldAttack();releaseAttack(3);return hits;
