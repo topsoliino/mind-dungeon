@@ -317,7 +317,7 @@
   const {walkable,stations,barrel,spawn,waypoints}=map.logic;
   const {arch:gate}=foreground;
   const [u,v,r,b]=gate.area,[a,c]=gate.opening;
-  const solids=[[u,v,r,a],[u,c,r,b]];
+  const solids=route?.sanctuary?[]:[[u,v,r,a],[u,c,r,b]];
   const routePainter={project,polygon,line,block};
   const overlapsDungeon=home=>generatorMode&&route?.rooms?.slice(1).some(room=>
    room.cells.some(([u,v])=>u<home.area[2]&&u+1>home.area[0]&&
