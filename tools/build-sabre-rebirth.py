@@ -16,7 +16,7 @@ bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 V=Vector
 parts=[]
-REVISION=3
+REVISION=4
 def collection(name):
     c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
 anatomy=collection('01 | Osteology')
@@ -638,6 +638,57 @@ for k,(o,pts) in atlas.items():
     new=mesh(name,verts,faces,cartilage if ('cartilage' in k or 'disc' in k) else bone,anatomy,bind)
     new['source_structure']=k
     bpy.data.objects.remove(o,do_unlink=True)
+# V4: correct the entire facial profile with one continuous deformation, then
+# fuse cranial/facial bones into a single sculpt. Keep the jaw as a named vertex
+# group within the same mesh so the later rig can articulate it without remodelling.
+cranial=[o for o in parts if o.get('source_structure') and o['rig_target']=='head']
+mandible=next(o for o in parts if o.get('source_structure')=='mandible')
+assert len(cranial)>=15
+for o in cranial+[mandible]:
+    for v in o.data.vertices:
+        x,y,z=v.co
+        # Smooth anterior-only compression, shared across every facial bone and jaw.
+        # Posterior cranium and crown stay in the approved position.
+        t=max(0.,min(1.,(-y-.015)/.10));t=t*t*(3-2*t)
+        v.co.y=y+.018*t
+    o.data.update()
+sources=[o['source_structure'] for o in cranial]+['mandible']
+bpy.ops.object.select_all(action='DESELECT')
+for o in cranial:o.select_set(True)
+cranium=cranial[0];bpy.context.view_layer.objects.active=cranium
+for o in cranial[1:]:parts.remove(o)
+bpy.ops.object.join()
+# Fine voxel union bridges cranial sutures without replacing the atlas geometry
+# with a primitive. Resolution is well below the size of the orbits/nasal aperture.
+cranium.data.remesh_voxel_size=.00085
+cranium.data.use_remesh_preserve_volume=True
+bpy.ops.object.voxel_remesh()
+# Gentle surface relaxation only; preserve orbital, nasal and zygomatic relief.
+smooth=cranium.modifiers.new('Submillimetre suture relaxation','SMOOTH')
+smooth.factor=.24;smooth.iterations=2
+bpy.ops.object.modifier_apply(modifier=smooth.name)
+for poly in cranium.data.polygons:poly.use_smooth=True
+cranium.data.materials.clear();cranium.data.materials.append(bone)
+# Rebuild UVs after the union; jaw keeps its source geometry.
+bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.018)
+bpy.ops.object.mode_set(mode='OBJECT')
+head_group=cranium.vertex_groups.new(name='head')
+head_group.add(list(range(len(cranium.data.vertices))),1.0,'REPLACE')
+jaw_group=mandible.vertex_groups.new(name='jaw')
+jaw_group.add(list(range(len(mandible.data.vertices))),1.0,'REPLACE')
+bpy.ops.object.select_all(action='DESELECT')
+cranium.select_set(True);mandible.select_set(True);bpy.context.view_layer.objects.active=cranium
+parts.remove(mandible);bpy.ops.object.join()
+cranium.name='Anatomy | Unified skull and articulated jaw'
+cranium.data.name='Unified anatomical skull'
+cranium['rig_target']='head'
+cranium['source_structure']='unified-skull'
+cranium['source_structures']=json.dumps(sources)
+cranium['jaw_vertex_group']='jaw'
+cranium['review_layer']=anatomy.name
+assert cranium.vertex_groups.get('head') and cranium.vertex_groups.get('jaw')
+assert sum(1 for o in parts if o.get('source_structure') and o['rig_target']=='head')==1
 assert len(rib_names)==len(set(rib_names))==24
 # Remove obsolete cosmetic features based on the old sculpt; no bright dot eyes or floating cracks.
 for o in list(parts):
@@ -697,7 +748,11 @@ for o in parts:
     o.hide_render=o.users_collection[0]!=anatomy
 review('anatomy-study.png',(3,-5,2.1),(0,.02,1.34),1.06,(800,800))
 review('anatomy-side.png',(5,0,1.42),(0,.02,1.34),1.06,(800,800))
+for o in parts:o.hide_render=o!=cranium
+review('skull-front.png',(0,-4,1.75),(0,0,1.74),.33,(800,800))
+review('skull-side.png',(4,0,1.74),(0,0,1.74),.33,(800,800))
+review('skull-three-quarter.png',(2,-4,2.1),(0,0,1.74),.33,(800,800))
 for o in parts:o.hide_render=False
 
 print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
-(out/'manifest.json').write_text(json.dumps({'stage':'model-review','revision':REVISION,'ribPairs':len(rib_names)//2,'heightWorld':1.9,'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
+(out/'manifest.json').write_text(json.dumps({'stage':'model-review','revision':REVISION,'ribPairs':len(rib_names)//2,'heightWorld':1.9,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','skullObjects':1,'skullSourceStructures':len(sources),'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
