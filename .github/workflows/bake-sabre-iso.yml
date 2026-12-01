@@ -59,7 +59,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-motion-server.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
-          if python3 -c "import json; a=json.load(open('beta/art/sabre-animation/manifest.json')); b=json.load(open('beta/art/sabre-animation/motion/manifest.json')); assert a.get('revision')==6 and a.get('changedClips')==['run'] and b.get('animationRevision')==5"; then
+          if python3 -c "import json; a=json.load(open('beta/art/sabre-animation/manifest.json')); b=json.load(open('beta/art/sabre-animation/motion/manifest.json')); assert a.get('revision') in (6,7) and a.get('changedClips')==['run'] and b.get('animationRevision') in (5,6)"; then
             mkdir -p motion/iso
             for clip in ${{ matrix.clips }}; do
               if [ "$clip" = run ]; then
@@ -111,10 +111,10 @@ jobs:
           views=['iso']
           # Preserve the exact published V5 before replacing any review media.
           old=json.loads((p/'manifest.json').read_text()) if (p/'manifest.json').exists() else {}
-          if old.get('animationRevision')==5 and m.get('revision')==6:
-              archive=root/'motion-v5'
+          if old.get('animationRevision') in (5,6) and m.get('revision') in (6,7) and old['animationRevision']<m['revision']:
+              archive=root/('motion-v'+str(old['animationRevision']))
               if not archive.exists():shutil.copytree(p,archive)
-              assert json.loads((archive/'manifest.json').read_text())['animationRevision']==5
+              assert json.loads((archive/'manifest.json').read_text())['animationRevision']==old['animationRevision']
           for view in views:
               dest=p/view
               dest.mkdir(parents=True,exist_ok=True)
@@ -137,7 +137,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           base=$(git rev-parse HEAD)
           cp -a beta/art/sabre-animation/motion /tmp/sabre-motion
-          if test -d beta/art/sabre-animation/motion-v5; then cp -a beta/art/sabre-animation/motion-v5 /tmp/sabre-motion-v5; fi
+          for rev in 5 6; do if test -d beta/art/sabre-animation/motion-v$rev; then cp -a beta/art/sabre-animation/motion-v$rev /tmp/sabre-motion-v$rev; fi; done
           for n in 1 2 3; do
             git fetch origin main
             if ! git diff --quiet "$base" origin/main -- beta/art/sabre-animation/sabre-animated.glb.gz tools/bake-sabre-iso-group.mjs tools/bake-sabre-motion.html; then
@@ -147,11 +147,13 @@ jobs:
             mkdir -p beta/art/sabre-animation/motion
             cp -a /tmp/sabre-motion/. beta/art/sabre-animation/motion/
             git add beta/art/sabre-animation/motion/
-            if test -d /tmp/sabre-motion-v5; then
-              mkdir -p beta/art/sabre-animation/motion-v5
-              cp -a /tmp/sabre-motion-v5/. beta/art/sabre-animation/motion-v5/
-              git add beta/art/sabre-animation/motion-v5/
-            fi
+            for rev in 5 6; do
+              if test -d /tmp/sabre-motion-v$rev; then
+                mkdir -p beta/art/sabre-animation/motion-v$rev
+                cp -a /tmp/sabre-motion-v$rev/. beta/art/sabre-animation/motion-v$rev/
+                git add beta/art/sabre-animation/motion-v$rev/
+              fi
+            done
             if git diff --cached --quiet; then exit 0; fi
             git commit -m "Publish 11 full-detail isometric sabre animation videos"
             if git push origin HEAD:main; then exit 0; fi
