@@ -41,12 +41,13 @@
   // Floors 2-4 start INSIDE their own generated building, not in the
   // original outdoor alley or through an invisible/forbidden entrance.
   // The first interior corridor always occupies [12..,4..7].
+  const sanctuary=window.AlleyGenerator?.sanctuary;
   const innerSpawn=prison?.enabled&&(!prison.hasEntrance||prison.storey>1)&&prison.level<=4?
    {x:14.5*tile,y:5.5*tile}:null;
   const returnLanding=vertical&&prison?.enabled&&prison.entry?.startsWith('down-')?
    vertical.connectorsAt(prison.storey-2).find(c=>c.kind===prison.entry.slice(5))?.top:null;
   const spawn=returnLanding?{x:returnLanding.x*tile,y:returnLanding.y*tile}:returnGate?{x:(returnGate.x-returnGate.dx*.70)*tile,
-    y:(returnGate.y-returnGate.dy*.70)*tile}:innerSpawn||unit(map.spawn);
+    y:(returnGate.y-returnGate.dy*.70)*tile}:sanctuary&&prison.storey===1?{...sanctuary.spawn}:innerSpawn||unit(map.spawn);
   const chest=unit(map.stations.chest.at),archer=unit(map.encounter.archer);
   // These are the same ground footprints as the neutral props in the art pass.
   const props=procedural?[]:[
@@ -76,6 +77,9 @@
    // Stair treads are physical geometry, not ordinary ground. The only
    // accessible gaps into the ribbon are the guarded foot and head.
    if(prison?.enabled){
+    const g=window.AlleyGenerator,id=g.roomAt(x/tile,y/tile);
+    if(sanctuary&&prison.storey===1&&id===undefined)return false;
+    if(sanctuary&&prison.storey===1&&Math.hypot(x-sanctuary.portal.x,y-sanctuary.portal.y)<r+18)return false;
     if((prison.storey>1||!prison.hasEntrance)&&!(window.AlleyGenerator.roomAt(x/tile,y/tile)>0)&&!window.AlleyGenerator.outdoorExit?.cells.some(([u,v])=>
      u===Math.floor(x/tile)&&v===Math.floor(y/tile)))return false;
     if(prison.hasExit&&!prison.last&&window.AlleyGenerator.outdoorExit?.cells.some(([u,v])=>
@@ -124,7 +128,7 @@
   function spawnRoute(start,target,r=14){
    if(!procedural||!Number.isFinite(r))return null;
    let canWalk=spawnPredicates.get(r);
-   if(!canWalk){canWalk=(x,y)=>walkableOnFloor(x,y,0,r,true,false);spawnPredicates.set(r,canWalk);}
+   if(!canWalk){canWalk=(x,y)=>walkableOnFloor(x,y,0,r,true,false)&&!(sanctuary&&prison.storey===1&&window.AlleyGenerator.roomAt(x/tile,y/tile)===0);spawnPredicates.set(r,canWalk);}
    if(!canWalk(start.x,start.y)||!canWalk(target.x,target.y))return null;
    const path=route.path(start,target,canWalk,'spawn-'+r);
    if(!path||Math.hypot(path.goal.x-target.x,path.goal.y-target.y)>.01)return null;
@@ -244,7 +248,7 @@
   }
   function layers(player,opened){
    const {x,y}=toView(player.x,player.y);
-   const street=!prison?.enabled||prison.hasEntrance&&prison.storey===1;
+   const street=!prison?.enabled||prison.hasEntrance&&prison.storey===1&&!sanctuary;
    const buildings=art.structures(x,y-footOffset).map(({image,depth,alpha,street:outside,templateFloor})=>
     ({...image,depth:depth+footOffset,alpha,street:outside,templateFloor,visible:(!outside||street)&&(templateFloor==null||templateFloor!==prison.storey-1)}));
    // A level is a VISIBILITY GROUP, not a mostly transparent overlay.
