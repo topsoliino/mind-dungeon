@@ -9,7 +9,8 @@ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
 const camCode=extract(html,'function gameCameraView(dt){',"window.addEventListener('resize',()=>{");
 const camera=new Function(`
 let dialogueView=null,renderedView=null,cam={x:0,y:0},cameraRecenter=true,cameraLocked=false,paused=false,modalType='',mouseInPlayfield=true,controllerInUse=false,controllerCamera={x:0,y:0},mobile=false;
-let cw=1000,ch=600,alleyZoom=1,player={x:100,y:100},alleyVertical=null,rockyTerrain=null,vault=null,shake=0,settings={shake:false},phaserActive=true,dpr=1;
+let cw=1000,ch=600,alleyZoom=1,player={x:100,y:100},alleyVertical=null,rockyTerrain=null,vault=null,shake=0,settings={shake:false,mouseSensitivity:1},phaserActive=true,dpr=1;
+const keys={};
 const noMovement={x:0,y:0},mobileCamera=()=>mobile,heroFallProgress=()=>-1,bossRoofShake=()=>0,rand=()=>0,document={hasFocus:()=>true},mouse={x:500,y:300};
 const alley={cameraOrigin:p=>({x:p.x,y:p.y}),clampCamera:(x,y)=>({x:Math.max(0,Math.min(x,2000)),y:Math.max(0,Math.min(y,2000))})};
 ${camCode}
@@ -17,12 +18,12 @@ const start=gameCameraView(.016);player.x=400;const still=gameCameraView(.016);
 mouse.x=999;const edge=gameCameraView(.04);
 controllerInUse=true;controllerCamera={x:0,y:1};const stick=gameCameraView(.04);
 cameraLocked=true;cameraRecenter=true;const locked=gameCameraView(.016);
-cameraLocked=false;mobile=true;player.x=600;const follow=gameCameraView(.016);
-return {start,still,edge,stick,locked,follow};
+cameraLocked=false;keys.Space=true;player.x=500;const centered=gameCameraView(.016);player.x=520;const held=gameCameraView(.016);keys.Space=false;mobile=true;player.x=600;const follow=gameCameraView(.016);
+return {start,still,edge,stick,locked,centered,held,follow};
 `)();
-assert.equal(camera.start.x,camera.still.x);assert(camera.edge.x>camera.still.x);assert(camera.stick.y>camera.edge.y);assert.equal(camera.locked.x,400);assert(camera.follow.x>camera.locked.x);
+assert.equal(camera.start.x,camera.still.x);assert(camera.edge.x>camera.still.x);assert(camera.stick.y>camera.edge.y);assert.equal(camera.locked.x,400);assert.equal(camera.centered.x,500);assert.equal(camera.held.x,520);assert(camera.follow.x>camera.held.x);
 const spawnCode=extract(iso,'const spawnPredicates=new Map();','function routeTo(start,target){');
-const spawn=new Function(`let procedural=true;
+const spawn=new Function(`let procedural=true,sanctuary=null;
 const walkableOnFloor=(x,y,f,r)=>x>=0&&x<100&&r<=19;
 const route={path:(a,b,c,k)=>({goal:{x:b.x,y:b.y},steps:[b]})};
 ${spawnCode}
