@@ -53,10 +53,10 @@ function create(api){
   player=actor;combatClock=clock;cw=width;ch=height;
   const x=e.x,y=e.y;
   updateEnemy(e,dt);
-  if(e.skeleton||e.type===enemyRules.RAT){
+  if(e.skeleton||enemyRules.isAsh(e)||e.type===enemyRules.RAT){
    const distance=Math.hypot(e.x-x,e.y-y);
    e.moving=distance>.001||e.alleyClimb?.connector.kind==='ladder';
-   e.gait=((e.gait||0)+distance/(e.skeleton?54:37))%1;
+   e.gait=((e.gait||0)+distance/(e.skeleton||enemyRules.isAsh(e)?54:37))%1;
   }
  }
 function moveEnemy(e,dx,dy){
@@ -119,6 +119,7 @@ function updateEnemy(e,dt){
   e.audioEntered=soundWorld('boss_enter',e,{priority:2,cooldown:1.05,gain:.82})||false;
  }
  const clear=line&&e.aggro>0;
+ if(enemyRules.isAsh(e)){updateAsh(e,dt,spec,d,angle,clear);return;}
  if(e.skeleton&&skeletonCombat){
   skeletonCombat.update(e,player,dt,spec,d,angle,clear);
   return;
@@ -246,6 +247,71 @@ function updateEnemy(e,dt){
  pursue(e,dt,speed,clear);
 }
 
+// Ash Wardens: separate contact events, interruptible support actions and floor-local fire.
+function updateAsh(e,dt,spec,d,angle,clear){
+ const variant=e.type-enemyRules.ASH_SHORT,heavy=variant===3;
+ e.ashBuff=Math.max(0,(e.ashBuff||0)-dt);
+ e.ashHornCooldown=Math.max(0,(e.ashHornCooldown||0)-dt);
+ const same=(a,b)=>a.alleyFloor===b.alleyFloor&&!a.alleyClimb&&!b.alleyClimb;
+ const allies=()=>getEnemies().filter(a=>a!==e&&a.hp>0&&enemyRules.isAsh(a)&&same(a,e)&&Math.hypot(a.x-e.x,a.y-e.y)<330);
+ const a=e.ashAction;
+ if(a){
+  // Damage (not just a stagger) cancels the support action before its event.
+  if((a.name==='horn'||a.name==='drink')&&!a.fired&&e.hp<a.hp){
+   e.ashAction=null;e.attack=.8;recover(e,.35);return;
+  }
+  a.age=Math.min(a.duration,a.age+dt);
+  aimEnemy(e,a.angle);
+  if(!a.fired&&a.age>=a.impact){
+   a.fired=true;
+   if(a.name==='horn'){
+    e.ashHornCooldown=15;
+    for(const ally of allies()){
+     enemyRules.alert(ally);
+     ally.alleyLastSeen={x:player.x,y:player.y,floor:e.alleyFloor??0,time:combatClock};
+     ally.alleyMode='investigate';ally.alleyRouteKey=null;
+    }
+    soundWorld('lion_roar',e,{gain:.65,priority:2,cooldown:.5,rate:.7});
+    burst(e.x,e.y,'#ba9b69',12);
+   }else if(a.name==='drink'){
+    e.ashPotionUsed=true;e.ashBuff=12;
+    burst(e.x,e.y,'#ff762c',12);
+   }else{
+    const reach=spec.range+(a.name==='thrust'?22:0);
+    const facing=Math.cos(angle-a.angle)>(a.name==='thrust'?.87:a.name==='slam'?.25:.46);
+    const power=([17,22,27,34][variant])*(e.ashBuff>0?1.25:1);
+    const fire=e.ashBuff>0?.58:.34;
+    if(clear&&d<=reach&&facing&&!combatBlocked(e,player)&&!strikeCover(e,power))
+     damageActive(origin(e,a.name==='thrust'?'Brandstich':a.name==='slam'?'Feuerschlag':'Brandschwung'),power,{physical:1-fire,fire});
+    if(a.name==='slam'){
+     const x=e.x+Math.cos(a.angle)*65,y=e.y+Math.sin(a.angle)*65;
+     if(valid(x,y,5)&&!gateLineBlocked(e.x,e.y,x,y)){
+      state.enemyHazards.push({x,y,alleyFloor:e.alleyFloor??0,radius:47,life:5,wait:.12,type:'fire',power:e.ashBuff>0?11:8,origin:origin(e,'Feuerlache')});
+      burst(x,y,'#ff762c',22);
+     }
+    }
+    soundWorld(heavy?'weapon_hammer':'hit_metal',e,{gain:.7,cooldown:.15});
+   }
+  }
+  if(a.age>=a.duration){e.ashAction=null;e.attack=.5+spec.recovery;recover(e,spec.recovery);}
+  return;
+ }
+ if(e.recover>0){e.recover=Math.max(0,e.recover-dt);return;}
+ if(!e.aggro)return;
+ function start(name,impact,duration){
+  aimEnemy(e,angle);e.ashAction={name,age:0,impact,duration,angle,hp:e.hp,fired:false};
+ }
+ if(clear&&e.attack<=0){
+  if(!e.ashHornCooldown&&d>75&&d<245&&allies().some(a=>!(a.aggro>0))&&rand(0,1)<.45){start('horn',1.05,1.55);return;}
+  if(!e.ashPotionUsed&&e.hp<e.max*.68&&d<220&&rand(0,1)<.35){start('drink',1.05,1.65);return;}
+  if(d<=spec.range+(heavy?0:20)){
+   const name=heavy?(rand(0,1)<.38?'slam':'swing'):(d>spec.range*.83||rand(0,1)<.33?'thrust':'swing');
+   start(name,spec.windup,spec.windup+spec.recovery+.22);return;
+  }
+ }
+ if(d>spec.range*.73||!clear)pursue(e,dt,spec.speed,clear);
+}
+ 
 // Cautious animal AI: preferred distance, orbiting, hesitation, short
 // commitment to a bite, and a variable retreat after each completed attack.
 const ratRoll=()=>Math.max(0,Math.min(.999999,rand(0,1)));
@@ -607,6 +673,7 @@ function updateEnemyHazards(dt){
   }
   if(hazard.wait>0||hazard.life<=0)continue;
   for(const [index,hero] of coopActors().entries()){
+   if(hazard.alleyFloor!=null&&hazard.alleyFloor!==(hero.alleyFloor??api.alleyEnemyPursuit?.heroFloor()??0))continue;
    if(index===0?hazard.triggered:hazard.peerTriggered)continue;
    if(Math.hypot(hazard.x-hero.x,hazard.y-hero.y)>hazard.radius||gateLineBlocked(hazard.x,hazard.y,hero.x,hero.y))continue;
    asHero(hero,()=>{
