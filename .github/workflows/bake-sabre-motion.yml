@@ -1,0 +1,100 @@
+name: Bake sabre motion atelier videos
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/bake-sabre-motion.html
+      - tools/bake-sabre-motion.mjs
+      - beta/art/sabre-animation/sabre-animated.glb.gz
+      - .github/workflows/bake-sabre-motion.yml
+permissions:
+  contents: write
+concurrency:
+  group: sabre-motion-videos
+  cancel-in-progress: true
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [front, side, back, iso]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned browser
+        run: npm install --no-save --package-lock=false playwright@1.51.1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.51.1-${{ runner.os }}
+      - name: Install Chromium and check encoder
+        timeout-minutes: 5
+        run: |
+          npx playwright install chromium
+          ffmpeg -version
+      - name: Render original animation frames offline
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-motion-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tools/bake-sabre-motion.mjs ${{ matrix.view }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motion-${{ matrix.view }}
+          path: motion/${{ matrix.view }}/
+          if-no-files-found: error
+  publish:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: motion-*
+          path: downloads
+      - name: Validate frame count and publishable media
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,subprocess,shutil
+          from pathlib import Path
+          root=Path('beta/art/sabre-animation')
+          m=json.loads((root/'manifest.json').read_text())
+          p=root/'motion'
+          views=['front','side','back','iso']
+          for view in views:
+              dest=p/view
+              dest.mkdir(parents=True,exist_ok=True)
+              for c in m['clips']:
+                  f=Path('downloads')/('motion-'+view)/(c['id']+'.mp4')
+                  assert f.is_file() and 2000<f.stat().st_size<100_000_000,f
+                  d=json.loads(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=width,height,r_frame_rate,nb_frames,codec_name','-of','json',str(f)]))['streams'][0]
+                  expected=c['frames']-int(c['loop'])
+                  assert d['codec_name']=='h264' and d['width']==d['height']==640 and d['r_frame_rate']=='30/1' and int(d['nb_frames'])==expected,(f,d,expected)
+                  shutil.copy2(f,dest/f.name)
+          (p/'manifest.json').write_text(json.dumps({**m,'revision':3,'views':views,'width':640,'height':640,'fps':30,'sourceSha256':hashlib.sha256((root/'sabre-animated.glb.gz').read_bytes()).hexdigest()},indent=2))
+          print('Validated all 44 full-detail videos')
+          PY
+      - name: Publish only review media
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          cp -a beta/art/sabre-animation/motion /tmp/sabre-motion
+          for n in 1 2 3; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- beta/art/sabre-animation/sabre-animated.glb.gz tools/bake-sabre-motion.mjs tools/bake-sabre-motion.html; then
+              echo 'Source changed, do not publish stale videos'; exit 1
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/sabre-animation/motion
+            cp -a /tmp/sabre-motion/. beta/art/sabre-animation/motion/
+            git add beta/art/sabre-animation/motion/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish 44 full-detail sabre animation review videos"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
