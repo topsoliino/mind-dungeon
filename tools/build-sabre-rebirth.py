@@ -16,6 +16,7 @@ bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 V=Vector
 parts=[]
+REVISION=2
 def collection(name):
     c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
 anatomy=collection('01 | Osteology')
@@ -82,7 +83,7 @@ bs=ember.node_tree.nodes.get('Principled BSDF');bs.inputs['Base Color'].default_
 bs.inputs['Emission Color'].default_value=(1,.15,.008,1);bs.inputs['Emission Strength'].default_value=1.4
 def assign(o,mat,col,bind):
     for c in list(o.users_collection):c.objects.unlink(o)
-    col.objects.link(o);o.data.materials.append(mat);o['rig_target']=bind
+    col.objects.link(o);o.data.materials.append(mat);o['rig_target']=bind;o['review_layer']=col.name
     parts.append(o)
     for p in o.data.polygons:p.use_smooth=True
     return o
@@ -118,7 +119,7 @@ def tube(name,points,radii,mat,col,bind,sides=12,aspect=1.):
 def longbone(name,a,b,r,bind):
     a,b=V(a),V(b);d=b-a
     points=[a+d*t for t in (0,.055,.15,.35,.60,.83,.94,1)]
-    tube(name,points,[r*.78,r*1.35,r*.95,r*.57,r*.62,r*.86,r*1.25,r*.78],bone,anatomy,bind,16,.82)
+    tube(name,points,[r*.78,r*1.35,r*.95,r*.68,r*.70,r*.86,r*1.25,r*.78],bone,anatomy,bind,16,.91)
     for pos in (a+d*.055,a+d*.94):ell(name+' epiphysis',pos,(r*1.04,r*.85,r*.9),joint,anatomy,bind,16)
 def solid(o,t=.005,bev=.0015):
     m=o.modifiers.new('Physical thickness','SOLIDIFY');m.thickness=t
@@ -136,14 +137,14 @@ def cut(o,loc,scale):
     bpy.context.view_layer.objects.active=o;mod=o.modifiers.new('Anatomical excavation','BOOLEAN');mod.operation='DIFFERENCE';mod.object=c
     bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(c,do_unlink=True)
 # Skull: hollow orbits and nasal aperture, separate mandible, maxilla and teeth.
-sk=ell('Cranium | carved orbits and nasal cavity',(0,.003,1.722),(.103,.087,.123),bone,anatomy,'head',40)
+sk=ell('Cranium | carved orbits and nasal cavity',(0,.026,1.722),(.103,.113,.123),bone,anatomy,'head',40)
 for s in (-1,1):
-    cut(sk,(s*.041,-.071,1.713),(.038,.049,.034))
+    cut(sk,(s*.041,-.071,1.713),(.038,.065,.034))
     ell('Orbit deep shadow',(s*.041,-.039,1.713),(.027,.015,.022),socket,anatomy,'head')
     ell('Residual ember',(s*.041,-.055,1.713),(.006,.004,.006),ember,anatomy,'head',12)
     tube('Supraorbital ridge',[(s*.008,-.076,1.747),(s*.039,-.085,1.754),(s*.077,-.064,1.743)], [.009,.013,.008],bone,anatomy,'head')
     tube('Zygomatic arch',[(s*.045,-.075,1.68),(s*.09,-.046,1.691),(s*.097,.018,1.709)], [.013,.012,.009],bone,anatomy,'head')
-cut(sk,(0,-.076,1.683),(.020,.037,.031))
+cut(sk,(0,-.076,1.683),(.020,.050,.031))
 ell('Nasal darkness',(0,-.040,1.683),(.013,.009,.023),socket,anatomy,'head')
 ell('Maxilla',(0,-.052,1.658),(.063,.044,.026),bone,anatomy,'head')
 jawpts=[(-.071,.018,1.688),(-.066,-.035,1.628),(-.04,-.071,1.618),(0,-.085,1.615),(.04,-.071,1.618),(.066,-.035,1.628),(.071,.018,1.688)]
@@ -154,26 +155,66 @@ for i in range(12):
     for z,b in [(1.638,'head'),(1.634,'jaw')]:
         if i==3 and b=='jaw':continue
         ell('Individual tooth',(x,y,z+(0.003 if b=='head' else -0.003)),(.0047,.006,.008+rng.random()*.003),bone,anatomy,b,12)
-# Vertebral column and thorax. Narrow exposed waist, flared iliac wings.
-for i in range(22):
-    z=.99+i*.027; y=.023+.018*sin((z-.98)*8)
+# Anatomical thoracic cage: exactly 12 numbered pairs, with separate costal cartilage.
+# Anterior -Y; posterior +Y. Rib heads attach along the thoracic vertebral column.
+def spinal_y(z):
+    return .073+.026*sin((z-1.10)*5.5)
+for i in range(24):
+    z=.972+i*.0267; y=spinal_y(z) if z<1.46 else .065-(z-1.46)*.30
     b='pelvis' if i<3 else 'spine.01' if i<8 else 'spine.02' if i<14 else 'chest' if i<19 else 'neck'
-    ell('Vertebra %02d'%i,(0,y,z),(.041-i*.0005,.027,.014),joint,anatomy,b,16)
-    tube('Spinous process',[(0,y+.012,z),(0,y+.054,z-.007)], [.012,.004],bone,anatomy,b,8)
-for s in (-1,1):
-    for i in range(12):
-        z=1.455-i*.026; w=(.10+.095*sin(pi*(i+1)/14))*(1 if i<10 else .82)
-        pts=[]
-        for j in range(21):
-            a=pi*j/20;pts.append((s*w*sin(a),.024+.093*cos(a)-.014*sin(a),z-.046*sin(a)-.016*j/20))
-        if i>=9:pts=pts[:17]
-        tube('Rib %s %02d'%(s,i+1),pts,.009 if i<9 else .007,bone,anatomy,'chest' if i<7 else 'spine.02',10,.72)
-    tube('Clavicle',[(s*.012,-.069,1.472),(s*.092,-.069,1.49),(s*.221,.003,1.464)], [.013,.016,.014],bone,anatomy,'chest')
-    solid(mesh('Scapula',[(s*.05,.073,1.44),(s*.21,.071,1.46),(s*.19,.103,1.32),(s*.087,.099,1.28)],[(0,1,2,3)],bone,anatomy,'scapula.'+('L' if s>0 else 'R')),.018)
-    wing=ell('Iliac wing',(s*.086,.016,1.007),(.084,.048,.083),bone,anatomy,'pelvis')
-    cut(wing,(s*.075,-.021,.975),(.033,.06,.03))
-    tube('Pubis and ischium',[(s*.129,.018,.985),(s*.09,-.043,.927),(s*.025,-.054,.94),(s*.013,-.039,.987)], [.019,.014,.013,.013],bone,anatomy,'pelvis')
-tube('Segmented sternum',[(0,-.083,1.45),(0,-.079,1.38),(0,-.068,1.30),(0,-.050,1.26)],[.018,.021,.015,.009],bone,anatomy,'chest',12,.63)
+    r=.030 if i>=19 else .041
+    ell('Vertebra %02d'%i,(0,y,z),(r,.035 if i<19 else .025,.014),joint,anatomy,b,20)
+    tube('Spinous process',[(0,y+.016,z),(0,y+.054,z-.012)],[.010,.004],bone,anatomy,b,10)
+    if i<19:
+        for side in (-1,1):
+            tube('Transverse process',[(side*.015,y,z),(side*.047,y+.009,z-.004)],[.009,.005],bone,anatomy,b,10)
+# Cervical atlas bridges the upper neck and occipital base; no floating skull.
+ell('Atlas and occipital articulation',(0,.028,1.615),(.041,.032,.022),joint,anatomy,'neck',24)
+ell('Occipital condyles',(0,.026,1.626),(.048,.040,.021),bone,anatomy,'head',24)
+cartilage=material('Mineralised costal cartilage','9e8c72','514437',rough=.85)
+# Irregular anatomical silhouettes; values specify each of the twelve distinct ribs.
+widths=[.085,.117,.148,.169,.185,.194,.197,.193,.181,.164,.133,.097]
+depths=[.083,.103,.119,.133,.141,.145,.143,.136,.125,.109,.087,.069]
+drop=[.013,.024,.035,.044,.052,.056,.059,.059,.051,.041,.030,.020]
+rib_names=[]
+for side in (-1,1):
+    for i,(w,d,fall) in enumerate(zip(widths,depths,drop)):
+        n=i+1;z=1.458-i*.0245;back=spinal_y(z)
+        end=pi*(.80 if n<=7 else [.75,.72,.69,.52,.43][n-8])
+        pts=[];rr=[]
+        for j in range(37):
+            t=j/36;a=end*t
+            x=side*(.025*cos(a)+w*sin(a))
+            y=back-d*(1-cos(a))-.012*sin(a)
+            zz=z-fall*sin(a*.90)-.010*t
+            pts.append((x,y,zz));rr.append((.0105 if n<9 else .0085)*(1-.37*t+.12*sin(pi*t)))
+        name='Rib %s %02d'%('L' if side>0 else 'R',n)
+        rib_names.append(name)
+        bind='chest' if n<=7 else 'spine.02'
+        tube(name,pts,rr,bone,anatomy,bind,14,.78)
+        ell('Costovertebral head',pts[0],(.012,.012,.010),joint,anatomy,bind,16)
+        # 1–7 attach to sternum, 8–10 converge into the costal arch, 11–12 end freely.
+        if n<=10:
+            x,y,zz=pts[-1]
+            targetz=1.438-(n-1)*.025 if n<=7 else 1.275+(10-n)*.015
+            targetx=side*(.012 if n<=7 else .040+(n-8)*.026)
+            tube('Costal cartilage %s %02d'%('L' if side>0 else 'R',n),
+                 [pts[-1],(x*.69,y-.016,zz-.004),(targetx,-.159 if n<=7 else -.137,targetz)],
+                 [.008,.007,.006],cartilage,anatomy,bind,12,.82)
+    tube('Clavicle',[(side*.012,-.136,1.472),(side*.090,-.117,1.491),(side*.221,.003,1.464)], [.013,.016,.014],bone,anatomy,'chest')
+    # Contoured scapular body, raised spine, glenoid and acromion.
+    x=side
+    v=[(x*.051,.148,1.446),(x*.184,.131,1.469),(x*.211,.102,1.433),(x*.151,.156,1.305),(x*.080,.167,1.318),(x*.124,.184,1.399)]
+    solid(mesh('Scapula contoured blade',v,[(0,1,5),(1,2,5),(2,3,5),(3,4,5),(4,0,5)],bone,anatomy,'scapula.'+('L' if side>0 else 'R')),.012)
+    tube('Scapular spine',[(x*.06,.155,1.421),(x*.125,.182,1.422),(x*.20,.117,1.457)], [.009,.014,.017],bone,anatomy,'scapula.'+('L' if side>0 else 'R'))
+    ell('Glenoid socket',(x*.217,.020,1.455),(.025,.038,.036),joint,anatomy,'scapula.'+('L' if side>0 else 'R'))
+    wing=ell('Iliac wing',(x*.085,.027,1.007),(.080,.083,.073),bone,anatomy,'pelvis',32)
+    cut(wing,(x*.074,-.021,.975),(.033,.077,.031))
+    tube('Pubis and ischium',[(x*.129,.038,.985),(x*.09,-.070,.927),(x*.025,-.083,.94),(x*.013,-.064,.987)],[.019,.014,.013,.013],bone,anatomy,'pelvis')
+assert len(rib_names)==len(set(rib_names))==24
+tube('Manubrium',[(0,-.139,1.469),(0,-.155,1.435),(0,-.157,1.406)],[.018,.027,.018],bone,anatomy,'chest',16,.52)
+tube('Sternum body',[(0,-.157,1.407),(0,-.165,1.36),(0,-.164,1.316),(0,-.153,1.288)],[.017,.020,.017,.013],bone,anatomy,'chest',16,.55)
+tube('Xiphoid process',[(0,-.153,1.288),(0,-.146,1.265),(0,-.137,1.250)],[.012,.008,.003],bone,anatomy,'chest',12,.60)
 # A-pose for inspection, not old rig geometry. Distinct paired bones and fingers.
 bones={}
 for name,h,t,p in [('root',(0,0,0),(0,0,.2),None),('pelvis',(0,0,.94),(0,0,1.06),'root'),('spine.01',(0,0,1.06),(0,0,1.20),'pelvis'),('spine.02',(0,0,1.20),(0,0,1.33),'spine.01'),('chest',(0,0,1.33),(0,0,1.48),'spine.02'),('neck',(0,0,1.48),(0,0,1.61),'chest'),('head',(0,0,1.61),(0,0,1.83),'neck'),('jaw',(0,.018,1.688),(0,-.08,1.62),'head')]:bones[name]=(h,t,p)
@@ -209,8 +250,8 @@ def shell(name,center,rx,ry,h,start,end,mat,bind,tiers=4):
     for i in range(tiers+1):
         t=i/tiers
         for j in range(21):
-            a=start+(end-start)*j/20; r=1-.19*t+.04*sin(pi*t)
-            verts.append((x+rx*r*sin(a),y-ry*r*cos(a),z-h*t+.012*sin(3*a)*t));uv.append((j/20,t))
+            a=start+(end-start)*j/20; r=1-.11*t+.14*sin(pi*t)
+            verts.append((x+rx*r*sin(a),y-ry*r*cos(a),z-h*t+.006*sin(3*a)*t-.018*abs(sin(a))*sin(pi*t)));uv.append((j/20,t))
     faces=[(i*21+j,i*21+j+1,(i+1)*21+j+1,(i+1)*21+j) for i in range(tiers) for j in range(20)]
     o=solid(mesh(name,verts,faces,mat,armor,bind,uv),.006,.002)
     tube(name+' | raised forged border',verts[-21:],.0035,edge,armor,bind,8)
@@ -221,15 +262,15 @@ def shell(name,center,rx,ry,h,start,end,mat,bind,tiers=4):
 for s,side in [(-1,'R'),(1,'L')]:
     # asymmetric three-plate shoulder, layered vambraces, greaves, sabatons.
     for i in range(3 if side=='R' else 2):
-        shell('Overlapping pauldron '+side,(s*(.226+.027*i),.004,1.50-.045*i),.095-.009*i,.091-.005*i,.062,-1.85,1.85,iron,'scapula.'+side if i==0 else 'upper_arm.'+side)
+        shell('Overlapping pauldron '+side,(s*(.226+.027*i),.004,1.50-.045*i),.101-.009*i,.139-.008*i,.071,-2.25,2.25,iron,'scapula.'+side if i==0 else 'upper_arm.'+side)
     for i in range(3):
-        shell('Vambrace '+side,(s*(.365+.019*i),-.013,1.17-.047*i),.054,.052,.066,-1.85,1.85,iron,'forearm.'+side)
+        shell('Vambrace '+side,(s*(.365+.019*i),-.013,1.17-.047*i),.055,.066,.070,-2.1,2.1,iron,'forearm.'+side)
     for i in range(3):
-        shell('Greave '+side,(s*.15,-.005,.44-i*.086),.064-.006*i,.057,.105,-1.75,1.75,iron,'shin.'+side)
+        shell('Greave '+side,(s*.15,-.005,.44-i*.086),.064-.006*i,.076,.105,-2.1,2.1,iron,'shin.'+side)
     for i in range(4):
         shell('Sabatons '+side,(s*.155,-.025-i*.036,.10-i*.012),.052,.049,.03,-1.35,1.35,iron,'foot.'+side)
     for i in range(3):
-        shell('Hip lames '+side,(s*.10,.015,1.013-i*.045),.105,.083,.061,-1.6,1.6,iron,'pelvis')
+        shell('Hip lames '+side,(s*.10,.015,1.013-i*.045),.105,.110,.061,-1.9,1.9,iron,'pelvis')
     for i in range(4):
         z=.18+i*.033
         torus('Leather shin bindings',(s*.15,0,z),.052,.008,(0,0,.2*i),leather,armor,'shin.'+side)
@@ -243,12 +284,12 @@ def medallion(name,x,y,z,R,bind):
         a=2*pi*i/12
         tube('Sunburst engraving',[(x+R*.18*cos(a),y-.012,z+R*.18*sin(a)),(x+R*.69*cos(a+.12),y-.011,z+R*.69*sin(a+.12))],.0018,edge,equipment,bind,6)
     return o
-medallion('Shoulder heraldic disk',-.15,-.097,1.44,.037,'chest')
-medallion('Temple disk',-.075,-.064,1.79,.026,'head')
-shell('Rusted circlet',(0,.007,1.806),.108,.092,.026,-2.7,2.7,iron,'head')
+medallion('Shoulder heraldic disk',-.15,-.175,1.44,.037,'chest')
+medallion('Temple disk',-.092,-.104,1.79,.026,'head')
+shell('Rusted circlet',(0,.020,1.806),.113,.129,.026,-1.35,1.35,iron,'head')
 for i in range(5):
-    a=-.8+i*.4;x=.104*sin(a);y=.007-.09*cos(a)
-    solid(mesh('Broken crown spike',[(x-.009,y,1.802),(x+.009,y,1.802),(x+.005,y+.009,1.852+rng.random()*.035)],[(0,1,2)],iron,armor,'head'),.005)
+    a=-.8+i*.4;x=.104*sin(a);y=.020-.129*cos(a)
+    solid(mesh('Broken crown spike',[(x-.009,y,1.802),(x+.009,y,1.802),(x+.005,y+.009,1.845+rng.random()*.028)],[(0,1,2)],iron,armor,'head'),.005)
 # Shoulder straps and pelvic belts use ribbons rather than tubes.
 def ribbon(name,pts,width,mat,col,bind):
     verts=[]
@@ -259,22 +300,55 @@ def ribbon(name,pts,width,mat,col,bind):
         a=a.normalized()*width/2
         verts.extend([p-a,p+a])
     return solid(mesh(name,verts,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(pts)-1)],mat,col,bind,[(i%2,(i//2)/max(1,len(pts)-1)) for i in range(len(verts))]),.004,.001)
-ribbon('Cross-body leather harness',[(-.18,-.086,1.48),(-.09,-.12,1.37),(.03,-.12,1.27),(.13,-.09,1.08)],.042,leather,equipment,'chest')
+ribbon('Cross-body leather harness',[(-.18,-.142,1.48),(-.09,-.197,1.37),(.03,-.181,1.27),(.13,-.120,1.08)],.042,leather,equipment,'chest')
 for i in range(2):
-    pts=[(.173*sin(2*pi*j/40),-.095*cos(2*pi*j/40),1.04-i*.037+.014*sin(2*pi*j/40)) for j in range(41)]
+    pts=[(.173*sin(2*pi*j/40),-.120*cos(2*pi*j/40),1.04-i*.037+.014*sin(2*pi*j/40)) for j in range(41)]
     ribbon('Layered waist belt',pts,.031,leather,equipment,'pelvis')
-medallion('Waist buckle',.02,-.113,1.025,.027,'pelvis')
-# Open hood: surrounds back and sides but leaves entire skull face legible.
-verts=[];uv=[]
-for i in range(16):
-    t=i/15;rad=.13*sin(pi*(.17+.77*t))+.012
-    for j in range(31):
-        a=.76+(2*pi-1.52)*j/30
-        verts.append((rad*sin(a),.019-rad*.84*cos(a),1.88-.235*t+.006*sin(a*5)*t));uv.append((j/30,t))
-faces=[(i*31+j,i*31+j+1,(i+1)*31+j+1,(i+1)*31+j) for i in range(15) for j in range(30)]
-solid(mesh('Tattered hood | open face',verts,faces,red,cloth,'head',uv),.004)
-for j in (0,30):
-    tube('Frayed hood hem',[verts[i*31+j] for i in range(16)],.003,black,cloth,'head',8)
+medallion('Waist buckle',.02,-.137,1.025,.027,'pelvis')
+# CLOSED sculpted hood: a dome from crown to nape, not an open cylinder.
+# Each profile has elliptical fore-aft volume, an asymmetric facial opening and cloth folds.
+profiles=[
+ (1.892,.004,.004,.028,0.),
+ (1.887,.055,.076,.025,0.),
+ (1.868,.101,.117,.026,0.),
+ (1.835,.128,.139,.028,.38),
+ (1.794,.134,.143,.030,.64),
+ (1.750,.132,.146,.034,.76),
+ (1.704,.126,.144,.038,.84),
+ (1.660,.120,.142,.043,.94),
+ (1.617,.124,.145,.050,1.03),
+ (1.574,.145,.151,.060,1.10),
+ (1.542,.182,.147,.069,1.17)]
+def hood_surface(name,mat,offset=0.,lining=False):
+    verts=[];uv=[];cols=65
+    for i,(z,rx,ry,cy,opening) in enumerate(profiles):
+        for j in range(cols):
+            u=j/(cols-1);a=opening+(2*pi-2*opening)*u
+            fold=(.007*sin(5*a+z*13)+.004*cos(9*a-z*8))*min(1,i/3)
+            radius=fold+offset
+            hem=max(0,(i-7)/3)*(.012*sin(a*7)+.008*cos(a*13))
+            verts.append(((rx+radius)*sin(a)+.008*sin(i*.35),(cy-(ry+radius)*cos(a)),z+hem+.004*sin(a)*min(1,i/3)))
+            uv.append((u*2,i/(len(profiles)-1)*2))
+    faces=[(i*cols+j,i*cols+j+1,(i+1)*cols+j+1,(i+1)*cols+j) for i in range(len(profiles)-1) for j in range(cols-1)]
+    # close the tiny crown opening; front seam remains joined above the brow
+    faces.append(tuple(reversed(range(cols-1))))
+    o=solid(mesh(name,verts,faces,mat,cloth,'head',uv),.0045 if not lining else .002,0)
+    if not lining:
+        for j in (0,cols-1):
+            pts=[verts[i*cols+j] for i in range(3,len(profiles))]
+            tube('Thick folded hood face seam',pts,[.004,.006,.007,.007,.006,.006,.005,.004],black,cloth,'head',12)
+            for i in range(4,len(profiles)-1):
+                p=V(verts[i*cols+j]);tube('Hood seam frayed stitch',[p,p+V((.004 if j==0 else -.004,-.003,-.012)),p+V((0,-.005,-.025))],.0009,red,cloth,'head',6)
+    return o
+hood_surface('Hood inner dark lining',black,-.010,True)
+hood_surface('Hood main folded oxblood cloth',red)
+# Heavier overhanging brow fold following the crown, tapering into both side folds.
+pts=[]
+for j in range(33):
+    a=-1.24+2.48*j/32
+    pts.append((.128*sin(a),.024-.145*cos(a),1.826-.075*abs(sin(a))+.008*cos(3*a)))
+tube('Hood rolled heavy brow fold',pts,[.009+.004*sin(pi*j/32) for j in range(33)],red,cloth,'head',14,.78)
+
 # Mantle and cape: draped strips, controlled rips and ragged ends, separate simulation zones.
 def rag(name,x,y,z,w,length,mat,bind,back=False):
     verts=[];uv=[];rows=26;cols=13
@@ -282,8 +356,8 @@ def rag(name,x,y,z,w,length,mat,bind,back=False):
     for i in range(rows):
         t=i/(rows-1)
         for j in range(cols):
-            u=j/(cols-1);xx=x+w*(u-.5)*(1+.17*t)+.014*sin(t*9+u*5)
-            yy=y+(.055 if back else -.012)*t+.018*sin(u*6*pi+t*3)+.025*sin(t*pi)
+            u=j/(cols-1);xx=x+w*(u-.5)*(1+.36*t)+.025*sin(t*6+u*4)
+            yy=y+(.115 if back else -.025)*t+.028*sin(u*4*pi+t*2)+.018*sin(u*2*pi-t*4)+.036*sin(t*pi)
             zz=z-length*t*(1-(1-end[j])*t**4)
             verts.append((xx,yy,zz));uv.append((u*2,t*3))
     faces=[]
@@ -291,32 +365,42 @@ def rag(name,x,y,z,w,length,mat,bind,back=False):
         for j in range(cols-1):
             if (i>rows*.57 and rng.random()<.085) or (i>rows*.83 and j%4==0 and rng.random()<.55):continue
             faces.append((i*cols+j,i*cols+j+1,(i+1)*cols+j+1,(i+1)*cols+j))
-    o=solid(mesh(name,verts,faces,mat,cloth,bind,uv),.0025,0)
+    o=solid(mesh(name,verts,faces,mat,cloth,bind,uv),.004,0)
     # visible individual loose warp threads
     for j in range(0,cols,2):
         p=V(verts[-cols+j]);tube(name+' loose thread',[p,p+V((.004,.003,-.02)),p+V((-.003,.005,-rng.uniform(.025,.055)))],.00065,mat,cloth,bind,5)
     return o
 for i in range(7):
     x=-.22+i*.073
-    rag('Shredded shoulder cape panel %d'%i,x,.10+(.018 if i%2 else 0),1.48-.04*abs(x)/.22,.092,.72+rng.uniform(-.13,.14),red if i%3==0 else black,'cape.%02d'%i,True)
+    rag('Shredded shoulder cape panel %d'%i,x,.179+(.025 if i%2 else 0),1.48-.04*abs(x)/.22,.105,.86+rng.uniform(-.12,.14),red if i%3==0 else black,'cape.%02d'%i,True)
 for i in range(5):
     x=-.145+i*.073
-    rag('Torn skirt panel %d'%i,x,-.105,1.02,.083,.41+rng.uniform(-.10,.11),red if i==2 else black,'skirt.%02d'%i)
+    rag('Torn skirt panel %d'%i,x,-.142,1.02,.083,.41+rng.uniform(-.10,.11),red if i==2 else black,'skirt.%02d'%i)
 for i in range(4):
-    rag('Rear skirt strip',-.13+i*.085,.091,1.01,.10,.46+rng.uniform(-.09,.08),black,'skirt.back.%02d'%i,True)
-# Ragged scarf wraps, shoulder folds and wisps from the reference.
-for k in range(3):
-    verts=[];uv=[]
-    for j in range(41):
-        a=-1.42+4.4*j/40
-        for i in range(4):
-            t=i/3
-            verts.append((.153*sin(a)*(1+.12*t),.013-.110*cos(a)-.011*t,1.52-k*.023-.047*t-.035*cos(a)+.008*sin(a*5+k)));uv.append((j/20,t))
-    faces=[(j*4+i,(j+1)*4+i,(j+1)*4+i+1,j*4+i+1) for j in range(40) for i in range(3) if not (i==2 and j%11==4)]
-    solid(mesh('Ash-stained folded neck scarf '+str(k),verts,faces,red if k==1 else black,cloth,'chest',uv),.003,0)
-for k in range(13):
-    side=(-1 if k<6 else 1);x=side*rng.uniform(.076,.112);y=rng.uniform(-.041,.035);z=rng.uniform(1.75,1.79)
-    tube('Tattered hood fibre',[(x,y,z),(x+side*.007,y-.005,z-.045),(x+side*.019,y+.006,z-.09-rng.random()*.038)],.0012,black,cloth,'head',5)
+    rag('Rear skirt strip',-.13+i*.085,.137,1.01,.10,.46+rng.uniform(-.09,.08),black,'skirt.back.%02d'%i,True)
+# Layered cowl: high neck wrap connects the hood to broad asymmetric shoulder mantle.
+# Wrapped surfaces have closed circumferences, volume, helical drift and multiple fold frequencies.
+for k,(rx,ry,z0,span) in enumerate([(.095,.107,1.61,.083),(.131,.137,1.568,.098),(.190,.174,1.515,.113),(.245,.191,1.469,.092)]):
+    verts=[];uv=[];rings=11;cols=81
+    for j in range(cols):
+        a=2*pi*j/(cols-1)
+        for i in range(rings):
+            t=i/(rings-1)
+            fold=.009*sin(a*4+t*6+k)+.008*sin(t*pi*3+a)
+            r=1+.14*t
+            verts.append(((rx*r+fold)*sin(a),.023-(ry*r+fold)*cos(a),z0-span*t-.024*cos(a)+.017*sin(a+k)*sin(pi*t)))
+            uv.append((j/20,t))
+    faces=[(j*rings+i,(j+1)*rings+i,(j+1)*rings+i+1,j*rings+i+1) for j in range(cols-1) for i in range(rings-1)]
+    solid(mesh('Layered scarf wrap %02d'%k,verts,faces,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',uv),.006,0)
+    tube('Scarf rolled lower edge',[verts[j*rings+rings-1] for j in range(cols)],.005,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',10)
+# Shoulder-to-back drape and two asymmetrical long fabric tails.
+rag('Hood left descending fabric tail',-.116,.105,1.70,.079,.40,red,'hood.tail.L',True)
+rag('Hood right descending fabric tail',.112,.119,1.69,.062,.28,black,'hood.tail.R',True)
+rag('Mantle loose trailing fabric',-.19,.192,1.48,.118,.63,red,'cape.00',True)
+for k in range(27):
+    side=(-1 if k<15 else 1);x=side*rng.uniform(.109,.138);y=rng.uniform(-.032,.087);z=rng.uniform(1.66,1.76)
+    tube('Hood broken warp fibre',[(x,y,z),(x+side*.009,y+.009,z-.035),(x+side*.022,y+.019,z-.065-rng.random()*.055)],.001,black if k%3 else red,cloth,'head',6)
+
 # Fine mineral fractures across the brow, subtle embossed curling lines on metal plates.
 for sgn in (-1,1):
     tube('Cranial mineral fissure',[(sgn*.015,-.074,1.797),(sgn*.026,-.083,1.78),(sgn*.020,-.087,1.765)],.0012,joint,anatomy,'head',6)
@@ -361,12 +445,14 @@ for i,p in enumerate(blade.data.polygons):
     if i<192 and i%6 in (2,3):p.material_index=1
 rag('Pommel torn red ribbon',grip.x,grip.y,grip.z-.08,.032,.20,red,'weapon.ribbon')
 # Armature blueprint, no skin/animation yet. Explicit segment identities for the next phase.
+bones['hood.tail.L']=((-.116,.105,1.70),(-.12,.16,1.49),'head')
+bones['hood.tail.R']=((.112,.119,1.69),(.13,.16,1.49),'head')
 bones['weapon']=(grip,grip+direction*.15,'hand.R')
 bones['weapon.ribbon']=(grip-direction*.08,grip-direction*.08+V((0,0,-.10)),'weapon')
 for i in range(7):
     x=-.22+i*.073;name='cape.%02d'%i
-    bones[name]=((x,.10,1.44),(x,.15,1.12),'chest')
-    bones[name+'.tip']=((x,.15,1.12),(x,.18,.79),name)
+    bones[name]=((x,.18,1.44),(x,.23,1.12),'chest')
+    bones[name+'.tip']=((x,.23,1.12),(x,.29,.70),name)
 for i in range(5):
     x=-.145+i*.073;name='skirt.%02d'%i
     bones[name]=((x,-.10,1.02),(x,-.12,.80),'pelvis')
@@ -395,7 +481,7 @@ light('Warm key',(-3,-4,4),460,(1,.82,.67),3)
 light('Cold rim',(2,2,3),550,(.65,.78,1),2)
 light('Soft fill',(3,-3,1.5),200,(1,.95,.87),3)
 cam=bpy.data.cameras.new('Review camera');co=bpy.data.objects.new('Review camera',cam);scene.collection.objects.link(co);scene.camera=co
-co.location=(3,-6,2.5);co.rotation_euler=(V((0,0,.98))-co.location).to_track_quat('-Z','Y').to_euler();cam.type='ORTHO';cam.ortho_scale=2.35
+co.location=(3,-6,2.5);co.rotation_euler=(V((0,0,.98))-co.location).to_track_quat('-Z','Y').to_euler();cam.type='ORTHO';cam.ortho_scale=2.72
 scene.render.engine='CYCLES';scene.cycles.samples=64;scene.cycles.use_denoising=False
 for layer in scene.view_layers:layer.cycles.use_denoising=False
 scene.render.resolution_x=1000;scene.render.resolution_y=1200;scene.render.resolution_percentage=100
@@ -410,6 +496,21 @@ for screen in bpy.data.screens:
             area.spaces.active.shading.color_type='MATERIAL'
 bpy.ops.wm.save_as_mainfile(filepath=str((out/'sabre-skeleton.blend').resolve()))
 bpy.ops.export_scene.gltf(filepath=str((out/'sabre-skeleton.glb').resolve()),export_format='GLB',use_selection=True,export_animations=False,export_extras=True)
-scene.render.filepath=str((out/'front-study.png').resolve());bpy.ops.render.render(write_still=True)
+# Separate review renders, including pure side silhouette and unclothed thorax.
+scene.cycles.samples=48
+def review(name,loc,focus,scale,res=(840,1000)):
+    co.location=loc;co.rotation_euler=(V(focus)-co.location).to_track_quat('-Z','Y').to_euler()
+    cam.ortho_scale=scale;scene.render.resolution_x,scene.render.resolution_y=res
+    scene.render.filepath=str((out/name).resolve());bpy.ops.render.render(write_still=True)
+review('front-study.png',(2.6,-6,2.45),(0,-.05,.98),2.72)
+review('side-study.png',(6,0,1.14),(0,0,.98),2.58)
+review('back-study.png',(-2,6,2.2),(0,.03,.98),2.65)
+review('head-study.png',(1.5,-4,2.3),(0,.0,1.62),.65,(800,800))
+for o in parts:
+    o.hide_render=o.users_collection[0]!=anatomy
+review('anatomy-study.png',(3,-5,2.1),(0,.02,1.34),1.06,(800,800))
+review('anatomy-side.png',(5,0,1.42),(0,.02,1.34),1.06,(800,800))
+for o in parts:o.hide_render=False
+
 print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
-(out/'manifest.json').write_text(json.dumps({'stage':'model-review','heightWorld':1.9,'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
+(out/'manifest.json').write_text(json.dumps({'stage':'model-review','revision':REVISION,'ribPairs':len(rib_names)//2,'heightWorld':1.9,'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
