@@ -4,7 +4,7 @@ const path=require('node:path');
 const sources=[
  'room-editor/catalog','room-editor/placement','room-editor/shape','room-editor/architecture',
  'room-editor/portals','room-editor/level-design','room-editor/water','room-packs/rocky-coast-1',
- 'room-packs/coastal-chambers','room-packs/tideworks','room-packs/harbor-district','room-packs/great-halls','alley-room-pack',
+ 'room-packs/coastal-chambers','room-packs/tideworks','room-packs/harbor-district','room-packs/great-halls','room-packs/furnished-interiors','alley-room-pack',
  'alley-study-map','rocky-coast-prison','alley-generator','alley-stair-geometry',
  'alley-stair-navigation','alley-stair-controller','alley-vertical','alley-progression','alley-level-sites'
 ].map(name=>new vm.Script(fs.readFileSync(path.join(__dirname,'../beta',name+'.js'),'utf8'),{filename:name}));
