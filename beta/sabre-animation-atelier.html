@@ -7,7 +7,7 @@
 <div class="row"><button id="play">Pause</button><button id="restart">↺ Anfang</button><button id="prev">−1 Frame</button><button id="next">+1 Frame</button><label>Tempo <select id="speed"><option value=".1">0,1×</option><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></label><label><input id="loop" type="checkbox" checked> Wiederholen</label></div>
 <input id="timeline" type="range" min="0" max="1" step=".001" value="0"><div id="track"></div><div class="row"><span id="time">0.00 s</span><span id="event"></span></div></div></section>
 <aside><h2>Animationen</h2><div id="clips"></div><fieldset><legend>Kamera</legend><div class="row"><button data-view="front">Front</button><button data-view="side">Seite</button><button data-view="back">Rücken</button><button data-view="iso">Isometrisch</button><button data-view="head">Kopf</button><button data-view="reset">Reset</button></div><label>Zoom <input id="zoom" type="range" min=".45" max="8" step=".02" value="3.9"></label><label><input type="checkbox" id="follow"> Kamera folgt Root Motion</label><p>Ziehen = drehen · Shift-Ziehen = verschieben · Mausrad = Zoom</p></fieldset>
-<fieldset><legend>Technische Kontrolle</legend><label><input type="checkbox" id="bones"> Skelett/Rig anzeigen</label><label><input type="checkbox" id="grid" checked> Bodenraster</label><label><input type="checkbox" id="cloth" checked> Stoff anzeigen</label><label><input type="checkbox" id="armor" checked> Rüstung anzeigen</label><label>Material <select id="mode"><option value="pbr">Original-PBR</option><option value="clay">Tonmodell</option><option value="wire">Wireframe</option></select></label><label>Beleuchtung <select id="light"><option value="studio">Studio</option><option value="dungeon">Kerker</option></select></label></fieldset>
+<fieldset><legend>Technische Kontrolle</legend><label>3D-Qualität <select id="quality"><option value="fast">Flüssige Vorschau</option><option value="full">Originalmodell (High-Poly)</option></select></label><p id="perf" style="font-size:12px;color:#b9ada0">FPS —</p><label><input type="checkbox" id="bones"> Skelett/Rig anzeigen</label><label><input type="checkbox" id="grid" checked> Bodenraster</label><label><input type="checkbox" id="cloth" checked> Stoff anzeigen</label><label><input type="checkbox" id="armor" checked> Rüstung anzeigen</label><label>Material <select id="mode"><option value="pbr">Original-PBR</option><option value="clay">Tonmodell</option><option value="wire">Wireframe</option></select></label><label>Beleuchtung <select id="light"><option value="studio">Studio</option><option value="dungeon">Kerker</option></select></label></fieldset>
 <p id="info"></p><p><a id="blend" class="download" href="./art/sabre-animation/sabre-animated.blend">Rig & Aktionen (.blend)</a></p><p><a href="./sabre-atelier.html">Zum statischen Modellatelier</a></p><p>Stoff: gebackene Federketten und Kollisionsproxies. Keine Echtzeit-Stoffsimulation im Browser.</p></aside></main>
 <script>window.addEventListener('error',e=>{if(!window.animationReady)document.getElementById('status').textContent='Viewerfehler: '+e.message});</script>
 <script type="module">
@@ -15,7 +15,8 @@ import * as T from './vendor/guardian-three/three.js';
 import {GLTFLoader} from './vendor/guardian-three/GLTFLoader.js';
 const $=id=>document.getElementById(id),stage=$('stage'),status=$('status');
 const root=new URL('./art/sabre-animation/',location.href).href,raw='https://raw.githubusercontent.com/topsoliino/mind-dungeon/main/beta/art/sabre-animation/';
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0x171615);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=T.SRGBColorSpace;stage.append(renderer.domElement);
+const params=new URLSearchParams(location.search),full=params.get('quality')==='full';$('quality').value=full?'full':'fast';$('quality').onchange=e=>{const u=new URL(location.href);u.searchParams.set('quality',e.target.value);location.href=u.href};
+const renderer=new T.WebGLRenderer({antialias:full,powerPreference:'high-performance'});renderer.setPixelRatio(full?Math.min(devicePixelRatio,1.5):1);renderer.setClearColor(0x171615);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=T.SRGBColorSpace;stage.append(renderer.domElement);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.02,100);
 const hemi=new T.HemisphereLight(0xfff0df,0x69717d,2.1);scene.add(hemi);
 const key=new T.DirectionalLight(0xffe6ce,3.0);key.position.set(-3,4,5);scene.add(key);
@@ -23,41 +24,60 @@ const rim=new T.DirectionalLight(0xc5d7ff,2.3);rim.position.set(3,3,-4);scene.ad
 const fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(4,2,3);scene.add(fill);
 try{const room=new T.Scene();room.background=new T.Color(0x57524b);for(const [x,y,z,rx,ry,c] of [[-3,3,2,0,-.8,0xffeee0],[3,2,1,0,.8,0xb9d3ff],[0,4,-2,1.1,0,0xffffff]]){const p=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));p.position.set(x,y,z);p.rotation.set(rx,ry,0);room.add(p)}const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(room,.15).texture;pm.dispose()}catch(e){console.warn(e)}
 const grid=new T.GridHelper(8,32,0x8c7865,0x423e38);scene.add(grid);
-const target=new T.Vector3(0,.94,0);let theta=.35,phi=.31,dist=3.9,model,mixer,helper,rootBone,meshes=[],actions={},current,meta,manifest,playing=true,time=0,last=0;
+const target=new T.Vector3(0,.94,0);let theta=.35,phi=.31,dist=3.9,model,mixer,helper,rootBone,meshes=[],actions={},current,meta,manifest,playing=true,time=0,last=0,dirty=true,renderScale=full?1:.8,lastPaint=0,fpsFrames=0,fpsStart=performance.now(),displayFPS=0,lastUi=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(Math.max(1,Math.floor(w*renderScale)),Math.max(1,Math.floor(h*renderScale)),false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true}new ResizeObserver(resize).observe(stage);resize();
 function cam(){const look=target.clone();if($('follow').checked&&rootBone){const v=rootBone.getWorldPosition(new T.Vector3());look.x+=v.x;look.z+=v.z}camera.position.set(look.x+dist*Math.cos(phi)*Math.sin(theta),look.y+dist*Math.sin(phi),look.z+dist*Math.cos(phi)*Math.cos(theta));camera.lookAt(look)}
-function zoom(v){dist=clamp(v,.45,8);$('zoom').value=dist}
+function zoom(v){dist=clamp(v,.45,8);$('zoom').value=dist;dirty=true}
 const cv=renderer.domElement;let drag=null;
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===2};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){target.addScaledVector(new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),-dx*dist*.0018);target.addScaledVector(new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),dy*dist*.0018)}else{theta-=dx*.009;phi=clamp(phi+dy*.009,-1.4,1.4)}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;dirty=true;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.pan){target.addScaledVector(new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),-dx*dist*.0018);target.addScaledVector(new T.Vector3(0,1,0).applyQuaternion(camera.quaternion),dy*dist*.0018)}else{theta-=dx*.009;phi=clamp(phi+dy*.009,-1.4,1.4)}});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(evt,()=>drag=null);
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(dist*Math.exp(e.deltaY*.001))},{passive:false});$('zoom').oninput=e=>zoom(+e.target.value);
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{target.set(0,.94,0);zoom(3.9);theta=0;phi=.08;switch(b.dataset.view){case'side':theta=Math.PI/2;break;case'back':theta=Math.PI;break;case'iso':theta=Math.PI/4;phi=.62;break;case'head':target.y=1.63;zoom(.75);break;case'reset':theta=.35;phi=.31;break}});
-$('grid').onchange=e=>grid.visible=e.target.checked;
-$('bones').onchange=e=>{if(helper)helper.visible=e.target.checked};
+$('grid').onchange=e=>{grid.visible=e.target.checked;dirty=true};
+$('bones').onchange=e=>{if(helper){if(e.target.checked)scene.add(helper);else scene.remove(helper);helper.visible=e.target.checked;dirty=true}};
 for(const [id,pattern] of [['cloth',/textiles/i],['armor',/armour/i]])$(id).onchange=e=>meshes.filter(m=>pattern.test(m.name+' '+m.parent?.name)).forEach(m=>m.visible=e.target.checked);
+for(const el of document.querySelectorAll('input,select,button')){el.addEventListener('change',()=>{dirty=true});el.addEventListener('click',()=>{dirty=true})}
 const clay=new T.MeshStandardMaterial({color:0xbab1a2,roughness:.8,side:T.DoubleSide});
 const wire=new T.MeshBasicMaterial({color:0xc9ae92,wireframe:true});
 $('mode').onchange=e=>meshes.forEach(m=>m.material=e.target.value==='pbr'?m.userData.original:e.target.value==='clay'?clay:wire);
 $('light').onchange=e=>{const d=e.target.value==='dungeon';hemi.intensity=d?.6:2.1;key.color.set(d?0xffa45d:0xffe6ce);rim.intensity=d?.7:2.3;fill.intensity=d?.15:.8};
-function selectClip(id){if(!actions[id])return;current?.stop();meta=manifest.clips.find(c=>c.id===id);current=actions[id];current.reset().setLoop(T.LoopOnce,1);current.clampWhenFinished=true;current.play();current.paused=true;time=0;$('loop').checked=meta.loop;playing=true;$('play').textContent='Pause';$('timeline').max=meta.duration;
+function selectClip(id){if(!actions[id])return;last=performance.now();dirty=true;current?.stop();meta=manifest.clips.find(c=>c.id===id);current=actions[id];current.reset().setLoop(T.LoopOnce,1);current.clampWhenFinished=true;current.play();current.paused=true;time=0;$('loop').checked=meta.loop;playing=true;$('play').textContent='Pause';$('timeline').max=meta.duration;
 document.querySelectorAll('#clips button').forEach(b=>b.classList.toggle('selected',b.dataset.clip===id));$('track').replaceChildren();for(const ev of meta.events){const line=document.createElement('span'),label=document.createElement('small');line.style.left=label.style.left=(100*ev.time/meta.duration)+'%';label.textContent=ev.name;line.title=ev.name;$('track').append(line,label)}seek(0)}
-function seek(t){if(!current)return;time=clamp(t,0,meta.duration);current.enabled=true;current.time=Math.min(time,current.getClip().duration);mixer.update(0);$('timeline').value=time;$('time').textContent=time.toFixed(2)+' / '+meta.duration.toFixed(2)+' s · Frame '+(Math.round(time*manifest.fps)+1);$('event').textContent=meta.events.filter(e=>Math.abs(time-e.time)<.08).map(e=>e.name).join(' · ')}
-$('play').onclick=()=>{playing=!playing;if(playing&&meta&&time>=meta.duration)seek(0);$('play').textContent=playing?'Pause':'Abspielen'};
+function seek(t,updateUI=true){if(!current)return;time=clamp(t,0,meta.duration);current.enabled=true;current.time=Math.min(time,current.getClip().duration);mixer.update(0);dirty=true;if(updateUI){$('timeline').value=time;$('time').textContent=time.toFixed(2)+' / '+meta.duration.toFixed(2)+' s · Frame '+(Math.round(time*manifest.fps)+1);$('event').textContent=meta.events.filter(e=>Math.abs(time-e.time)<.08).map(e=>e.name).join(' · ')}}
+$('play').onclick=()=>{last=performance.now();playing=!playing;dirty=true;if(playing&&meta&&time>=meta.duration)seek(0);$('play').textContent=playing?'Pause':'Abspielen'};
 $('restart').onclick=()=>seek(0);
 $('prev').onclick=()=>{playing=false;$('play').textContent='Abspielen';seek(time-1/(manifest?.fps||30))};
 $('next').onclick=()=>{playing=false;$('play').textContent='Abspielen';seek(time+1/(manifest?.fps||30))};
 $('timeline').oninput=e=>{playing=false;$('play').textContent='Abspielen';seek(+e.target.value)};
 async function getManifest(){for(const url of [root,raw]){try{const r=await fetch(url+'manifest.json?v=1',{cache:'no-store',signal:AbortSignal.timeout(12000)});if(r.ok){const m=await r.json();if(m.stage==='animation-review'&&m.modelRevision===4&&m.clips.length===11)return [url,m]}}catch(e){console.warn(e)}}throw Error('Animationsexport noch nicht veröffentlicht')}
 async function bytes(url){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const reader=r.body.getReader(),chunks=[];let n=0;while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);n+=value.length;status.textContent='Animationen: '+(n/1048576).toFixed(1)+' MB geladen'}status.textContent='Entpacke und initialisiere Rig …';return await new Response(new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}finally{clearTimeout(timer)}}
-async function load(){try{const [base,m]=await getManifest();manifest=m;$('blend').href=base+'sabre-animated.blend';const loader=new GLTFLoader();let data,error;for(const url of [...new Set([base,root,raw])]){try{data=await bytes(url+'sabre-animated.glb.gz?v=1');break}catch(e){error=e}}if(!data)throw error;
-const g=await loader.parseAsync(data,'');model=g.scene;scene.add(model);model.traverse(o=>{if(o.isMesh){meshes.push(o);o.userData.original=o.material}if(o.isBone&&o.name==='root')rootBone=o});mixer=new T.AnimationMixer(model);
+async function load(){try{const [base,m]=await getManifest();manifest=m;$('blend').href=base+'sabre-animated.blend';const loader=new GLTFLoader();let data,error,assetName='sabre-animated.glb.gz';const bases=[...new Set([base,root,raw])];
+if(!full){for(const url of bases){try{const r=await fetch(url+'preview-manifest.json?v=2',{signal:AbortSignal.timeout(6000)});if(!r.ok)continue;const p=await r.json();if(p.modelSha256!==manifest.modelSha256)continue;data=await bytes(url+'sabre-preview.glb.gz?v=2');assetName='sabre-preview.glb.gz';break}catch(e){console.warn(e)}}}
+if(!data){for(const url of bases){try{data=await bytes(url+'sabre-animated.glb.gz?v=1');break}catch(e){error=e}}}if(!data)throw error;
+const g=await loader.parseAsync(data,'');model=g.scene;scene.add(model);model.traverse(o=>{if(o.isMesh){meshes.push(o);o.userData.original=o.material;o.frustumCulled=false}if(o.isBone&&o.name==='root')rootBone=o});mixer=new T.AnimationMixer(model);
 for(const c of g.animations)actions[c.name]=mixer.clipAction(c);
 for(const c of manifest.clips){if(!actions[c.id])throw Error('Fehlender Clip: '+c.id);const b=document.createElement('button');b.textContent=c.label+' · '+c.duration.toFixed(2)+' s';b.dataset.clip=c.id;b.onclick=()=>selectClip(c.id);$('clips').append(b)}
-helper=new T.SkeletonHelper(model);helper.visible=false;scene.add(helper);selectClip('idle');$('info').textContent=manifest.rigBones+' Rig-Bones · '+g.animations.length+' Clips · '+manifest.fps+' FPS Bake';$('poster').style.display='none';status.textContent='';window.animationReady=true;window.animationAtelier={selectClip,seek,actions,manifest,model};
+helper=new T.SkeletonHelper(model);helper.visible=false;selectClip('idle');$('info').textContent=manifest.rigBones+' Rig-Bones · '+g.animations.length+' Clips · '+manifest.fps+' FPS Bake · '+(assetName==='sabre-preview.glb.gz'?'optimierte Geometrie':'Originalgeometrie');$('poster').style.display='none';status.textContent='';window.animationReady=true;window.animationAtelier={selectClip,seek,actions,manifest,model,assetName,renderOnce:()=>{cam();renderer.render(scene,camera);dirty=false},pause:()=>{playing=false;$('play').textContent='Abspielen';dirty=true},stats:()=>({fps:displayFPS,triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,time,scale:renderScale})};
 }catch(e){status.textContent=e.message+'. Das freigegebene Standbild bleibt sichtbar.';console.error(e)}}
 load();
-function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(current&&playing){let next=time+dt*(+$('speed').value);if(next>=meta.duration){if($('loop').checked)next%=meta.duration;else{next=meta.duration;playing=false;$('play').textContent='Abspielen'}}seek(next)}cam();renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+// Wall-clock time, not frame count: dropped render frames must never slow attacks.
+document.addEventListener('visibilitychange',()=>{last=performance.now();dirty=true});
+function frame(t){
+ const dt=last?Math.max(0,(t-last)/1000):0;last=t;
+ if(document.hidden){requestAnimationFrame(frame);return}
+ if(current&&playing){let next=time+dt*(+$('speed').value);if(next>=meta.duration){if($('loop').checked)next%=meta.duration;else{next=meta.duration;playing=false;$('play').textContent='Abspielen'}}seek(next,t-lastUi>=100);if(t-lastUi>=100)lastUi=t;}
+ if(dirty&&(t-lastPaint>=1000/60||!playing)){
+   cam();renderer.render(scene,camera);dirty=false;lastPaint=t;fpsFrames++;
+ }
+ if(t-fpsStart>=1500){
+   displayFPS=fpsFrames*1000/(t-fpsStart);
+   $('perf').textContent=(playing?displayFPS.toFixed(0)+' FPS':'Pausiert')+' · '+renderer.info.render.triangles.toLocaleString('de-DE')+' Dreiecke · '+Math.round(renderScale*100)+' % Renderauflösung';
+   if(!full&&playing&&current){let next=renderScale;if(displayFPS<23)next=Math.max(.4,renderScale*.82);else if(displayFPS>48)next=Math.min(1,renderScale+.05);if(next!==renderScale){renderScale=next;resize()}}
+   fpsStart=t;fpsFrames=0;
+ }
+ requestAnimationFrame(frame)
+}requestAnimationFrame(frame);
 </script></body></html>
