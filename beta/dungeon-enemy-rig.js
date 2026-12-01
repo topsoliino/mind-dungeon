@@ -47,12 +47,7 @@ async function glb(url){
  if(parsed.animations.length!==1)throw Error('Packed enemy animation missing: '+url);
  let skinned=0;
  parsed.scene.traverse(node=>{if(node.isSkinnedMesh)skinned++;});
- if(skinned<1){
-  // Guardian-style rigid plate meshes are bone-parented, not deforming skin.
-  // Only Warden exports may use this alternate, fully animated contract.
-  let bones=0,meshes=0;parsed.scene.traverse(n=>{if(n.isBone)bones++;if(n.isMesh)meshes++;});
-  if(!url.includes('/ash-warden/')||meshes<20)throw Error('Enemy export contains no live skinned meshes: '+url);
- }
+ if(skinned<1)throw Error('Enemy export contains no live skinned meshes: '+url);
  return parsed;
 }
 
