@@ -44,6 +44,8 @@ const defs=[
 ];
 function install(cat){
  for(const [id,label,category,designKind,icon,w,h,height] of defs)cat.furniture[id]={label,category,designKind,icon,kind:'level-design',asset:null,render:'procedural-level-design',footprint:{w,h},height,destroyable:designKind==='hatch',vaultable:false,blocksMovement:['portcullis','well'].includes(designKind),blocksProjectiles:designKind==='portcullis',maxHP:designKind==='hatch'?100:1};
+ for(const [type,model] of [['ceiling-beam','oak-beam'],['ceiling-collapse','broken-beam']])
+  Object.assign(cat.furniture[type],cat.joinery(model));
 }
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),num=(x,d,a,b)=>Number.isFinite(x)?clamp(x,a,b):d;
 function normalize(spec,raw={}){
@@ -124,7 +126,20 @@ function draw(ctx,o,s,project,zoom,t,playing,state,selected,hero){
   for(let i=0;i<4;i++){const y=(i-1.5)*h*.15,a=q(-w*.27,y,zz),b=q(w*.27,y+.018*Math.sin(t*2+i),zz);line([a,b],edge+'55',.9);}
  }else if(c==='atmosphere'){
   const phase=hash(o.id)*TAU,r=d.radius;
-  if(k==='lightshaft'){const a=q(0,0,2.3),b=q(0,0,.06);poly([{x:a.x-4*zoom,y:a.y},{x:a.x+4*zoom,y:a.y},{x:b.x+18*r*zoom,y:b.y},{x:b.x-18*r*zoom,y:b.y}],'rgba(222,202,146,'+d.intensity*.09+')');}
+  if(k==='drip'){
+   // An individual bead accelerates vertically from the leak, then lands
+   // at the same point. The pause between drops depends on the emitter.
+   const period=1.6-.7*d.intensity,age=(t+hash(o.id)*period)%period;
+   const fall=Math.sqrt(4/9.81);
+   if(age<fall){
+    const z=2-4.905*age*age,p=q(0,0,z),tail=q(0,0,z+.025+.12*age);
+    line([tail,p],'rgba(186,215,220,.8)',1.4);
+   }else if(age<fall+.32){
+    const u=(age-fall)/.32,p=q(0,0,.026);
+    ctx.beginPath();ctx.ellipse(p.x,p.y,(1+9*u)*zoom,(.6+4*u)*zoom,0,0,TAU);
+    ctx.strokeStyle='rgba(185,215,216,'+(.58*(1-u))+')';ctx.lineWidth=zoom;ctx.stroke();
+   }
+  }else if(k==='lightshaft'){const a=q(0,0,2.3),b=q(0,0,.06);poly([{x:a.x-4*zoom,y:a.y},{x:a.x+4*zoom,y:a.y},{x:b.x+18*r*zoom,y:b.y},{x:b.x-18*r*zoom,y:b.y}],'rgba(222,202,146,'+d.intensity*.09+')');}
   else for(let i=0;i<(k==='mist'||k==='smoke'?7:12);i++){const f=(t*(k==='drip'?.75:.13)+i*.157+phase)%1,a=i*2.399+t*.15,dx=Math.cos(a)*r*.45*f,dy=Math.sin(a)*r*.45*f,zz=k==='mist'?.08:k==='drip'?2*(1-f):k==='smoke'?f*1.5:.2+f*1.4;
    const b=q(dx,dy,zz),alpha=d.intensity*(1-f);if(k==='mist'||k==='smoke'){const rr=(9+f*16)*zoom;const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,rr);g.addColorStop(0,'rgba(166,168,158,'+alpha*.14+')');g.addColorStop(1,'rgba(166,168,158,0)');ellipse(b.x,b.y,rr,rr*.55,g);}
    else ellipse(b.x,b.y,(k==='drip'?1.1:1.4)*zoom,(k==='drip'?3:1.2)*zoom,k==='sparks'?'rgba(235,145,62,'+alpha+')':k==='drip'?'rgba(163,206,225,'+alpha+')':'rgba(205,199,178,'+alpha+')');}

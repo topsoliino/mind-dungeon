@@ -46,7 +46,7 @@ function geometry(data){
  }
  const gateIds=data.furniture.filter(o=>cat.furniture[o.type]?.designKind==='portcullis').map(o=>o.id),attachedGateIds=new Set(portals.flatMap(p=>p.gates));
  const orphanGates=gateIds.filter(id=>!attachedGateIds.has(id));
- return {water:data.furniture.filter(o=>root.MindRoomWater?.isWater(o)),cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
+ return {surfaces:{furniture:data.furniture.filter(o=>cat.furniture[o.type]?.surface)},water:data.furniture.filter(o=>root.MindRoomWater?.isWater(o)),cells,blocked,portals,walls,orphanGates,gatedPorts:portals.filter(p=>p.gated)};
 }
 let templates;
 function attach(layout,random,count,level=1){
@@ -109,12 +109,24 @@ function image(path){
  const img=images.get(path);return img.complete&&img.naturalWidth?img:null;
 }
 function furniture(o,pt,depth){
- const spec=cat.furniture[o.type];if(!spec||spec.designKind)return null;
+ const spec=cat.furniture[o.type];if(!spec||spec.designKind&&!spec.frame)return null;
  const path=spec.asset+'-'+(o.wallRef?.startsWith('h:')?180:o.wallRef?.startsWith('v:')?90:o.rot??0)+'.'+(spec.extension||'webp');
  const img=image(path),physical=spec.category==='lighting'||o.type==='prison-table';
  const ortho=spec.category==='lighting'?3.5:3.35;
- const size=physical?cat.projection.stepX*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1);
- return img&&{image:img,key:path,x:pt.x,y:pt.y,width:size,height:size,originX:.5,originY:physical?.5+.72*Math.sqrt(2/3)/ortho:.683,depth};
+ const size=spec.frame?cat.projection.stepX*Math.SQRT2*spec.frame:physical?cat.projection.stepX*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1);
+ return img&&{image:img,key:path,x:pt.x,y:pt.y,width:size,height:size,originX:.5,originY:spec.originY??(physical?.5+.72*Math.sqrt(2/3)/ortho:.683),depth};
+}
+function authoredAt(x,y){
+ const g=root.AlleyGenerator,p=root.RockyCoastPrison;
+ if(!p?.enabled||p.isExterior||!g)return null;
+ const a=g.rooms[g.roomAt(x/48,y/48)]?.authored;
+ return a?.floor===p.storey-1?a:null;
+}
+function terrainStep(x,y,nx,ny){
+ const a=authoredAt(nx,ny)||authoredAt(x,y);
+ if(!a?.t.surfaces.furniture.length)return true;
+ return root.MindRoomArchitecture.transition(a.t.surfaces,cat,placement,
+  {x:x/48-a.x,y:y/48-a.y},{x:nx/48-a.x,y:ny/48-a.y},a.removed).allowed;
 }
 function waterDepth(x,y){
  const prison=root.RockyCoastPrison,g=root.AlleyGenerator;
@@ -128,6 +140,6 @@ function waterDepth(x,y){
   depth=Math.max(depth,root.MindRoomLevelDesign.normalize(cat.furniture[o.type],o.design).depth);
  return depth;
 }
-root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth};
+root.AlleyRoomPack={attach,cat,image,furniture,shuffled,waterDepth,terrainStep};
 })(window);
 

@@ -73,10 +73,10 @@ const room={width:5,height:5,walls:[
 ],furniture:[]};
 const architecture=require('../architecture.js');
 const canOccupy=new Function('room','cat','isNearWall','wallEnds','bounds',
- 'playing','playHP','architecture','placement',
+ 'playing','playHP','architecture','placement','removedInPreview',
  extract('canOccupy','playStep')+'return canOccupy')(
  room,cat,()=>false,wallEnds,obj=>placement.bounds(obj,cat),false,
- new Map(),architecture,placement);
+ new Map(),architecture,placement,new Set());
 assert.equal(canOccupy(2,1.5),false);
 assert.equal(canOccupy(2,2.5),false);
 assert.equal(canOccupy(3,2.5),true);

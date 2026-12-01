@@ -26,7 +26,7 @@ const floors=[
 ];
 assert.equal(wallTypes.length,8);
 assert.equal(floors.length,6);
-assert.equal(Object.keys(cat.furniture).length,59);
+assert.equal(Object.keys(cat.furniture).length,62);
 for(const type of wallTypes){
  const spec=cat.furniture[type];
  assert.equal(spec.category,'wall-architecture');
@@ -45,7 +45,7 @@ for(const type of wallTypes){
  assert.ok(arch.validMount(rotatedObj,room,cat));
  // Derive the rendered front from Blender +Y and rig Z=90-rot,
  // then convert the camera basis to editor world axes.
- const front=rot=>{const rad=(90-rot)*Math.PI/180;return [Math.round(Math.cos(rad)),Math.round(-Math.sin(rad))]};
+ const front=rot=>{const rad=(90-rot)*Math.PI/180;return [Math.round(Math.cos(rad)),Math.round(-Math.sin(rad))||0]};
  assert.deepEqual(front(wallObj.rot),[0,1],'North mount must face inward +Y');
  assert.deepEqual(front(rotatedObj.rot),[1,0],'West mount must face inward +X');
  const legacy={...wallObj,rot:0};
@@ -105,9 +105,9 @@ const isWall=w=>Number.isInteger(w.x)&&Number.isInteger(w.y)&&
  ['north','south','west','east'].includes(w.edge)&&Boolean(cat.walls[w.style]);
 const start=editor.indexOf('function sanitize(raw)'),end=editor.indexOf('function saveLocal()',start);
 assert.ok(start>=0&&end>start);
-const sanitize=new Function('cat','isWall','keyWall','precise','architecture',
+const sanitize=new Function('cat','isWall','keyWall','precise','architecture','portals',
  editor.slice(start,end)+'return sanitize')(cat,isWall,keyWall,
- x=>Math.round(x*1000)/1000,arch);
+ x=>Math.round(x*1000)/1000,arch,require('../portals.js'));
 const attached=arch.attach('wall-statue-knight',room,cat,1.5,.10);
 const saved=sanitize({...room,wallStyle:'stone',floorStyle:'dungeon-ashlar',
  furniture:[{...attached,rot:0},{...attached,id:'orphan',wallRef:'h:99:99'}]});

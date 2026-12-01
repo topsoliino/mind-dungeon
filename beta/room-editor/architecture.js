@@ -72,33 +72,52 @@ function validMount(obj,room,cat){
 const within=(b,x,y)=>x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom;
 // Transform world coordinates into the same local axes as the floor sprite.
 function localPoint(obj,x,y){const a=(obj.rot||0)*Math.PI/180,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));const dx=x-obj.x,dy=y-obj.y;return{x:dx*c+dy*s,y:-dx*s+dy*c};}
-function surfaceAt(room,cat,x,y,placement){
- let chosen={height:0,obj:null,blocked:false};
+const ground={height:0,obj:null,blocked:false};
+function surfaceAt(room,cat,x,y,placement,removed){
+ let chosen=ground;
  for(const obj of room.furniture||[]){
-  const spec=cat.furniture[obj.type],surf=spec?.surface;if(!surf)continue;
-  const p=localPoint(obj,x,y),w=spec.footprint.w,h=spec.footprint.h,nx=p.x/w,ny=p.y/h;
+  const spec=cat.furniture[obj.type],surf=spec?.surface;
+  if(!surf||removed?.has(obj.id))continue;
+  const dx=x-obj.x,dy=y-obj.y,w=spec.footprint.w,h=spec.footprint.h;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>Math.max(w,h)/2)continue;
+  const p=localPoint(obj,x,y),nx=p.x/w,ny=p.y/h;
   if(Math.abs(nx)>.5||Math.abs(ny)>.5)continue;
-  if(surf.type==='collapsed'){if(Math.abs(nx)<.23&&Math.abs(ny)<.30)return {height:0,obj,blocked:true};continue;}
-  if(surf.access==='vault'){chosen={height:surf.elevation,obj,blocked:false};continue;}
-  if(surf.access==='ramp'){chosen={height:surf.elevation*(.5-ny),obj,blocked:false};continue;}
-  if(surf.type==='sunken'&&(Math.abs(nx)>=.41||ny<-.42))continue;
-  // Three physical front treads, at y=.2.. .5; the side flanks are level ground.
-  if(ny>=.2){if(Math.abs(nx)>.29)continue;const step=Math.min(2,Math.floor((ny-.2)/.1));chosen={height:surf.elevation*(2-step)/3,obj,blocked:false};}
-  else chosen={height:surf.elevation,obj,blocked:false};
+  if(surf.type==='collapsed'){
+   if(Math.abs(nx)<.23&&Math.abs(ny)<.30)return {height:0,obj,blocked:true};
+   continue;
+  }
+  let height=surf.elevation;
+  if(surf.access==='ramp')height*=.5-ny;
+  if(surf.access==='steps'){
+   if(surf.type==='sunken'&&(Math.abs(nx)>.41||ny<-.42))continue;
+   if(ny>.16){
+    if(Math.abs(nx)>.34){
+     if(surf.type!=='sunken')continue;
+    }else height*=clamp((.5-ny)/.34,0,1);
+   }
+  }
+  chosen={height,obj,blocked:false};
  }
  return chosen;
 }
-function transition(room,cat,placement,from,to){
- const dest=surfaceAt(room,cat,to.x,to.y,placement),origin=surfaceAt(room,cat,from.x,from.y,placement);
- if(dest.blocked||origin.blocked)return {allowed:false,height:from.z||0,reason:'hole'};
- const diff=Math.abs(dest.height-origin.height);
- if(diff<=.27)return {allowed:true,height:dest.height};
- const bridge=[dest,origin].find(hit=>hit.obj&&cat.furniture[hit.obj.type]?.surface?.access==='steps');
- if(bridge){
-  const obj=bridge.obj,spec=cat.furniture[obj.type],a=localPoint(obj,from.x,from.y),b=localPoint(obj,to.x,to.y),h=spec.footprint.h,w=spec.footprint.w;
-  if(Math.min(a.y,b.y)>=h*.14&&Math.max(a.y,b.y)>=h*.2&&Math.abs(a.x)<=w*.29&&Math.abs(b.x)<=w*.29&&diff<=Math.abs(spec.surface.elevation)/3+.035)return {allowed:true,height:dest.height,via:'steps'};
+// Sweep in short segments. A front flight is a smooth walking surface over
+// its treads. Discontinuous side edges, holes and steep unstepped slopes stop
+// the same movement in either direction, including a long dash or path probe.
+function transition(room,cat,placement,from,to,removed){
+ const distance=Math.hypot(to.x-from.x,to.y-from.y),n=Math.max(1,Math.ceil(distance/.075));
+ let prev=surfaceAt(room,cat,from.x,from.y,placement,removed);
+ for(let i=1;i<=n;i++){
+  const x=from.x+(to.x-from.x)*i/n,y=from.y+(to.y-from.y)*i/n;
+  const dest=surfaceAt(room,cat,x,y,placement,removed);
+  if(prev.blocked||dest.blocked)return {allowed:false,height:prev.height,reason:'hole'};
+  const delta=Math.abs(dest.height-prev.height);
+  const surface=cat.furniture[(dest.obj||prev.obj)?.type]?.surface;
+  const onSteps=surface?.access==='steps';
+  if(delta>(onSteps?distance/n*1.52+.009:distance/n*.8+.009))
+   return {allowed:false,height:prev.height,reason:'height-edge'};
+  prev=dest;
  }
- return {allowed:false,height:origin.height,reason:'height-edge'};
+ return {allowed:true,height:prev.height};
 }
 const api=Object.freeze({wallKey,wallByRef,wallCandidate,attach,refreshMount,
  validMount,surfaceAt,transition,localPoint});

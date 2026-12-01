@@ -19,6 +19,7 @@ let room=clone(kit.preset),selected=null,tool='select',chosenFurniture='prison-t
 let showGuardian=true,showGrid=false,playing=false,dragging=null,hover=null,dirty=true,frame=0;
 let width=0,height=0,zoom=1,ox=0,oy=0;
 let hero={x:3.5,y:2.6,z:0,target:null,vault:0,face:0,clock:0,moving:false},keys=new Set(),history=[],historyPos=0;
+const removedInPreview={has:id=>playing&&playHP.get(id)<=0};
 let playHP=new Map(),ambientRoutes=new Map(),lastAmbientFrame=0,designState=levelDesign.createState(room,cat),audioPreview=false;
  const designKind=o=>cat.furniture[o.type]?.designKind;
 // Demand-load only views actually needed by the current scene.
@@ -87,7 +88,7 @@ function loadSprite(entry,retry=false){
  img.src=url;
 }
 function requestSprite(type,rot){
- if(!cat.furniture[type]||cat.furniture[type].ambient||cat.furniture[type].designKind)return null;
+ if(!cat.furniture[type]||cat.furniture[type].ambient||cat.furniture[type].designKind&&!cat.furniture[type].frame)return null;
  const name=spriteName(type,rot);
  if(assets.has(name))return assets.get(name);
  const entry={type,rot,img:null,ready:false,failed:false,loading:false,attempt:0,ticket:0,url:''};
@@ -168,6 +169,7 @@ function sanitize(raw){
    destroyable:typeof item.destroyable==='boolean'?item.destroyable:w.destroyable,
    vaultable:typeof item.vaultable==='boolean'?item.vaultable:w.vaultable,
    blocksMovement:typeof item.blocksMovement==='boolean'?item.blocksMovement:w.blocksMovement};
+  if(w.tableHeight&&Array.isArray(item.tabletop))saved.tabletop=item.tabletop.slice(0,2).map(t=>Object.hasOwn(cat.tableSettings,t)?t:null);
   if(w.lights?.length)saved.lit=item.lit!==false;
   if(w.designKind){saved.design=levelDesign.normalize(w,item.design||{});saved.blocksMovement=w.blocksMovement;saved.destroyable=w.destroyable;saved.vaultable=false;}
   if((w.wallMounted||w.category==='wall-architecture')){
@@ -400,14 +402,15 @@ function shadeFurniture(type,obj,paint,outline,highlight){
     '#997558','#493429','#513a30');
  }
 }
+const tableImages=new Map();
 function drawFurniture(obj){
  if(playing&&playHP.has(obj.id)&&playHP.get(obj.id)<=0)return;
- const spec=cat.furniture[obj.type],p=pt(obj.x,obj.y),floor=spec.category==='architectural-floor',legacy=obj.type==='prison-table'||obj.type==='prison-chair',exact=floor||spec.category==='lighting'||obj.type.startsWith('deco-'),ortho=exact?3.5:3.35,size=(exact||legacy?42*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1))*zoom;
- if(spec.designKind){levelDesign.draw(ctx,obj,spec,pt,zoom,performance.now()/1000,playing,designState,selected===obj.id||obj.id==='ghost',hero);return;}
+ const spec=cat.furniture[obj.type],p=pt(obj.x,obj.y,spec.frame&&spec.category==='ceiling'?obj.design?.z||2.2:0),floor=spec.category==='architectural-floor',legacy=obj.type==='prison-table'||obj.type==='prison-chair',exact=floor||spec.category==='lighting'||obj.type.startsWith('deco-'),ortho=exact?3.5:3.35,size=(spec.frame?42*Math.SQRT2*spec.frame:exact||legacy?42*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1))*zoom;
+ if(spec.designKind&&!spec.frame){levelDesign.draw(ctx,obj,spec,pt,zoom,performance.now()/1000,playing,designState,selected===obj.id||obj.id==='ghost',hero);return;}
  if(spec.ambient){if(!playing&&(selected===obj.id||obj.id==='ghost')){const p=pt(obj.x,obj.y);ctx.strokeStyle='#c6b49b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,7*zoom,0,TAU);ctx.stroke();}return;}
  // Low-profile dungeon floor clutter is baked with its own Cycles ambient
  // occlusion. The generic furniture contact oval would hide wet puddles/rugs.
- if(!['floor-clutter','wall-architecture','architectural-floor','lighting','ambient-life'].includes(spec.category)){
+ if(!spec.frame&&!['floor-clutter','wall-architecture','architectural-floor','lighting','ambient-life'].includes(spec.category)){
   ctx.save();ctx.globalAlpha=.4;ctx.fillStyle='#000';
   ctx.beginPath();ctx.ellipse(p.x,p.y+5*zoom,spec.footprint.w*P.stepX*zoom*.75,
    spec.footprint.h*P.stepY*zoom*.8,0,0,TAU);ctx.fill();ctx.restore();
@@ -416,7 +419,13 @@ function drawFurniture(obj){
  if(sprite?.ready){
   // Blender ortho target .72m projects the ground pivot to 68.3% of the cut.
   ctx.save();ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(sprite.img,p.x-size*.5,p.y-size*(exact||legacy?.5+.72*Math.sqrt(2/3)/ortho:.683),size,size);ctx.restore();
+  if(playing&&spec.category==='ceiling'&&Math.hypot(obj.x-hero.x,obj.y-hero.y)<1.25)ctx.globalAlpha*=.3;
+  ctx.drawImage(sprite.img,p.x-size*.5,p.y-size*(spec.originY??(exact||legacy?.5+.72*Math.sqrt(2/3)/ortho:.683)),size,size);ctx.restore();
+  for(const acc of cat.tableItems(obj)){
+   const path=acc.asset+'-'+acc.rot+'.webp',img=tableImages.get(path)||new Image();
+   if(!tableImages.has(path)){tableImages.set(path,img);img.onload=schedule;img.src=path;}
+   if(img.naturalWidth){const q=pt(acc.x,acc.y,acc.z),w=P.stepX*Math.SQRT2*zoom;ctx.drawImage(img,q.x-w/2,q.y-w*acc.originY,w,w);}
+  }
  }else{
   // Match the smaller published in-world scale during a pending Blender build.
   ctx.save();ctx.translate(p.x,p.y);
@@ -563,12 +572,12 @@ function draw(){
  for(const obj of room.furniture){
   const spec=cat.furniture[obj.type],floorProp=spec?.category==='floor-clutter'||spec?.category==='liquid'&&spec.designKind!=='well'||spec?.designKind==='hatch';
   const overhead=spec?.category==='ceiling'||spec?.category==='atmosphere'&&spec.designKind!=='mist'||spec?.category==='sound'||spec?.category==='gameplay';
-  layers.push({depth:floorProp?-100000+pt(obj.x,obj.y).y:overhead?100000+pt(obj.x,obj.y).y:spec?.designKind==='mist'?-40000:pt(obj.x,obj.y).y,
+  layers.push({depth:spec?.surface?-60000+pt(obj.x,obj.y).y:floorProp?-100000+pt(obj.x,obj.y).y:overhead?100000+pt(obj.x,obj.y).y:spec?.designKind==='mist'?-40000:pt(obj.x,obj.y).y,
    draw:()=>drawFurniture(obj)});
  }
  const reference=shape.has(room,Math.floor(room.width/2),Math.floor(room.height/2))?{x:room.width/2,y:room.height/2}:(()=>{const c=shape.cells(room)[0];return{x:c.x+.5,y:c.y+.5};})();
  if(playing||showGuardian)layers.push({
-  depth:Math.max(pt(playing?hero.x:reference.x,playing?hero.y:reference.y).y+.01,playing&&hero.z>.05&&architecture.surfaceAt(room,cat,hero.x,hero.y,placement).obj?pt(architecture.surfaceAt(room,cat,hero.x,hero.y,placement).obj.x,architecture.surfaceAt(room,cat,hero.x,hero.y,placement).obj.y).y+.1:-Infinity),
+  depth:Math.max(pt(playing?hero.x:reference.x,playing?hero.y:reference.y).y+.01,playing&&hero.z>.05&&architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview).obj?pt(architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview).obj.x,architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview).obj.y).y+.1:-Infinity),
   draw:()=>window.MindRoomArt.drawGuardian(ctx,{
    point:pt(playing?hero.x:reference.x,playing?hero.y:reference.y,
             playing?(hero.z||0):0),
@@ -672,11 +681,11 @@ function togglePlay(active){
  if(active){
   let found=null;
   for(let y=.5;y<room.height&&!found;y+=.5)for(let x=.5;x<room.width&&!found;x+=.5)
-   if(canOccupy(x,y)&&architecture.surfaceAt(room,cat,x,y,placement).height===0)
+   if(canOccupy(x,y)&&architecture.surfaceAt(room,cat,x,y,placement,removedInPreview).height===0)
     found={x,y};
   if(!found){playing=false;levelDesign.stopAudio();playHP.clear();$('editorStatus').textContent='Kein begehbarer Startpunkt im Raum.';return;}
   hero={...hero,...found};
-  hero.z=architecture.surfaceAt(room,cat,hero.x,hero.y,placement).height;
+  hero.z=architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview).height;
   chooseTool('select');
  }
  $('playBtn').classList.toggle('active',active);
@@ -696,10 +705,10 @@ function canOccupy(x,y,allowVault=false){
   if(x+r>b.left&&x-r<b.right&&y+r>b.top&&y-r<b.bottom)return false;
  }
  if(playing&&room.furniture.some(o=>cat.furniture[o.type]?.designKind==='hatch'&&designState.hatches.get(o.id)?.hp<=0&&Math.abs(x-o.x)<.40+r&&Math.abs(y-o.y)<.40+r))return false;
- const surface=architecture.surfaceAt(room,cat,x,y,placement);
+ const surface=architecture.surfaceAt(room,cat,x,y,placement,removedInPreview);
  if(surface.blocked)return false;
  if(playing&&!allowVault&&!architecture.transition(room,cat,placement,
-   {x:hero.x,y:hero.y,z:hero.z||0},{x,y}).allowed)return false;
+   {x:hero.x,y:hero.y,z:hero.z||0},{x,y},removedInPreview).allowed)return false;
  for(const wall of room.walls)if(cat.walls[wall.style].solid){
   const [a,b]=wallEnds(wall),d=Math.hypot(b[0]-a[0],b[1]-a[1]);
   if(d<.5)continue;
@@ -731,7 +740,7 @@ function playStep(dt){
   else hero.target=null;
  }
  hero.moving=Math.hypot(hero.x-previousX,hero.y-previousY)>.001;
- const surface=architecture.surfaceAt(room,cat,hero.x,hero.y,placement);
+ const surface=architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview);
  const targetZ=surface.blocked?(hero.z||0):surface.height;
  hero.z+=(targetZ-(hero.z||0))*Math.min(1,dt*11);
  hero.vault=Math.max(0,hero.vault-dt*2.7);
@@ -751,10 +760,10 @@ function vault(){
  // A wall-mounted wooden ledge at 1.33m is a true platform rather than
  // decorative art: Space vaults onto/off the ledge within Guardian reach.
  if(!to){
-  const origin=architecture.surfaceAt(room,cat,hero.x,hero.y,placement);
+  const origin=architecture.surfaceAt(room,cat,hero.x,hero.y,placement,removedInPreview);
   for(const distance of [.45,.65,.85]){
    const candidate={x:hero.x+dx*distance,y:hero.y+dy*distance};
-   const dest=architecture.surfaceAt(room,cat,candidate.x,candidate.y,placement);
+   const dest=architecture.surfaceAt(room,cat,candidate.x,candidate.y,placement,removedInPreview);
    const climb=origin.obj?.type==='wall-wood-ledge'||
     dest.obj?.type==='wall-wood-ledge';
    if(climb&&Math.abs(dest.height-origin.height)>.29&&
@@ -963,6 +972,15 @@ function refreshDesignInspector(obj,spec){
  $('designExplanation').textContent=kind==='lever'?'Ebenenregel: Der nächste Treppenraum ist durch ein nicht zerstörbares Fallgitter gesperrt. Ein erreichbarer Hebel auf derselben Dungeon-Ebene öffnet es.':kind==='portcullis'?'Optionaler lokaler Test des Ebenen-Fallgitters. Der Generator muss den tatsächlichen Treppenraum sichern.':kind==='hatch'?'Versperrt die Leiter ins darunterliegende Stockwerk. Versiegelt: erst entsiegeln, dann aufschlagen.':'';
  for(const id of ['propBlocks','propDestroyable','propVaultable'])$(id).disabled=!!kind;
 }
+const tableSelects=['tableLeft','tableRight'].map(id=>$(id));
+tableSelects.forEach((select,index)=>{
+ select.add(new Option('Frei',''));
+ for(const [key,s] of Object.entries(cat.tableSettings))select.add(new Option(s.label,key));
+ select.onchange=()=>{
+  const obj=item();if(!cat.furniture[obj?.type]?.tableHeight)return;
+  obj.tabletop=Array.from({length:2},(_,i)=>i===index?select.value||null:obj.tabletop?.[i]||null);checkpoint();schedule();
+ };
+});
 function refreshInspector(){
  const obj=item();$('inspector').hidden=!obj;$('noSelection').hidden=Boolean(obj);
  if(!obj){
@@ -977,6 +995,8 @@ function refreshInspector(){
  $('propRotation').disabled=mounted;$('rotLeft').disabled=mounted;$('rotRight').disabled=mounted;
  $('propDestroyable').checked=obj.destroyable;$('propVaultable').checked=obj.vaultable;
  $('propBlocks').checked=obj.blocksMovement;
+ $('tableSettings').hidden=!cat.furniture[obj.type].tableHeight;
+ tableSelects.forEach((select,i)=>select.value=obj.tabletop?.[i]||'');
  $('lightStateRow').hidden=!cat.furniture[obj.type].lights?.length;
  $('propLit').checked=obj.lit!==false;
  const footprint=cat.furniture[obj.type].footprint;

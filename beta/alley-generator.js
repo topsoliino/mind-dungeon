@@ -386,8 +386,12 @@ function renderWall(ctx,wall,{project,polygon,line}){
 const navigation=new Map(),NAV_TILE=48;
 function lineClear(a,b,canWalk){
  const n=Math.max(1,Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/4));
- for(let i=1;i<=n;i++)
-  if(!canWalk(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
+ let px=a.x,py=a.y;
+ for(let i=1;i<=n;i++){
+  const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;
+  if(!canWalk(x,y)||window.AlleyRoomPack?.terrainStep(px,py,x,y)===false)return false;
+  px=x;py=y;
+ }
  return true;
 }
 function prewarm(canWalk,floor=0){

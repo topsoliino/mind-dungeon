@@ -74,23 +74,47 @@ levels.forEach((names,l)=>names.forEach((entry,i)=>{
  const anchors=gallery?[[3,1.35],[width-3,1.35]]:[[2.35,1.7],[width-2.65,1.7],[width-2.7,height-2.55],[2.5,height-2.3]];
  bays.forEach((bay,b)=>{
   const [x,y]=anchors[b],items=groups[bay].split(' '),flip=b%2?-1:1;
-  add(items[0],x,y);add(items[1],x+(gallery?.95*flip:0),y+(gallery?0:1.04),gallery?(flip>0?90:270):0);
-  add(items[2],x-1.36*flip,y,['mess','rest'].includes(bay)?270:0);
+  if(bay==='books')items[0]='bookcase';
+  if(bay==='store'||bay==='cargo')items[0]=l>=2?'cupboard':'supply-shelf';
+  if(bay==='pots'&&l>=2)items[2]='supply-shelf';
+  const chair=catalog.furniture[items[1]].kind==='chair',towards=b>=2?-1:1;
+  const setting=bay==='mess'||bay==='rest'?['tankard','tankard']:['ledger','inkset'];
+  add(items[0],x,y,b>=2?180:0,catalog.furniture[items[0]].tableHeight?{tabletop:setting}:{});
+  add(items[1],x+(gallery?1.13*flip:0),y+(gallery?0:1.04*towards),chair?(gallery?(flip>0?90:270):towards>0?180:0):0);
+  add(items[2],x-1.36*flip,y,catalog.furniture[items[2]].kind==='chair'?(flip>0?270:90):b>=2?180:0);
  });
  const westDecor=['wall-wood-ledge','wall-stone-cornice','wall-statue-gargoyle','wall-wood-pillar'][i%4];
  if(gallery)mount(westDecor,width-4);else add(westDecor,catalog.furniture[westDecor].footprint.h/2+.01,1.5,90,{wallRef:'v:0:1',wallOffset:.5});
  if(!gallery){
   // Reading islands, workbenches and shrines give the large halls a centre.
   if(bays.includes('books')||bays.includes('mess')){
-   add('prison-table',midX-.6,midY+.45,90);
+   add('prison-table',midX-.6,midY+.45,90,{tabletop:bays.includes('books')?['ledger','inkset']:['tankard','tankard']});
    add('prison-chair',midX-1.6,midY+.45,270);
   }else if(bays.includes('votive')){
    add('arch-stone-dais',midX+.25,midY);
+  }else if(bays.includes('wash')||bays.includes('spring')){
+   add('arch-sunken-floor',midX+.5,midY+.5,90);
   }else if(bays.includes('rig')){
+   // The two high ends meet over the channel. Both outer ends have stairs.
+   if(l>=2){
+    add('arch-raised-walkway',midX+.5-.75,midY+.5,90);
+    add('arch-raised-walkway',midX+.5+.75,midY+.5,270);
+   }
    add('ceiling-chain',midX-.8,midY+.6);
    add('floor-chains',midX-.8,midY+.6);
   }else{
    add('floor-rug',midX-.6,midY+.5);
+  }
+ }
+ if(l>=2&&!gallery){
+  // Storage runs face the aisle, parallel to the back wall and clear of its doorway.
+  const available=[2,width-2,3.8,width-3.8];
+  for(const x of available){
+   if(Math.abs(x-midX-.5)<1.55)continue;
+   const candidate={x,y:.59,type:i%2?'bookcase':'cupboard',rot:0};
+   const shelfWidth=catalog.furniture[candidate.type].footprint.w;
+   if(room.furniture.some(o=>catalog.furniture[o.type].blocksMovement&&Math.abs(o.x-x)<shelfWidth/2+catalog.furniture[o.type].footprint.w/2+.1&&Math.abs(o.y-.59)<.72))continue;
+   add(candidate.type,x,.59);break;
   }
  }
  const roof=['ceiling-beam','ceiling-web','ceiling-chain','ceiling-chandelier','ceiling-collapse'];
@@ -118,5 +142,17 @@ levels.forEach((names,l)=>names.forEach((entry,i)=>{
  }else add(i%2?'fx-dust':'fx-sparks',i%2?2.5:1.5,.65,0,{design:{radius:.65,intensity:.3}});
  add(wet?'sound-drip':'sound-fire',wet?wx:1.5,wet?wy:.65,0,{design:{radius:4,intensity:.28,interval:7}});
 }));
+// Older chamber exports used a fixed rotation for seating. Orient authored
+// dining and writing chairs to a nearby table while preserving solitary seats.
+for(const room of Object.values(root.CoastalChambers||{})){
+ const tables=room.furniture.filter(o=>catalog.furniture[o.type]?.kind==='table');
+ for(const chair of room.furniture.filter(o=>catalog.furniture[o.type]?.kind==='chair')){
+  const nearest=tables.map(t=>({t,d:Math.hypot(t.x-chair.x,t.y-chair.y)})).sort((a,b)=>a.d-b.d)[0];
+  if(nearest&&nearest.d<2.6){
+   const dx=nearest.t.x-chair.x,dy=nearest.t.y-chair.y;
+   chair.rot=Math.abs(dx)>Math.abs(dy)?(dx>0?270:90):(dy>0?0:180);
+  }
+ }
+}
 root.Tideworks=rooms;
 })(window);

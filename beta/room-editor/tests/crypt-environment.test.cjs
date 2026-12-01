@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const win={},root=path.resolve(__dirname,'..');vm.runInNewContext(fs.readFileSync(path.join(root,'catalog.js'),'utf8'),{window:win});
 const cat=win.MindRoomKit.catalog,arch=require('../architecture.js'),shape=require('../shape.js'),placement=require('../placement.js'),env=require('../environment.js');
 const room={width:8,height:7,walls:[{x:2,y:0,edge:'north',style:'stone'},{x:0,y:2,edge:'west',style:'stone'}],furniture:[]};
-assert.equal(Object.keys(cat.furniture).length,59);
+assert.equal(Object.keys(cat.furniture).length,62);
 assert.equal(cat.furniture['prison-table'].lights.length,3);
 assert.ok(cat.furniture['prison-table'].footprint.w<1.85);
 assert.ok(cat.furniture['prison-chair'].footprint.w<.78);
@@ -20,8 +20,8 @@ for(const [id,spec] of Object.entries(cat.furniture).filter(([id,s])=>s.category
  const h=spec.footprint.h,w=spec.footprint.w;
  if(spec.surface.access==='steps'){
   assert.ok(Math.abs(get(0,0).height-spec.surface.elevation)<1e-7);
-  assert.ok(Math.abs(get(0,h*.45).height)<1e-7);
-  assert.ok(Math.abs(get(0,h*.25).height-spec.surface.elevation*2/3)<1e-7);
+  assert.ok(Math.abs(get(0,h*.45).height-spec.surface.elevation*.05/.34)<1e-7);
+  assert.ok(Math.abs(get(0,h*.25).height-spec.surface.elevation*.25/.34)<1e-7);
   assert.ok(arch.transition(r,cat,placement,rot(0,h*.31,angle),rot(0,h*.29,angle)).allowed);
   if(spec.surface.type==='elevated')assert.equal(arch.transition(r,cat,placement,rot(w*.5+.02,0,angle),rot(w*.5-.02,0,angle)).allowed,false);
  }else if(spec.surface.type==='collapsed'){assert.equal(get(0,0).blocked,true);assert.equal(get(w*.4,0).blocked,false);}

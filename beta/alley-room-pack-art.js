@@ -45,14 +45,7 @@ function wallArt(o){
  return {canvas,key,dx:horizontal?-1:-sx-1,dy:-h-1};
 }
 function lift(a,x,y){
- for(const o of a.t.data.furniture){
-  if(a.removed.has(o.id))continue;
-  const spec=cat.furniture[o.type];if(!spec.surface)continue;
-  const b=root.MindRoomPlacement.bounds(o,cat),u=x-a.x,v=y-a.y;
-  if(u>=b.left&&u<=b.right&&v>=b.top&&v<=b.bottom)
-   return spec.surface.elevation*48*(1-(v-b.top)/(b.bottom-b.top));
- }
- return 0;
+ return root.MindRoomArchitecture.surfaceAt(a.t.surfaces,cat,x-a.x,y-a.y,root.MindRoomPlacement,a.removed).height*sx;
 }
 const wakes=new WeakMap();
 function wakeSprites(sprites,a,player,world,depth,alpha,now){
@@ -134,20 +127,26 @@ function append(sprites,a,iso,z,alpha,player=null){
   if(a.removed.has(o.id))continue;
   const pt=world(o.x,o.y),clutter=cat.furniture[o.type].category==='floor-clutter';
   const spec=cat.furniture[o.type];
-  if(['liquid','ceiling','atmosphere'].includes(spec.category)){
+  if(spec.category==='ceiling'&&spec.frame)pt.y-=(o.design?.z||2.2)*sx;
+  if(!spec.frame&&['liquid','ceiling','atmosphere'].includes(spec.category)){
    const water=root.MindRoomWater.isWater(o);
-   const phase=spec.category==='ceiling'?0:water?Math.floor(now*12)%24:Math.floor(now*6)%8;
+   const drip=spec.designKind==='drip',period=1.6-.7*(o.design?.intensity??.55);
+   const phase=drip?Math.floor((now/period+(o.x+o.y)*.17)*24)%24:spec.category==='ceiling'?0:water?Math.floor(now*12)%24:Math.floor(now*6)%8;
    const key='detail/'+o.type+'/'+o.rot+'/'+phase+'/'+JSON.stringify(o.design||{});
    const stamp=bitmap(key,240,240,ctx=>{
     const project=(x,y,z)=>({x:120+((x-o.x)-(y-o.y))*sx,y:160+((x-o.x)+(y-o.y))*sy-z*48});
-    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,water?phase/12:phase*.22,true,null,false,null);
+    root.MindRoomLevelDesign.draw(ctx,o,spec,project,1,drip?phase*period/24:water?phase/12:phase*.22,true,null,false,null);
    });
    layer(stamp,key,pt.x-120,pt.y-160,depth+(spec.category==='liquid'?-.3:pt.y+.15));
    continue;
   }
-  const obj=furniture(o,pt,depth+(clutter?-.2:pt.y+.1));
+  const obj=furniture(o,pt,depth+(spec.surface?-.18:clutter?-.2:world(o.x,o.y).y+.1));
   if(obj){
-   obj.alpha=alpha;sprites.push(obj);
+   obj.alpha=alpha*(player&&spec.category==='ceiling'&&Math.hypot(player.x/48-a.x-o.x,player.y/48-a.y-o.y)<1.25?.3:1);sprites.push(obj);
+   for(const acc of cat.tableItems(o)){
+    const path=acc.asset+'-'+acc.rot+'.webp',img=image(path);
+    if(img){const p=world(acc.x,acc.y),w=sx*Math.SQRT2;sprites.push({key:path,image:img,x:p.x,y:p.y-acc.z*sx,width:w,height:w,originX:.5,originY:acc.originY,depth:obj.depth+.005,alpha});}
+   }
    appendLight(sprites,o,spec,world,depth,obj.depth,alpha,now);
   }
  }

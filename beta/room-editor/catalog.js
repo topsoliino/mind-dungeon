@@ -437,6 +437,39 @@ const catalog={
 
  }
 };
+const joinery=(model,frame=4)=>({asset:artRoot+'joinery/'+model,extension:'webp',frame,
+ originY:.5+.72*Math.sqrt(2/3)/4});
+for(const [id,label,w,h] of [
+ ['bookcase','Folioschrank · gebundene Bücher',1.85,1.9],
+ ['supply-shelf','Vorratsregal · Keramiktöpfe',1.85,1.9],
+ ['cupboard','Kassetten-Schrank · Eiche',1.15,1.9]]){
+ catalog.furniture[id]={...joinery(id),label,kind:'shelf',footprint:{w,h:.60},height:h,
+  destroyable:true,vaultable:false,blocksMovement:true,blocksProjectiles:true,maxHP:115};
+}
+for(const model of ['stone-dais','wood-stage','raised-walkway','sunken-floor'])
+ Object.assign(catalog.furniture['arch-'+model],joinery(model));
+const settings={
+ ledger:{...joinery('ledger',1),label:'Aufgeschlagenes Kontorbuch'},
+ inkset:{...joinery('inkset',1),label:'Tintenfässer auf Schreibbrett'},
+ tankard:{...joinery('tankard',1),label:'Messingbecher'}
+};
+// Coordinates belong to the carrier. Its movement, orientation, damage and
+// lifetime automatically apply to everything on the tabletop.
+function tableItems(o){
+ const spec=catalog.furniture[o.type],z=spec?.tableHeight;
+ if(!z||!Array.isArray(o.tabletop))return [];
+ const angle=(o.rot||0)*Math.PI/180;
+ return o.tabletop.slice(0,2).flatMap((type,i)=>{
+  if(!Object.hasOwn(settings,type))return [];
+  const u=(i?.23:-.23)*spec.footprint.w,v=.08*spec.footprint.h;
+  return [{...settings[type],x:o.x+u*Math.cos(angle)-v*Math.sin(angle),y:o.y+u*Math.sin(angle)+v*Math.cos(angle),z,rot:o.rot||0}];
+ });
+}
+Object.assign(catalog.furniture['prison-table'],{tableHeight:.72});
+Object.assign(catalog.furniture['alchemy-work-table'],{tableHeight:.47});
+catalog.tableSettings=settings;
+catalog.tableItems=tableItems;
+catalog.joinery=joinery;
 const preset={
  schema:'mind-dungeon-room/v1',id:'prison-cell-01',
  name:'Gefängniszelle · Musterraum',width:7,height:5,
