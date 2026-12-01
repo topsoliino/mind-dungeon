@@ -58,11 +58,11 @@
   ];
   const frontAngle=(map.stations.chest.front-1)*Math.PI/4;
   const goal={x:chest.x+Math.cos(frontAngle)*(.43*tile+radius),y:chest.y+Math.sin(frontAngle)*(.43*tile+radius)};
-  function walkableOnFloor(x,y,floor=0,r=radius,includeProps=true){
+  function walkableOnFloor(x,y,floor=0,r=radius,includeProps=true,crouching=vertical?.state.crouching){
    // Upper-floor slabs themselves are authoritative colliders. In seed 4148
    // a duplicate stair-overlap test rejected ~20 visibly painted deck cells.
    if(floor===1)return Boolean(vertical?.insideTop(x/tile,y/tile,r/tile));
-   return groundWalkable(x,y,r,includeProps);
+   return groundWalkable(x,y,r,includeProps,crouching);
   }
   function walkable(x,y,r=radius,includeProps=true){
    return walkableOnFloor(x,y,vertical?.state.floor===1?1:0,r,includeProps);
@@ -72,7 +72,7 @@
   const crouchRouteWalk=(x,y)=>walkableOnFloor(x,y,0);
   const floorPredicate=floor=>floor===1?upperRouteWalk:
    floor==='0-crouch'?crouchRouteWalk:groundRouteWalk;
-  function groundWalkable(x,y,r=radius,includeProps=true){
+  function groundWalkable(x,y,r=radius,includeProps=true,crouching=vertical?.state.crouching){
    // Stair treads are physical geometry, not ordinary ground. The only
    // accessible gaps into the ribbon are the guarded foot and head.
    if(prison?.enabled){
@@ -81,7 +81,7 @@
     if(prison.hasExit&&!prison.last&&window.AlleyGenerator.outdoorExit?.cells.some(([u,v])=>
      Math.floor(x/tile)===u&&Math.floor(y/tile)===v))return false;
    }
-   if(vertical?.blocksGround(x/tile,y/tile,r/tile))return false;
+   if(vertical?.blocksGround(x/tile,y/tile,r/tile,crouching))return false;
    if(art.blockedGround(x/tile,y/tile,r/tile))return false;
    return !includeProps||props.every(({point,half:[a,b]})=>{
     const dx=Math.max(0,Math.abs(x-point.x)-a*tile),dy=Math.max(0,Math.abs(y-point.y)-b*tile);
@@ -124,7 +124,7 @@
   function spawnRoute(start,target,r=14){
    if(!procedural||!Number.isFinite(r))return null;
    let canWalk=spawnPredicates.get(r);
-   if(!canWalk){canWalk=(x,y)=>walkableOnFloor(x,y,0,r,true);spawnPredicates.set(r,canWalk);}
+   if(!canWalk){canWalk=(x,y)=>walkableOnFloor(x,y,0,r,true,false);spawnPredicates.set(r,canWalk);}
    if(!canWalk(start.x,start.y)||!canWalk(target.x,target.y))return null;
    const path=route.path(start,target,canWalk,'spawn-'+r);
    if(!path||Math.hypot(path.goal.x-target.x,path.goal.y-target.y)>.01)return null;
