@@ -8,6 +8,8 @@ on:
       - beta/dungeon-campaign.js
       - beta/dungeon-creator.css
       - beta/dungeon-guardian*.js
+      - beta/dungeon-items.js
+      - tools/check-polearm-shop.cjs
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
       - beta/dungeon-soul-rig.js
@@ -27,6 +29,8 @@ on:
       - beta/dungeon-campaign.js
       - beta/dungeon-creator.css
       - beta/dungeon-guardian*.js
+      - beta/dungeon-items.js
+      - tools/check-polearm-shop.cjs
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
       - beta/dungeon-soul-rig.js
@@ -54,6 +58,7 @@ jobs:
           node tools/check-unified-campaign.cjs
           node tools/check-dungeon-loot.cjs
           node tools/check-dynamic-visual.cjs
+          node tools/check-polearm-shop.cjs
       - name: Verify baked equipment files
         run: python3 tools/check-guardian-equipment.py
       - name: Install browser

@@ -234,8 +234,9 @@ export async function loadRig(url,clips={},options={}){
    }
    point(upper,lower,hinge);point(lower,hand,shoulder.addScaledVector(axis,d));
   }
-  function aimBow(t,shoot,charge,release,carry){
-   if(!bow)return;
+  let bowPoseState=null;
+  function aimBow(t,shoot,charge,release,carry,clip){
+   if(!bow||!arrow)return;
    const active=charge||shoot;
    const heldShot=release===.28;
    const tension=charge?ease(t):shoot?(heldShot?1:ease(t/(release*.78))):0;
@@ -260,8 +261,18 @@ export async function loadRig(url,clips={},options={}){
      target(.58,jaw.y+.035,-.08-.24*extension));
    }else if(carry){
     const target=(x,y,z)=>pivot.localToWorld(new Vector3(x,y,z));
-    reachHand('L',target(-.13,1.17,.37),target(-.54,1.02,.12));
-    reachHand('R',target(.16,1.13,.25),target(.52,1.01,.04));
+    // The bow is attached exclusively to GloveL. The free arm follows
+    // an independent relaxed gait, never the bow or its string.
+    const moving=/^(walk|run|gait|sprint|sneak$)/.test(clip);
+    const crouched=/^(sneak|crouch)/.test(clip);
+    const stride=moving?Math.sin(2*Math.PI*t):0;
+    const amplitude=clip==='sprint'?.20:clip==='walk'?.10:.15;
+    const shoulderL=pivot.worldToLocal(joints.get('ArmL').getWorldPosition(new Vector3()));
+    const shoulderR=pivot.worldToLocal(joints.get('ArmR').getWorldPosition(new Vector3()));
+    const left=shoulderL.clone().add(new Vector3(-.055,-.31,crouched?.23:.12+stride*.035));
+    const right=shoulderR.clone().add(new Vector3(.075,-.43+(crouched?.11:0)+(moving?.045*Math.abs(stride):0),.035+stride*amplitude+(crouched?.10:0)));
+    reachHand('L',pivot.localToWorld(left),target(-.62,shoulderL.y-.20,.04));
+    reachHand('R',pivot.localToWorld(right),target(.66,shoulderR.y-.16,-.10));
    }
    const orientation=pivot.getWorldQuaternion(new Quaternion());
    bow.quaternion.copy(bow.parent.getWorldQuaternion(new Quaternion()).invert().multiply(orientation));
@@ -275,6 +286,7 @@ export async function loadRig(url,clips={},options={}){
    arrow.position.copy(nock);
    const forward=new Vector3(-Math.max(.14,nock.x),-nock.y,-nock.z).normalize();
    arrow.quaternion.setFromUnitVectors(new Vector3(0,0,1),forward);
+   bowPoseState={active,carry:!active&&carry,nocked:arrow.visible,stringPull:nock.distanceTo(rest),rightHand:pivot.worldToLocal(joints.get('GloveR').getWorldPosition(new Vector3())).toArray(),leftHand:pivot.worldToLocal(joints.get('GloveL').getWorldPosition(new Vector3())).toArray()};
    strings.forEach((strand,i)=>{
     const tip=new Vector3(.14,i?.65:-.65,0),line=tip.clone().sub(nock);
     strand.position.copy(nock).lerp(tip,.5);strand.scale.y=line.length();
@@ -463,6 +475,7 @@ export async function loadRig(url,clips={},options={}){
    get displaySize(){return currentDisplaySize;},
    get ground(){return ground;},
    get equipmentState(){return {armorReady,armor:[...modularArmor].filter(([,nodes])=>nodes.some(node=>node.visible)).map(([id])=>id),weapon:attachments.filter(node=>node.visible&&armoryIds.includes(node.userData.guardian_part)).map(node=>node.userData.guardian_part)};},
+   get bowPoseState(){return bowPoseState;},
    get backend(){return renderer.isWebGLRenderer?'WebGL':'Canvas 2D';},
    render(clip,[start,count],progress,viewAngle,armed,time,gait=null,armor=undefined,look=undefined){
     const angle=preview?viewAngle:Math.atan2(Math.cos(viewAngle),Math.sin(viewAngle)/Math.sin(elevation));
@@ -559,7 +572,8 @@ export async function loadRig(url,clips={},options={}){
      }
      if(t===1)transition=null;
     }
-    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51,/^(idle|walk|run|sprint|sneak)/.test(clip));
+    bowPoseState=null;
+    if(armed==='bow')aimBow(progress,strike,clip.startsWith('charge-'),clip.startsWith('roll-')?.46:clip.startsWith('heavy-')?.28:clip==='up'?.43:.51,/^(idle|walk|run|gait|sprint|sneak|crouch-idle)/.test(clip),clip);
     if(polearms.has(armed))polearmPose(armed,clip,clamp(progress));
     book.visible=clip==='knowledge'&&progress>.18;
     if(book.visible){

@@ -62,6 +62,16 @@ const {chromium}=require('playwright');
     if(!rig.equipmentState.weapon.includes(id)||new Set(hashes).size<3)throw Error('Invalid polearm '+id);
     weapons[id]=hashes;
    }
+   const carryClips=['idle','walk','gait-one','gait-two','sprint','sneak','crouch-idle'];
+   for(const clip of carryClips)for(const t of [.1,.35,.6,.85]){
+    sample('bow',mixed,clip,t,.42);const pose=rig.bowPoseState;
+    if(!pose?.carry||pose.active||pose.nocked||pose.stringPull>1e-8)throw Error('Bow not relaxed '+clip);
+    if(pose.rightHand[0]-pose.leftHand[0]<.20)throw Error('Free hand crosses bow '+clip);
+   }
+   sample('bow',mixed,'down',.35,.42);
+   if(!rig.bowPoseState?.active||!rig.bowPoseState.nocked||rig.bowPoseState.stringPull<.02)throw Error('Bow attack lost draw');
+   sample('bow',mixed,'idle',.1,.42);
+   if(!rig.bowPoseState?.carry||rig.bowPoseState.stringPull>1e-8)throw Error('Bow fails to return to carry');
    if(new Set(all).size!==sets.length)throw Error('Identical armor renders');
    const span=rig.displaySize;sample('rust',mixed);
    if(!(span>rig.displaySize))throw Error('Long weapon framing not applied');

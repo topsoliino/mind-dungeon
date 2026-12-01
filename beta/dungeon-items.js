@@ -318,6 +318,16 @@ window.DungeonItems = (() => {
   const base={weapon:38,ring:32,armor:28,food:7,cup:5,potion:17,bossNote:50}[item.kind]+Math.max(0,depth-1)*5;
   return Math.round(base*rarity[rank(item)].value);
  }
+ // Additional dedicated weapons are not subject to the random 3/6-item
+ // selection or cup replacement. Stable IDs preserve sold-out state.
+ function polearmShop(depth,existing=[]){
+  const offered=new Set(existing.filter(it=>it.kind==='weapon').map(it=>it.id));
+  const ranks={spear:depth>=3?'rare':'common','farm-scythe':'common','dark-scythe':'rare','great-scythe':depth>=3?'rare':'common'};
+  return Object.entries(ranks).filter(([id])=>!offered.has(id)&&balance.weaponTable[id]).map(([id,rarity])=>{
+   const item={kind:'weapon',id,rarity,source:'Händler'};
+   return {...item,price:price(item,depth),stock:'polearm-'+id};
+  });
+ }
  function shop(seed,depth,pools){
   const picks=[];
   let state=seed^0x597b11a9;
@@ -347,5 +357,5 @@ window.DungeonItems = (() => {
   }
   return offers;
  }
- return {damage,rarity,cryptScythes,cryptDrop,weaponScaling,knockbackPower,food,foodSeconds,foodMove,potionMove,potionWalkRate,foodNeeded,chooseFood,eatMeal,queueDamage,rememberHit,deathReport,takeDueDamage,requirements,kinds,merchantRing,heightRing,madnessRing,avoidanceRing,alleyRing,retreatDepth,trialCharm,markTrials,isTrial,trialSeconds,challengeRarity,madnessBonus,precisionRing,breweryRing,weaponCrit,critChance,weapon,armorProfile,foes,foeAttack,rank,key,upgradeRank,forgeElements,enchantment,carriedWeapon,setWeapon,attackSplit,forgeOffer,forgeWeapon,weaponWeight,armorSets,armorParts,armorItems,classArmorSets,startingArmor,armorPerks,arrowRange,meleeHit,dashCooldown,armorCooldown,recoverWithArmor,blockArmorHit,resolveArmorDamage,armorEffectText,loadout,defenseBonus,enemyRarity,affinity,hit,rememberDamage,price,shop};
+ return {damage,rarity,cryptScythes,cryptDrop,weaponScaling,knockbackPower,food,foodSeconds,foodMove,potionMove,potionWalkRate,foodNeeded,chooseFood,eatMeal,queueDamage,rememberHit,deathReport,takeDueDamage,requirements,kinds,merchantRing,heightRing,madnessRing,avoidanceRing,alleyRing,retreatDepth,trialCharm,markTrials,isTrial,trialSeconds,challengeRarity,madnessBonus,precisionRing,breweryRing,weaponCrit,critChance,weapon,armorProfile,foes,foeAttack,rank,key,upgradeRank,forgeElements,enchantment,carriedWeapon,setWeapon,attackSplit,forgeOffer,forgeWeapon,weaponWeight,armorSets,armorParts,armorItems,classArmorSets,startingArmor,armorPerks,arrowRange,meleeHit,dashCooldown,armorCooldown,recoverWithArmor,blockArmorHit,resolveArmorDamage,armorEffectText,loadout,defenseBonus,enemyRarity,affinity,hit,rememberDamage,price,shop,polearmShop};
 })();
