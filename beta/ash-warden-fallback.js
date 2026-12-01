@@ -32,9 +32,14 @@ function frame(variant,dir,clip,phase){
   }
   face(rings.at(-1),color,glow);
  }
- const t=phase,walk=clip==='run'||clip.startsWith('climb'),q=walk?Math.sin(t*TAU):0,bob=walk?.035*Math.cos(t*TAU*2):.009*Math.sin(t*TAU);
- const dead=clip==='death'?t:0;
- const Z=(x,y,z)=>[x,y,z+bob];
+ const t=phase,walk=clip==='run',climb=clip.startsWith('climb'),moving=walk||climb;
+ const q=moving?Math.sin(t*TAU):0,bob=moving?.032*Math.cos(t*TAU*2):.009*Math.sin(t*TAU);
+ const motion=root.DungeonEnemies.ashMotion(variant,clip,t),dead=clip==='death'?t:0;
+ const Z=(x,y,z)=>{
+  const torso=Math.max(0,Math.min(1,(z-.85)/.58)),twist=motion.twist*torso+(walk?.10*q*torso:0);
+  return [x*Math.cos(twist)-y*Math.sin(twist),x*Math.sin(twist)+y*Math.cos(twist)+motion.shift-motion.lean*torso*.32,z+bob-motion.crouch];
+ };
+ const H=(x,y,z)=>[x,y,z+bob];
  // Tapered layered plate armour, sculpted closed pointed helm and sabatons.
  tube(Z(0,0,.92),Z(0,0,1.52),[[0,.20,.14],[.28,.25,.18],[.70,.31,.20],[1,.18,.13]],steel,10);
  tube(Z(0,0,.82),Z(0,0,1.10),[[0,.27,.15],[.3,.24,.17],[1,.19,.14]],dark,10);
@@ -43,7 +48,10 @@ function frame(variant,dir,clip,phase){
  tube(Z(0,-.148,1.62),Z(0,-.15,1.68),[[0,.135,.022],[1,.14,.025]],dark,8);
  tube(Z(0,-.179,1.57),Z(0,-.17,1.82),[[0,.02],[.72,.035],[1,.008]],rim,5);
  for(const side of [-1,1]){
-  const hip=Z(side*.137,0,.93),knee=Z(side*.16,-side*q*.18,.51),ankle=Z(side*.16,side*q*.27,.13+Math.max(0,side*q)*.08);
+  const stride=(t+(side===1?.5:0))%1,swing=stride>.60,step=swing?(stride-.60)/.40:stride/.60;
+  const foot=moving?(swing?.24-.48*(step*step*(3-2*step)):-.24+.48*step):side*.105;
+  const lift=moving&&swing?.16*Math.sin(Math.PI*step):0;
+  const hip=Z(side*.137,0,.93),knee=[side*.17,(foot+motion.shift)*.52-.065,.51-motion.crouch*.48+lift*.4],ankle=[side*.18,foot,.13+lift];
   tube(hip,knee,[[0,.12],[.38,.13],[1,.095]],steel);
   tube(knee,ankle,[[0,.11],[.32,.105],[1,.062]],steel);
   tube(plus(ankle,[0,.09,-.06]),plus(ankle,[0,-.29,-.06]),[[0,.087],[.43,.10],[.8,.062],[1,.006]],steel);
@@ -52,15 +60,10 @@ function frame(variant,dir,clip,phase){
   tube(Z(side*.16,0,1.39),Z(side*.48,.018,1.51),[[0,.10],[.35,.17],[.66,.14],[1,.005]],steel,8);
   tube(Z(side*.28,0,1.44),Z(side*.49,0,1.64),[[0,.115],[.6,.085],[1,.003]],rim,7);
  }
- let right=Z(.22,-.28,1.18),shaft=norm([-.85,-.06,.53]),left=null;
- const attack=['swing','thrust','slam'].includes(clip),heavy=variant==='morningstar';
- if(attack){
-  const a=Math.sin(Math.PI*t),hit=Math.sin(Math.PI*Math.min(1,t*1.65)),wind=t<.35?Math.sin(t/.35*Math.PI/2):Math.max(0,1-(t-.35)/.32);
-  if(clip==='thrust'){right=Z(.18,-.28-.28*hit,1.18);shaft=norm(mix(shaft,[0,-1,.04],a));}
-  else if(clip==='slam'){right=Z(.17,-.30,1.18+.36*wind-.20*hit);shaft=norm(mix(shaft,[0,-.50,.90-1.8*hit],a));}
-  else {right=Z(.22-.22*hit,-.22-.26*hit,1.20+.22*wind);shaft=norm(mix(shaft,[.95*wind-.75*hit,-.65*hit,.22+.48*wind],a));}
-  if(!heavy)left=Z(-.35,-.10,1.04);
- }
+ let right=[...motion.right],shaft=[...motion.shaft],left=motion.left&&[...motion.left];
+ const heavy=variant==='morningstar';
+ if(walk){right[2]+=bob;right[1]+=.025*q;shaft=norm([shaft[0],shaft[1]+.045*q,shaft[2]]);}
+ if(climb){right=H(.19,-.27,1.45+.16*q);left=H(-.19,-.27,1.45-.16*q);shaft=norm([0,0,1]);}
  if(clip==='horn'||clip==='drink'){left=mix(Z(-.25,-.25,1.18),Z(-.05,-.21,1.62),Math.sin(Math.PI*t));shaft=norm([.10,0,.99]);}
  left??=plus(right,mul(shaft,.34));
  for(const [side,hand] of [[1,right],[-1,left]]){
@@ -97,10 +100,10 @@ function frame(variant,dir,clip,phase){
 }
 function draw(e,pose,iso,groundRise=0){
  const view=iso.viewAngle(e.facing??e.angle??0),yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEV));
- const dir=((Math.round(-yaw/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?4:8;
+ const dir=((Math.round(-yaw/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?6:clip==='run'?12:16;
  const looping=clip==='idle'||clip==='run'||clip.startsWith('climb'),progress=Math.max(0,pose.t||0);
  const phase=Math.min(steps-1,Math.floor((looping?progress%1:Math.min(1,progress))*steps)),key='ash-fallback-'+e.ash+'-'+dir+'-'+clip+'-'+phase;
- let image=cache.get(key);if(!image){image=frame(e.ash,dir,clip,phase/(steps-1));cache.set(key,image);if(cache.size>240)cache.delete(cache.keys().next().value);}
+ let image=cache.get(key);if(!image){image=frame(e.ash,dir,clip,looping?phase/steps:phase/(steps-1));cache.set(key,image);if(cache.size>240)cache.delete(cache.keys().next().value);}
  const p=iso.toView(e.x,e.y,(e.alleyZ||0)+groundRise);
  return {image,key,x:p.x,y:p.y,width:210,height:210,originX:.5,originY:211/256,depth:p.y};
 }
