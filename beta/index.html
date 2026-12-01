@@ -144,7 +144,7 @@ const enemyRigReady=alley?skeletonReady.then(async()=>{
  }
  // No substitute dummy: use the ORIGINAL skinned Blender GLB if the atlas
  // is not published yet or the player is inspecting original 3D assets.
- return import('./beta/dungeon-enemy-rig.js?v=ash3')
+ return import('./beta/dungeon-enemy-rig.js?v=ash-motion2')
   .then(module=>module.loadEnemyRigs({
    only:enemyArtPreview?null:[...(!skeletonArt.hasBaked()?['sabre','bow']:[]),...(wardensHere?ashKits:[])]
   })).then(renderer=>{
@@ -158,16 +158,8 @@ const enemyRigReady=alley?skeletonReady.then(async()=>{
    console.error('Original Blender skeleton GLB unavailable:',error);
   });
 }):Promise.resolve();
-// Static genuine Blender renders are a last-resort visual fallback for a
-// missing or unsupported live Warden package, not an invisible hitbox.
-const ashPreviews=new Map();
-const ashPreviewReady=alley&&rockyPrison?.level>=2&&rockyPrison?.level<=4?enemyRigReady.then(async()=>{
- const variants=['short','medium','long','morningstar'].filter(v=>!enemyRig?.has('ash-'+v));
- await Promise.allSettled(variants.flatMap(v=>Array.from({length:4},async(_,i)=>{
-  const image=new Image();image.src='beta/art/ash-warden/ash-warden-'+v+'-'+i+'.png';
-  await image.decode();ashPreviews.set(v+'-'+i,image);
- })));
-}):Promise.resolve();
+// The motion-matched animated geometry replaces static fallback pictures.
+const ashPreviewReady=enemyRigReady;
 const ratReady=alley?ratArt.load():Promise.resolve();
 let soulRig=null,soulSteps=12;
 const soulReady=alley?import('./beta/dungeon-soul-rig.js?v=3').then(m=>{soulSteps=m.SOUL_STEPS;soulRig=m.createSoulRig(Object.fromEntries(Object.entries({...items.rarity,key:{color:'#eac37b'}}).map(([k,v])=>[k,v.color])));}).catch(e=>console.warn('3D-Seelenbälle:',e)):Promise.resolve();
@@ -5717,13 +5709,7 @@ function alleySprites(actor){
     }
     continue;
    }
-   const p=iso.toView(e.x,e.y,(e.alleyZ||0)+groundRise);
-   const view=iso.viewAngle(e.facing??e.angle??0);
-   const yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(Math.atan(1/Math.sqrt(2))));
-   const i=((Math.round((-yaw-Math.PI/4)/(Math.PI/2))%4)+4)%4;
-   const preview=ashPreviews.get(e.ash+'-'+i);
-   if(preview)add(preview,'ash-blender-preview-'+e.ash+'-'+i,p.x,p.y,169,169,{depth,originY:.75});
-   else sprites.push({...window.AshWardenFallback.draw(e,ashPose(e),iso,groundRise),depth});
+   sprites.push({...window.AshWardenFallback.draw(e,ashPose(e),iso,groundRise),depth});
    continue;
   }
   if(e.skeleton){
