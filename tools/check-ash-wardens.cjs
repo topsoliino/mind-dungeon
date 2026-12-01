@@ -37,10 +37,26 @@ function encounter(type,distance,random,allies=[],hp=100){
  let t=0;const step=(n=1)=>{for(let i=0;i<n;i++){sim.act(e,.01,actor,t,1280,720);t+=.01;}};
  return {e,actor,state,hits,step,sim};
 }
-for(let type=21;type<=24;type++){const x=encounter(type,50,.95);x.step(150);assert.equal(x.hits.length,1);assert.equal(x.hits[0].amount,[17,22,27,34][type-21]);}
-const heavy=encounter(24,60,.1);heavy.step(140);assert.equal(heavy.state.enemyHazards.length,1);assert.equal(heavy.state.enemyHazards[0].alleyFloor,0);
+for(let type=21;type<=24;type++){const x=encounter(type,50,.95);x.step(40);assert.equal(x.hits.length,0);x.step(160);assert.equal(x.hits.length,1);assert.equal(x.hits[0].amount,[17,22,27,34][type-21]);}
+const heavy=encounter(24,60,.1);heavy.step(160);assert.equal(heavy.state.enemyHazards.length,1);assert.equal(heavy.state.enemyHazards[0].alleyFloor,0);
 const ally={type:22,ash:'medium',x:30,y:0,hp:100,aggro:0,alleyFloor:0};
 const horn=encounter(21,100,.1,[ally]);horn.step();assert.equal(horn.e.ashAction.name,'horn');horn.e.hp--;horn.step(120);assert(!ally.aggro);
 const ally2={...ally};const horn2=encounter(21,100,.1,[ally2]);horn2.step(120);assert(ally2.aggro>0&&ally2.alleyLastSeen.floor===0);
 const potion=encounter(23,60,.1,[],50);potion.step(120);assert(potion.e.ashBuff>0&&potion.e.ashPotionUsed);
 console.log('Ash Warden: 250 seed/level cases, all four attacks, ladder, interruption, alarm, tonic and fire passed.');
+
+for(let type=21;type<=24;type++){
+ const e={type,x:0,y:0};
+ for(const name of type===24?['swing','slam']:['swing','thrust']){
+  const a={name,angle:0};
+  assert(!rules.ashContact(e,{x:50,y:0},a,0,.54,14));
+  assert(rules.ashContact(e,{x:50,y:0},a,.59,.75,14));
+  assert(!rules.ashContact(e,{x:-70,y:0},a,.59,.75,14));
+  assert(!rules.ashContact(e,{x:180,y:0},a,.59,.75,14));
+ }
+}
+const short={type:21,x:0,y:0},long={type:23,x:0,y:0},thrust={name:'thrust',angle:0};
+assert(!rules.ashContact(short,{x:130,y:0},thrust,.59,.75,14));
+assert(rules.ashContact(long,{x:130,y:0},thrust,.59,.75,14));
+const dodge=encounter(21,50,.95);dodge.step(40);dodge.actor.x=-70;dodge.step(160);assert.equal(dodge.hits.length,0);
+console.log('Warden anticipation, one-hit contact window, weapon lengths, rear whiff and dodge: OK');
