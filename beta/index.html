@@ -6383,19 +6383,30 @@ function switchToCanvas(error){
  phaserGame?.destroy(true);
  phaserGame=null;
 }
+let lastFrameFault=null,frameRetryCount=0;
 function pauseOnFrameError(stage,error){
  if(modalType==='game-error')return;
  console.error('Mind Dungeon · '+stage,error);
+ const message=String(error?.message??error).slice(0,300);
+ const same=lastFrameFault?.stage===stage&&lastFrameFault?.message===message;
+ frameRetryCount=same?frameRetryCount+1:0;
+ lastFrameFault={stage,message};
+ window.__mindLastFrameFault={...lastFrameFault,stack:String(error?.stack??'').slice(0,1800)};
  controllerDash=false;
- show('<h2 class="md-title">Spiel unterbrochen</h2><p>Du kannst weiterspielen oder den letzten Spielstand laden.</p>'+
-  '<div class="actions"><button id="frame-resume">Weiterspielen</button>'+
-  '<button id="frame-reload">Letzten Spielstand laden</button></div>','game-error');
+ show('<h2 class="md-title">Spiel unterbrochen</h2><p>Der Spielstand bleibt unverändert. '+(frameRetryCount?'Der Fehler ist erneut aufgetreten. Du kannst zum Hauptmenü zurückkehren.':'Du kannst versuchen, weiterzuspielen oder den gespeicherten Stand zu laden.')+'</p>'+
+  '<details><summary>Technische Fehlerdetails</summary><p>'+qEsc(stage)+': '+qEsc(message)+'</p></details>'+
+  '<div class="actions">'+(frameRetryCount?'':'<button id="frame-resume">Weiterspielen</button>')+
+  '<button id="frame-reload">Letzten Spielstand laden</button><button id="frame-title">Zum Hauptmenü</button></div>','game-error');
  if(authorityMode)authorityInput(0,0,true);
- mdButton('frame-resume',close);
+ mdButton('frame-resume',()=>{atTitle=false;close();simulationWallClock=0;});
  mdButton('frame-reload',()=>{
   sessionStorage.setItem(RESUME_KEY,'1');
-  mdNavigatingToNewCharacter=true;location.reload();
+  mdNavigatingToNewCharacter=true;
+  const saved=campaignAPI.read(localStorage,campaignKey);
+  if(campaign&&saved?.character)location.assign(campaignAPI.playURL(document.baseURI,saved).href);
+  else location.reload();
  });
+ mdButton('frame-title',()=>{mdNavigatingToNewCharacter=true;location.assign(campaignAPI.menuURL(document.baseURI).href);});
 }
 // Low-overhead timings of the ACTUAL simulation (not merely Phaser's draw).
 // GPU stalls and expensive pathfinding can otherwise hide in uninstrumented
@@ -6829,7 +6840,7 @@ updatePreview();
 mdButton('md-back',mdTitle);mdButton('md-begin',async()=>{const name=document.getElementById('md-name').value.trim();if(!name){alert('Bitte gib einen Namen ein.');return}if(hasSavedHero&&!confirm('Neuen Charakter beginnen? Der aktuelle lokale 3D-Spielstand wird ersetzt.'))return;
 const c=classes[selected],attrs=classAttributes(c),armor=items.startingArmor(c.id),look=previewLook();
 const begin=$('#md-begin');begin.disabled=true;
-try{if(packSync)await packSync;}catch(error){console.warn('Fragenpakete offline:',error.message);}
+try{await accountReady;if(packSync)await packSync;}catch(error){console.warn('Fragenpakete offline:',error.message);}
 if(!begin.isConnected||mdNavigatingToNewCharacter)return;
 const newSave={ingredients:[],bones:0,rubies:0,hp:32+(attrs.vigor||10)*3,x:5.5*TILE,y:6.5*TILE,xp:0,gold:0,kills:0,solved:{},packs:save.packs||[],opened:[],floor:1,gates:{},gateProgress:{},gateQuestions:{},level:1,attributes:attrs,inventory:[{kind:'weapon',id:c.weapon_id},...(c.starting_item_id?[{kind:'ring',id:c.starting_item_id}]:[]),...Object.values(armor).map(id=>({kind:'armor',id})),{kind:'food',id:'bread',source:'Startausrüstung'},emptyCup('Startausrüstung')],equipment:{weapon:c.weapon_id,rings:[c.starting_item_id||null,null],armor},pendingLevels:0,enemyTier:1,playtime:0,character:{name,classId:c.id,className:c.name_de,...look}};
 startCampaign({...newSave,...run.freshRun(run.freshSeed()),activePack:save.activePack,trophies:save.trophies});if(!mdNavigatingToNewCharacter)begin.disabled=false;})}
