@@ -29,11 +29,19 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: chromium-playwright-1.51.1-${{ runner.os }}
-      - name: Install Chromium and check encoder
+      - name: Install Chromium and pinned encoder
         timeout-minutes: 5
+        shell: bash
         run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright@1.51.1 @ffmpeg-installer/linux-x64@4.1.0
           npx playwright install chromium
-          ffmpeg -version
+          mkdir -p "$RUNNER_TEMP/media-bin"
+          ln -sf "$PWD/node_modules/@ffmpeg-installer/linux-x64/ffmpeg" "$RUNNER_TEMP/media-bin/ffmpeg"
+          chmod +x "$RUNNER_TEMP/media-bin/ffmpeg"
+          "$RUNNER_TEMP/media-bin/ffmpeg" -version
+          "$RUNNER_TEMP/media-bin/ffmpeg" -hide_banner -encoders 2>/dev/null | grep 'libx264 '
+          echo "$RUNNER_TEMP/media-bin" >> "$GITHUB_PATH"
       - name: Render original animation frames offline
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/sabre-motion-server.log 2>&1 &
@@ -55,6 +63,18 @@ jobs:
         with:
           pattern: motion-*
           path: downloads
+      - name: Install pinned video validator
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false ffprobe-static@3.1.0
+          mkdir -p "$RUNNER_TEMP/media-bin"
+          probe=$(node -p "require('ffprobe-static').path")
+          ln -sf "$probe" "$RUNNER_TEMP/media-bin/ffprobe"
+          chmod +x "$RUNNER_TEMP/media-bin/ffprobe"
+          "$RUNNER_TEMP/media-bin/ffprobe" -version
+          echo "$RUNNER_TEMP/media-bin" >> "$GITHUB_PATH"
       - name: Validate frame count and publishable media
         run: |
           python3 - <<'PY'
