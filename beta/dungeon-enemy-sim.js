@@ -30,7 +30,7 @@ function create(api){
   fireArrow:e=>fireBolt(e,'bow'),
   throwVessel:(e,angle)=>soulController?.throwVessel(e,angle),
   damage:(e,hero,name,amount)=>asHero(hero,
-   ()=>damageActive(origin(e,name),amount,{physical:.88,dark:.12})),
+   ()=>damageActive(origin(e,name),amount,{physical:.88,dark:.12},false,undefined,undefined,undefined,Math.atan2(hero.y-e.y,hero.x-e.x))),
   blocked:(e,hero)=>combatBlocked(e,hero)||
    Boolean(furnitureBetween(e.x,e.y,hero.x,hero.y,3)),
   random:()=>rand(0,1)
@@ -171,7 +171,7 @@ function updateEnemy(e,dt){
      if(clear&&Math.hypot(dx,dy)<=special.reach&&
         (e.ratAttackClip==='tail-sweep'||Math.cos(Math.atan2(dy,dx)-face)>.42)&&
         !combatBlocked(e,player)&&!strikeCover(e,special.damage))
-      damageActive(origin(e,special.label),special.damage,{physical:1});
+      damageActive(origin(e,special.label),special.damage,{physical:1},false,undefined,undefined,undefined,face);
     }
     e.runAttack=Math.max(0,e.runAttack-dt);
     if(!e.runAttack){recover(e,spec.recovery);ratPostAttack(e,face);}
@@ -186,7 +186,7 @@ function updateEnemy(e,dt){
     if(!clear||d>spec.range+15||Math.cos(angle-e.angle)<.48||
        combatBlocked(e,player))continue;
     const amount=combo?(i===0?4:5):7;
-    if(!strikeCover(e,amount)&&damageActive(origin(e,combo?'Doppelbiss':'Biss'),amount,{physical:1})){
+    if(!strikeCover(e,amount)&&damageActive(origin(e,combo?'Doppelbiss':'Biss'),amount,{physical:1},false,undefined,undefined,undefined,e.angle??angle)){
      // The normal .75 s hero i-frame would silently nullify bite #2.
      // A combo's first contact grants a shorter .31 s reaction window.
      if(combo&&i===0)player.inv=Math.min(player.inv||0,.31);
@@ -270,7 +270,7 @@ function updateAsh(e,dt,spec,d,angle,clear){
   if(!support&&!a.hit&&clear&&!combatBlocked(e,player)&&enemyRules.ashContact(e,player,a,before,phase,actorRadius(player))){
    a.hit=true;
    const power=([17,22,27,34][variant])*(e.ashBuff>0?1.25:1),fire=e.ashBuff>0?.58:.34;
-   if(!strikeCover(e,power))damageActive(origin(e,a.name==='thrust'?'Brandstich':a.name==='slam'?'Feuerschlag':'Brandschwung'),power,{physical:1-fire,fire});
+   if(!strikeCover(e,power))damageActive(origin(e,a.name==='thrust'?'Brandstich':a.name==='slam'?'Feuerschlag':'Brandschwung'),power,{physical:1-fire,fire},false,undefined,undefined,undefined,a.angle);
   }
   if(!a.fired&&a.age>=a.impact){
    a.fired=true;
