@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - tools/animate-sabre-rebirth.py
+      - tools/restore-sabre-run-v4.py
       - .github/workflows/build-sabre-animation.yml
 permissions:
   contents: write
@@ -18,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate source
-        run: python3 -m py_compile tools/animate-sabre-rebirth.py
+        run: python3 -m py_compile tools/animate-sabre-rebirth.py tools/restore-sabre-run-v4.py
       - name: Restore pinned Blender distribution
         id: blender-cache
         uses: actions/cache@v4
@@ -52,7 +53,14 @@ jobs:
         timeout-minutes: 25
         env:
           PYTHONUNBUFFERED: "1"
-        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/animate-sabre-rebirth.py
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin b9d39a1573053510e8eaf5fc48323e51bf80801d
+          if grep -qx 'ANIMATION_REVISION=8' tools/animate-sabre-rebirth.py; then
+            blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/restore-sabre-run-v4.py
+          else
+            blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/animate-sabre-rebirth.py
+          fi
       - name: Save reusable rig and per-clip pose data
         if: always()
         uses: actions/cache/save@v4
@@ -104,7 +112,7 @@ jobs:
           cp beta/art/sabre-animation/{sabre-animated.blend,sabre-animated.glb.gz,manifest.json,ANATOMY-LICENSE.txt} "$tmp/"
           for attempt in 1 2 3 4 5; do
             git fetch origin main
-            if ! git diff --quiet "$base" origin/main -- tools/animate-sabre-rebirth.py beta/art/sabre-rebirth/sabre-skeleton.blend .github/workflows/build-sabre-animation.yml; then
+            if ! git diff --quiet "$base" origin/main -- tools/animate-sabre-rebirth.py tools/restore-sabre-run-v4.py beta/art/sabre-rebirth/sabre-skeleton.blend .github/workflows/build-sabre-animation.yml; then
               echo 'Newer source detected; do not publish stale motion.'
               exit 1
             fi
