@@ -1,6 +1,20 @@
 // One placement plan per dungeon level, shared by its resident storeys.
 (() => {
  'use strict';
+ // Continuous ray/rectangle intersection: the same thickness used by
+ // movement collision, with no front/back or camera-orientation dependency.
+ function sealIntersection(site,ax,ay,bx,by,pad=0){
+  const hx=(site.vertical?.09:site.half)*48+pad,hy=(site.vertical?site.half:.09)*48+pad;
+  let enter=0,exit=1;
+  for(const [a,d,c,h] of [[ax,bx-ax,site.x,hx],[ay,by-ay,site.y,hy]]){
+   if(Math.abs(d)<1e-9){if(a<c-h||a>c+h)return null;continue;}
+   const t1=(c-h-a)/d,t2=(c+h-a)/d;
+   enter=Math.max(enter,Math.min(t1,t2));exit=Math.min(exit,Math.max(t1,t2));
+   if(enter>exit)return null;
+  }
+  return {t:enter,x:ax+(bx-ax)*enter,y:ay+(by-ay)*enter};
+ }
+ window.AlleySealGeometry={intersection:sealIntersection};
  const g=window.AlleyGenerator,v=window.AlleyVertical,p=window.RockyCoastPrison;
  if(!g?.enabled||!v?.enabled)return;
  const count=p.enabled?p.count:1,sites=[];
@@ -101,8 +115,9 @@
  const floor=()=>p.enabled?p.storey-1:0;
  const solids=sites.filter(s=>['door','chest','altar','gate'].includes(s.kind));
  const wallBlocked=g.blocked;
+ let ignoredSeal=null;
  g.blocked=(u,w,r=0)=>wallBlocked(u,w,r)||solids.some(s=>{
-  if(s.floor!==floor()||s.open)return false;
+  if(s===ignoredSeal||s.floor!==floor()||s.open)return false;
   const dx=Math.abs(u-s.x/48),dy=Math.abs(w-s.y/48);
   if(s.kind==='gate')return dx<r+s.halfX&&dy<r+s.halfY;
   if(s.kind==='door')return dx<r+(s.vertical?.09:s.half)&&dy<r+(s.vertical?s.half:.09);
@@ -120,7 +135,18 @@
   return s.hp;
  }
  function active(){return v.state.floor||v.state.transition||v.state.stairRide?[]:sites.filter(s=>s.floor===floor());}
- g.levelSites={sites,labels,active,unlock,strike,remove,activateLever,soulMarkers,progression:progressionState};
+ function withoutSeal(site,read){const previous=ignoredSeal;ignoredSeal=site;try{return read();}finally{ignoredSeal=previous;}}
+ function sweepSeal(ax,ay,bx,by,shotFloor=floor()){
+  if(shotFloor!==floor()||v.state.floor||v.state.transition||v.state.stairRide)return null;
+  let first=null;
+  for(const site of active()){
+   if(site.kind!=='door'||site.open)continue;
+   const hit=sealIntersection(site,ax,ay,bx,by);
+   if(hit&&(!first||hit.t<first.t))first={...hit,site};
+  }
+  return first;
+ }
+ g.levelSites={sites,labels,active,unlock,strike,remove,activateLever,sweepSeal,withoutSeal,soulMarkers,progression:progressionState};
 })();
 
 
