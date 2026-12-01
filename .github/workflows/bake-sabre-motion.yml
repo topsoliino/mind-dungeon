@@ -1,13 +1,6 @@
 name: Bake sabre motion atelier videos
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - tools/bake-sabre-motion.html
-      - tools/bake-sabre-motion.mjs
-      - beta/art/sabre-animation/sabre-animated.glb.gz
-      - .github/workflows/bake-sabre-motion.yml
 permissions:
   contents: write
 concurrency:
