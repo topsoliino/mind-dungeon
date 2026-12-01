@@ -374,6 +374,58 @@ function createLayers({project,polygon,line,cacheObject,cacheStair=cacheObject,p
   }
   tread(ctx,corners,z,'#939ca8','#d4d6db');
  }
+ // A switchback landing spans both stair runs. Baking its entire prism
+ // at a single centre depth lets its floor texture paint over a nearby
+ // riser. Split the landing into small depth-sorted rectangular patches.
+ const isSwitchback=plan.kind==='switchback'||plan.kind==='switchback-closed';
+ const eps=1e-5;
+ function onSegment(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return Math.abs(dx*(p.y-a.y)-dy*(p.x-a.x))<eps&&
+   (p.x-a.x)*(p.x-b.x)+(p.y-a.y)*(p.y-b.y)<=eps;
+ }
+ function sharedFlightEdge(a,b,z){
+  const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  return plan.steps.some(step=>step.z>=z-eps&&step.corners.some((p,i)=>
+   onSegment(mid,p,step.corners[(i+1)%step.corners.length])&&
+   onSegment(a,p,step.corners[(i+1)%step.corners.length])&&onSegment(b,p,step.corners[(i+1)%step.corners.length])));
+ }
+ function renderSwitchbackLanding(landing){
+  const [l,t,r,b]=boundsFor(landing.corners),z=landing.z,base=plan.cfg.open?Math.max(0,z-13):0;
+  // Include all flight/landing junction coordinates in the partition so
+  // a boundary segment is either entirely shared or entirely exposed.
+  const breaks=(lo,hi,axis)=>{
+   const values=[lo,hi];
+   for(let n=lo+.8;n<hi-eps;n+=.8)values.push(n);
+   for(const step of plan.steps)for(const p of step.corners)
+    if(p[axis]>lo+eps&&p[axis]<hi-eps&&landing.corners.some((a,i)=>onSegment(p,a,landing.corners[(i+1)%4])))values.push(p[axis]);
+   return values.sort((a,b)=>a-b).filter((n,i,a)=>!i||n-a[i-1]>eps);
+  };
+  const xs=breaks(l,r,'x'),ys=breaks(t,b,'y');
+  for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){
+   const x0=xs[i],x1=xs[i+1],y0=ys[j],y1=ys[j+1];
+   const corners=[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+   const exterior=[j===0,i===xs.length-2,j===ys.length-2,i===0];
+   const image=cacheStair([x0,y0,x1,y1],HEIGHT+58,ctx=>{
+    for(let k=0;k<4;k++){
+     const a=corners[k],b=corners[(k+1)%4];
+     if(!exterior[k]||!front(corners,k)||sharedFlightEdge(a,b,z))continue;
+     // Every exposed vertical face uses the wall's masonry UVs.
+     masonry(ctx,a,b,base,z,'#536174','#354352');
+    }
+    tread(ctx,corners,z,'#939ca8',null);
+   });
+   stairObjects.push({kind:'stair-landing',image,level:0,surfaceZ:z,
+    depth:project((x0+x1)/2,(y0+y1)/2,0)[1]+z*.5+.25});
+  }
+  if(plan.cfg.open&&base>5)for(const corner of landing.corners){
+   const q=.085,x=corner.x,y=corner.y,pts=[{x:x-q,y:y-q},{x:x+q,y:y-q},{x:x+q,y:y+q},{x:x-q,y:y+q}];
+   const image=cacheStair(boundsFor(pts),HEIGHT+58,ctx=>{
+    for(let i=0;i<4;i++)if(front(pts,i))masonry(ctx,pts[i],pts[(i+1)%4],0,base,'#586778','#424e5c');
+   });
+   stairObjects.push({kind:'stair-landing-support',image,level:0,surfaceZ:0,depth:project(x,y,0)[1]+.2});
+  }
+ }
  for(const [index,step] of plan.steps.entries()){
   const image=cacheStair(boundsFor(step.corners),HEIGHT+58,ctx=>{
    const [a,b,c,d]=step.corners,z=step.z,prev=step.prev;
@@ -387,7 +439,8 @@ function createLayers({project,polygon,line,cacheObject,cacheStair=cacheObject,p
    // At the head of a solid straight flight there is no next tread
    // to conceal the end wall. Its foundation reaches the ground.
    const solidHead=plan.kind.startsWith('straight')&&index===plan.steps.length-1;
-   if(front(step.corners,2)&&(plan.cfg.open||solidHead))masonry(ctx,c,d,baseZ,z,'#485565','#343d4b');
+   const meetsLanding=isSwitchback&&plan.landings.some(l=>Math.abs(l.z-z)<eps&&l.corners.some((p,i)=>onSegment(c,p,l.corners[(i+1)%4])&&onSegment(d,p,l.corners[(i+1)%4])));
+   if(front(step.corners,2)&&(plan.cfg.open||solidHead)&&!meetsLanding)masonry(ctx,c,d,baseZ,z,'#485565','#343d4b');
    tread(ctx,step.corners,z,
     index%2?'#98a3b0':'#939eaf','#d1c9ca');
    line(ctx,[top(a),top(b)],'#d9ced0',1.8);
@@ -406,6 +459,7 @@ function createLayers({project,polygon,line,cacheObject,cacheStair=cacheObject,p
    depth:project(step.center.x,step.center.y,0)[1]+step.z*.5+.25});
  }
  for(const landing of plan.landings.filter(l=>!l.top)){
+  if(isSwitchback){renderSwitchbackLanding(landing);continue;}
   const center=landing.corners.reduce((p,q)=>({x:p.x+q.x/landing.corners.length,
    y:p.y+q.y/landing.corners.length}),{x:0,y:0});
   const image=cacheStair(boundsFor(landing.corners),HEIGHT+58,ctx=>
