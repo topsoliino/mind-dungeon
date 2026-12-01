@@ -1,7 +1,7 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 1,
+  "revision": 2,
   "fps": 30,
   "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
   "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
@@ -20,7 +20,16 @@
       "duration": 1.1333333333333333,
       "loop": true,
       "frames": 35,
-      "events": []
+      "events": [
+        {
+          "name": "right_contact",
+          "time": 0
+        },
+        {
+          "name": "left_contact",
+          "time": 0.57
+        }
+      ]
     },
     {
       "id": "slash",
@@ -118,7 +127,24 @@
       "duration": 0.7666666666666667,
       "loop": true,
       "frames": 24,
-      "events": []
+      "events": [
+        {
+          "name": "right_contact",
+          "time": 0
+        },
+        {
+          "name": "right_takeoff",
+          "time": 0.2964
+        },
+        {
+          "name": "left_contact",
+          "time": 0.38
+        },
+        {
+          "name": "left_takeoff",
+          "time": 0.6764
+        }
+      ]
     },
     {
       "id": "backstep",
