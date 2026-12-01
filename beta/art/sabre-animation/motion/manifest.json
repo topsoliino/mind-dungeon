@@ -1,7 +1,7 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 8,
+  "revision": 9,
   "fps": 30,
   "modelSha256": "56ab73c08e34a5b73c7d69789aae8611bb9bcb51d1cd8074f4e894bf24f1e60c",
   "cloth": "damped spring-bone solver with capsule proxies; baked at 30 Hz",
@@ -187,11 +187,11 @@
   ],
   "rigBones": 96,
   "skinnedMeshes": 4,
-  "animationRevision": 4,
+  "animationRevision": 5,
   "views": [
     "iso"
   ],
   "width": 640,
   "height": 640,
-  "sourceSha256": "53299d4885419364f465aa18d147cf3014cb955d9a112df0c88b4f648e5e4d79"
+  "sourceSha256": "d52b6cbeb5b8e1e7c6d1415de300a54a1475f2310288548b6df197eeaa2c9758"
 }
