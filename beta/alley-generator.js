@@ -139,6 +139,11 @@ let result=null,actualSeed=seed;
 for(let i=0;i<15&&!result;i++){actualSeed=(seed+i*7919)>>>0;result=generate(actualSeed);}
 if(!result)throw Error('Generator: kein zusammenhängender 15-Raum-Grundriss möglich');
 const {rooms,doors,occ}=result;
+const sanctuary=dungeonLevel===1?{roomId:0,spawn:{x:10*48,y:5.5*48},portal:{x:8.85*48,y:5.5*48},threshold:{x:12*48,y:5*48},floor:0}:null;
+if(sanctuary){
+ const room=rooms[0];room.style='Schutzkammer';
+ for(let x=8;x<=11;x++)for(let y=3;y<=6;y++)if(!occ.has(key(x,y))){room.cells.push([x,y]);occ.set(key(x,y),0);}
+}
 // L2-L4 have no outward-facing entrance: the old threshold becomes a
 // solid, collidable greybox wall instead of a secret shortcut to the street.
 const activeDoors=hasOutdoorEntrance?doors:doors.filter(door=>door.from!==0);
@@ -168,12 +173,12 @@ if(!exit&&hasOutdoorExit)throw Error('Kein freier Außenwandabschnitt für den A
 if(exit)exit.name='Ausgang';
 const exterior=new Set(hasOutdoorExit&&exit?exit.cells.map(cell=>key(...cell)):[]);
 if(hasOutdoorExit&&exit)for(const [a,b] of exit.edges)openings.add(edge(a,b));
-const portals=[...(hasOutdoorEntrance?[entrance]:[]),...(hasOutdoorExit&&exit?[exit]:[])];
+const portals=[...(hasOutdoorEntrance&&!sanctuary?[entrance]:[]),...(hasOutdoorExit&&exit?[exit]:[])];
 const segments=[];
-for(const room of rooms.slice(1))for(const [x,y] of room.cells)for(const [dx,dy,side] of dirs){
+for(const room of rooms.slice(sanctuary?0:1))for(const [x,y] of room.cells)for(const [dx,dy,side] of dirs){
  const nx=x+dx,ny=y+dy,other=occ.get(key(nx,ny));
  if(other===room.id||openings.has(edge([x,y],[nx,ny])))continue;
- if(other>0&&room.id>other)continue; // one partition, not overlapping duplicates
+ if(other!==undefined&&room.id>other&&(other>0||sanctuary))continue; // one partition, not overlapping duplicates
  const axis=dx?'u':'v',p=dx?x+(dx>0?1:0):y+(dy>0?1:0),start=dx?y:x;
  // All partitions in one contiguous building share the SAME cut height.
  // Their location (not a random height offset) establishes front/back order.
@@ -268,7 +273,7 @@ const programRng=rgen(actualSeed^(depth*2654435761));
 const uses=['Studierzimmer','Waffenkammer','Werkstatt','Versuchszimmer','Wachraum','Ruhekammer','Lagerraum'];
 const useCounts=new Map();
 for(const room of rooms){
- if(room.id===0){room.plannedUse='Startgasse';continue;}
+ if(room.id===0){room.plannedUse=sanctuary?'Schutzkammer':'Startgasse';continue;}
  if(room.kind==='gang'){room.plannedUse='Verbindungsgang';continue;}
  const choices=uses.filter(type=>(useCounts.get(type)||0)<2);
  const roll=programRng();
@@ -290,7 +295,7 @@ function extend(map){
   map.art.ground.push({area,material:'court'});
  }
  const strips=new Map();
- for(const room of rooms.slice(1))for(const [x,y] of room.cells){
+ for(const room of rooms.slice(sanctuary?0:1))for(const [x,y] of room.cells){
   const name=room.id+':'+y,values=strips.get(name)||[];values.push(x);strips.set(name,values);
   map.logic.walkable.push([x,y,x+1,y+1]);
  }
@@ -318,13 +323,13 @@ function blocked(u,v,r=0){
 const alleyGround=[[1,2.75,12,6.85],[4.5,6.8,8.1,9.4],[9.5,.8,12,2.75]];
 function containsGround(u,v){
  return exterior.has(key(Math.floor(u),Math.floor(v)))||occ.has(key(Math.floor(u),Math.floor(v)))||
-  alleyGround.some(([a,b,c,d])=>u>=a&&u<=c&&v>=b&&v<=d);
+  !sanctuary&&alleyGround.some(([a,b,c,d])=>u>=a&&u<=c&&v>=b&&v<=d);
 }
 function areaAt(u,v){
  const cell=key(Math.floor(u),Math.floor(v));
  if(exterior.has(cell))return 'Draußen · Hinterausgang';
  const id=occ.get(cell);
- if(id===undefined||id===0)return 'Gasse · Startraum';
+ if(id===undefined||id===0)return sanctuary?'Geschützte Startkammer':'Gasse · Startraum';
  const room=rooms[id];
  return String(id+1).padStart(2,'0')+ ' · '+(room.kind==='gang'?'Gang':'Raum')+' · '+room.style;
 }
@@ -479,7 +484,7 @@ function path(from,target,canWalk,floorOverride=null){
 const generator={
  enabled:true,runSeed,seed:actualSeed,requestedSeed:seed,rooms,doors:activeDoors,walls,portals,
  roomAt:(u,v)=>occ.get(key(Math.floor(u),Math.floor(v))),
- outdoorEntrance:hasOutdoorEntrance?entrance:null,
+ sanctuary,outdoorEntrance:hasOutdoorEntrance&&!sanctuary?entrance:null,
  outdoorExit:hasOutdoorExit?exit:null,dungeonLevel,containsGround,
  stairs:stairs?[stairs]:[],materials,metadata,seal:null,
  extend,blocked,areaAt,renderFloor,renderWall,
