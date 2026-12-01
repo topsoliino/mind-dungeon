@@ -77,7 +77,7 @@ function sprites(spec,iso,time){
  const {frames,wards}=images(),i=Math.floor(time*15)%N;
  const p=iso.toView(spec.portal.x,spec.portal.y,0),q=iso.toView(spec.threshold.x,spec.threshold.y,0);
  return [
-  {image:wards[i],key:'sanctuary-ward-'+i,x:q.x,y:q.y,width:134,height:67,depth:q.y-1,originX:.5,originY:.5},
+  {image:wards[i],key:'sanctuary-ward-'+i,x:q.x,y:q.y,width:134,height:67,depth:q.y-1,originX:.5,originY:.5,angle:-Math.PI/6},
   {image:frames[i],key:'sanctuary-portal-'+i,x:p.x,y:p.y,width:210,height:210,depth:p.y,originX:.5,originY:217/256}
  ];
 }
