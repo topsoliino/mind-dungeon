@@ -22,7 +22,7 @@ window.DungeonEnemies = (() => {
   {id:'veil',range:76,windup:.54,recovery:.76,color:'#ded2bc',speed:96},
   {id:'veil',range:76,windup:.54,recovery:.76,color:'#b48bbd',speed:108},
   {id:'dog-bite',range:58,windup:.35,recovery:.46,color:'#bd9574',speed:136},
-  ...[[72,.48,.42,86],[100,.64,.50,78],[128,.83,.65,70],[110,1.02,.82,62]].map(([range,windup,recovery,speed])=>({id:'ash-warden',range,windup,recovery,speed,color:'#f68137'}))
+  ...[[72,.78,.48,86],[96,.91,.56,78],[116,1.05,.68,70],[102,1.28,.86,62]].map(([range,windup,recovery,speed])=>({id:'ash-warden',range,windup,recovery,speed,color:'#f68137'}))
  ];
  const depthFactor=depth=>1.5**Math.max(0,depth-1);
  const profiles=[
@@ -86,6 +86,67 @@ window.DungeonEnemies = (() => {
  const WHITE_ORC=18,BLACK_ORC=19,STREET_DOG=20;
  const ASH_SHORT=21,ASH_MEDIUM=22,ASH_LONG=23,ASH_MORNINGSTAR=24;
  const isAsh=e=>e.type>=ASH_SHORT&&e.type<=ASH_MORNINGSTAR;
+ // One weapon-space motion contract for software snapshots, contact tests
+ // and timing. Units match the authored Warden model; forward is local -Y.
+ const ashVariants=['short','medium','long','morningstar'],ashLengths=[1.10,1.52,1.94,1.43];
+ const ashBodyRadius=e=>e.type===ASH_MORNINGSTAR?24:22;
+ const ashScale=64,ashImpactPhase=.66,ashContactStart=.59,ashContactEnd=.75;
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ const ashPhase=(action,age=action.age)=>age<=action.impact?ashImpactPhase*age/Math.max(.001,action.impact):ashImpactPhase+(1-ashImpactPhase)*(age-action.impact)/Math.max(.001,action.duration-action.impact);
+ const vecMix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),unit=a=>{const n=Math.hypot(...a)||1;return a.map(v=>v/n);};
+ const guard=[.22,-.28,1.18],guardDir=[-.85,-.06,.53];
+ function ashMotion(variant,clip,t){
+  const heavy=variant==='morningstar',attack=['swing','thrust','slam'].includes(clip);
+  const base={right:guard,shaft:unit(guardDir),left:null,shift:0,crouch:0,twist:0,lean:0};
+  if(!attack)return base;
+  // Hold a clear silhouette at the peak of anticipation, accelerate through
+  // impact, overshoot, then settle. Keys are shared with collision sampling.
+  const key=(phase,right,shaft,shift,crouch,twist,lean)=>({phase,right,shaft,shift,crouch,twist,lean});
+  const rest=phase=>key(phase,guard,guardDir,0,0,0,0);
+  let wind,hit,follow;
+  if(clip==='thrust'){
+   wind=key(.49,[.31,.035,1.10],[.12,-.97,.10],.11,.105,-.30,-.10);
+   hit=key(.66,[.07,-.53,1.18],[0,-1,.035],-.10,.075,.22,.21);
+   follow=key(.77,[.04,-.48,1.13],[-.10,-.98,.10],-.13,.12,.27,.25);
+  }else if(clip==='slam'){
+   wind=key(.49,[.18,.015,1.66],[.03,.47,.88],.13,.14,-.12,-.17);
+   hit=key(.66,[.09,-.43,.88],[0,-.83,-.56],-.12,.20,.08,.28);
+   follow=key(.77,[.07,-.39,.79],[-.05,-.62,-.78],-.14,.24,.14,.33);
+  }else{
+   wind=heavy?key(.49,[.31,.055,1.53],[.58,.48,.66],.13,.13,-.65,-.13):key(.49,[.43,.13,1.30],[.92,.34,.20],.10,.09,-.72,-.09);
+   hit=key(.66,[.08,-.43,1.16],[0,-.99,.08],-.11,.09,.26,.18);
+   follow=key(.77,[-.27,-.32,1.03],[-.93,-.33,.12],-.08,.15,.75,.22);
+  }
+  const keys=[rest(0),key(.15,vecMix(guard,wind.right,.25),vecMix(guardDir,wind.shaft,.25),wind.shift*.25,wind.crouch*.4,wind.twist*.25,wind.lean*.25),wind,{...wind,phase:.54},hit,follow,rest(1)];
+  let a=keys[0],b=keys[1];
+  for(let i=1;i<keys.length;i++){a=keys[i-1];b=keys[i];if(t<=b.phase)break;}
+  const k=smooth((t-a.phase)/(b.phase-a.phase)),r={right:vecMix(a.right,b.right,k),shaft:unit(vecMix(a.shaft,b.shaft,k)),left:null};
+  for(const field of ['shift','crouch','twist','lean'])r[field]=a[field]+(b[field]-a[field])*k;
+  if(!heavy&&clip!=='slam'){const release=smooth(t/.25)*smooth((1-t)/.18);r.left=vecMix(r.right.map((v,i)=>v+r.shaft[i]*.35),[-.36,-.06,1.04],release);}
+  return r;
+ }
+ const ashWorld=(e,angle,local)=>({x:e.x+ashScale*(-local[1]*Math.cos(angle)-local[0]*Math.sin(angle)),y:e.y+ashScale*(-local[1]*Math.sin(angle)+local[0]*Math.cos(angle))});
+ function ashWeapon(e,action,phase){
+  const variant=e.type-ASH_SHORT,m=ashMotion(ashVariants[variant],action.name,phase),length=ashLengths[variant];
+  const tip=m.right.map((v,i)=>v+m.shaft[i]*(length*.71+(variant===3?.24:.12)));
+  const grip=ashWorld(e,action.angle,m.right),head=ashWorld(e,action.angle,tip);
+  return {grip,head,radius:variant===3?14:7,tipHeight:tip[2]*ashScale};
+ }
+ function segmentDistance(point,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(point.x-a.x-t*dx,point.y-a.y-t*dy);
+ }
+ function ashContact(e,hero,action,from,to,heroRadius=14){
+  const a=Math.max(ashContactStart,from),b=Math.min(ashContactEnd,to);if(b<a)return false;
+  const n=Math.max(1,Math.ceil((b-a)*100));
+  let prev=null;
+  for(let i=0;i<=n;i++){
+   const w=ashWeapon(e,action,a+(b-a)*i/n),r=heroRadius+w.radius;
+   if(segmentDistance(hero,w.grip,w.head)<=r||prev&&segmentDistance(hero,prev.head,w.head)<=r)return true;
+   prev=w;
+  }
+  return false;
+ }
  const isOrc=e=>e.type===WHITE_ORC||e.type===BLACK_ORC;
  const names=['Anstürmer','Dunkelpriester','Spinne','Skelett','Frostgeist','Zombie','Schlange','Skelettbogenschütze',
   'Armbrustzombie','Löwe','Löwin','Feuerfledermaus','Sturmfledermaus','Kleine Ratte','Elektrodenratte','Adler',
@@ -162,5 +223,5 @@ window.DungeonEnemies = (() => {
   const bundle=large&&random()<.5?3:1;
   return {kind:'bones',id:'bones',rarity:'common',bundle,source:'Skelettbeute'};
  }
- return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,ASH_SHORT,ASH_MEDIUM,ASH_LONG,ASH_MORNINGSTAR,isAsh,ashEncounters,isOrc};
+ return {physicalImpactCue,damageOrigin,attacks,depthFactor,health,eyeRange,balance,knockbackDistance,resistances,turn,spriteFrame,entryGrace,encounterReady,reveal,alert,boneDrop,PRIEST,SKELETON,ZOMBIE,SNAKE,ARCHER,CROSSBOW,LION,LIONESS,BAT,STORM_BAT,RAT,ELECTRO_RAT,EAGLE,FROST_ZOMBIE,FROST_CROSSBOW,WHITE_ORC,BLACK_ORC,STREET_DOG,ASH_SHORT,ASH_MEDIUM,ASH_LONG,ASH_MORNINGSTAR,isAsh,ashEncounters,isOrc,ashBodyRadius,ashPhase,ashMotion,ashWeapon,ashContact,ashImpactPhase,ashContactStart,ashContactEnd};
 })();
