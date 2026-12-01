@@ -13,95 +13,123 @@ src=ROOT/'beta/art/sabre-rebirth/sabre-skeleton.blend'
 out=ROOT/'beta/art/sabre-animation'
 out.mkdir(parents=True,exist_ok=True)
 assert json.loads((src.parent/'manifest.json').read_text())['revision']==4
-bpy.ops.wm.open_mainfile(filepath=str(src))
-bpy.context.preferences.filepaths.save_version=0
-scene=bpy.context.scene
-scene.render.fps=30
-rig=next(o for o in scene.objects if o.type=='ARMATURE')
-rig.name='Sabre V4 | deformation rig'
-rig.hide_set(False);rig.hide_render=False;rig.show_in_front=True
-objects=[o for o in scene.objects if o.type=='MESH' and o.get('rig_target')]
-assert len(objects)>700
-# Preserve exact original bone geometry. Additional control/secondary bones are
-# generated on the copy, and all actions are ultimately baked to deform bones.
-bpy.ops.object.select_all(action='DESELECT')
-rig.select_set(True);bpy.context.view_layer.objects.active=rig
-bpy.ops.object.mode_set(mode='EDIT')
-eb=rig.data.edit_bones
-# Jaw hinge should be at the actual condyles, not the chin.
-jaw=eb['jaw'];jaw.head=(0,.018,1.688);jaw.tail=(0,-.077,1.63)
-# Separate pronation/supination helpers; each atlas forearm bone remains rigid.
-for side in ('R','L'):
-    p=eb['forearm.'+side]
-    b=eb.new('radius.roll.'+side);b.head=p.head;b.tail=p.tail;b.parent=p
-    # Toe and hand controls are additional authoring guides, excluded from skin.
-    for stem,parent in [('foot.ik','foot.'+side),('hand.ik','hand.'+side)]:
-        q=eb[parent];b=eb.new('CTRL.'+stem+'.'+side);b.head=q.head;b.tail=q.head+V((0,0,.09));b.use_deform=False
-# Additional distal segments for hood and rear skirt.
-for name in ['hood.tail.L','hood.tail.R']+['skirt.back.%02d'%i for i in range(4)]:
-    p=eb[name];b=eb.new(name+'.tip');b.head=p.tail;b.tail=p.tail+(p.tail-p.head)*.80;b.parent=p;b.use_connect=True
-bpy.ops.object.mode_set(mode='OBJECT')
-for b in rig.data.bones:
-    if b.name.startswith('CTRL.'):b.hide=True
-for p in rig.pose.bones:p.rotation_mode='QUATERNION'
-rest={b.name:b.matrix_local.copy() for b in rig.data.bones}
-heads={b.name:b.head_local.copy() for b in rig.data.bones}
-tails={b.name:b.tail_local.copy() for b in rig.data.bones}
-lengths={b.name:b.length for b in rig.data.bones}
-# Bind the 738 original pieces. Rigid bone/metal parts have 1 weight, textiles
-# get a continuous 2-segment skin. The skull already contains separate jaw
-# and cranium vertex groups; do not overwrite them.
+import time, ast
+cache=Path(os.environ.get('SABRE_CACHE_DIR',str(ROOT/'.sabre-cache'))).resolve()
+cache.mkdir(parents=True,exist_ok=True)
+source_text=Path(__file__).read_text()
+model_sha=hashlib.sha256(src.read_bytes()).hexdigest()
+# Hash the complete preparation code; changes to animation profiles do not invalidate the mesh.
+rig_code=source_text.split('# CACHE_RIG_END')[0]
+rig_key=hashlib.sha256((model_sha+bpy.app.version_string+rig_code).encode()).hexdigest()[:24]
+rig_path=cache/('rig-'+rig_key+'.blend')
 def active(o):
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
 def smoothstep(t):
     t=max(0.,min(1.,t));return t*t*(3-2*t)
-groups={}
-for o in objects:
-    active(o)
-    for m in list(o.modifiers):
-        bpy.ops.object.modifier_apply(modifier=m.name)
-    target=o['rig_target'];source=o.get('source_structure','')
-    if source.startswith(('left-radius','right-radius')):
-        target='radius.roll.'+('L' if source.startswith('left') else 'R')
-    if source=='unified-skull':
-        assert o.vertex_groups.get('head') and o.vertex_groups.get('jaw')
-    else:
-        o.vertex_groups.clear()
-        group=o.vertex_groups.new(name=target)
-        tip=target+'.tip'
-        iscloth=o.users_collection[0].name.startswith('03')
-        if tip in rest and iscloth:
-            g2=o.vertex_groups.new(name=tip)
-            a,b=heads[target],heads[tip]
-            axis=b-a;den=max(axis.length_squared,1e-8)
-            for v in o.data.vertices:
-                world=o.matrix_world@v.co
-                t=smoothstep(((world-a).dot(axis)/den-.52)/.90)
-                if t<1:group.add([v.index],1-t,'REPLACE')
-                if t>0:g2.add([v.index],t,'REPLACE')
-        else:group.add(list(range(len(o.data.vertices))),1.,'REPLACE')
-    # Preserve separate material layer toggles while avoiding hundreds of draw calls.
-    label=o.get('review_layer',o.users_collection[0].name)
-    if label.startswith('04'):
-        label='04 | Weapon' if target.startswith('weapon') else '02 | Armour'
-    groups.setdefault(label[:2],[]).append(o)
-merged=[]
-for key,items in groups.items():
-    active(items[0])
-    for o in items:o.select_set(True)
-    bpy.ops.object.join()
-    o=bpy.context.object;o.name={'01':'Anatomy','02':'Armour and fittings','03':'Textiles','04':'Sabre'}[key]
-    o['review_group']=o.name
-    o.matrix_parent_inverse=rig.matrix_world.inverted()
-    world=o.matrix_world.copy();o.parent=rig;o.matrix_world=world
-    mod=o.modifiers.new('Anatomical deformation','ARMATURE');mod.object=rig;mod.use_vertex_groups=True;mod.show_viewport=False
-    merged.append(o)
-# Remove unused imported atlas materials and images from the animation copy.
-bpy.ops.outliner.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
-bpy.context.view_layer.update()
+if rig_path.exists():
+    print('CACHE HIT rig',rig_key,flush=True)
+    bpy.ops.wm.open_mainfile(filepath=str(rig_path))
+    scene=bpy.context.scene
+    rig=next(o for o in scene.objects if o.type=='ARMATURE')
+    merged=[o for o in scene.objects if o.type=='MESH' and o.get('review_group')]
+    assert len(merged)==4
+else:
+    print('CACHE MISS rig',rig_key,flush=True)
+    bpy.ops.wm.open_mainfile(filepath=str(src))
+    bpy.context.preferences.filepaths.save_version=0
+    scene=bpy.context.scene
+    scene.render.fps=30
+    rig=next(o for o in scene.objects if o.type=='ARMATURE')
+    rig.name='Sabre V4 | deformation rig'
+    rig.hide_set(False);rig.hide_render=False;rig.show_in_front=True
+    objects=[o for o in scene.objects if o.type=='MESH' and o.get('rig_target')]
+    assert len(objects)>700
+    # Preserve exact original bone geometry. Additional control/secondary bones are
+    # generated on the copy, and all actions are ultimately baked to deform bones.
+    bpy.ops.object.select_all(action='DESELECT')
+    rig.select_set(True);bpy.context.view_layer.objects.active=rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb=rig.data.edit_bones
+    # Jaw hinge should be at the actual condyles, not the chin.
+    jaw=eb['jaw'];jaw.head=(0,.018,1.688);jaw.tail=(0,-.077,1.63)
+    # Separate pronation/supination helpers; each atlas forearm bone remains rigid.
+    for side in ('R','L'):
+        p=eb['forearm.'+side]
+        b=eb.new('radius.roll.'+side);b.head=p.head;b.tail=p.tail;b.parent=p
+        # Toe and hand controls are additional authoring guides, excluded from skin.
+        for stem,parent in [('foot.ik','foot.'+side),('hand.ik','hand.'+side)]:
+            q=eb[parent];b=eb.new('CTRL.'+stem+'.'+side);b.head=q.head;b.tail=q.head+V((0,0,.09));b.use_deform=False
+    # Additional distal segments for hood and rear skirt.
+    for name in ['hood.tail.L','hood.tail.R']+['skirt.back.%02d'%i for i in range(4)]:
+        p=eb[name];b=eb.new(name+'.tip');b.head=p.tail;b.tail=p.tail+(p.tail-p.head)*.80;b.parent=p;b.use_connect=True
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for b in rig.data.bones:
+        if b.name.startswith('CTRL.'):b.hide=True
+    for p in rig.pose.bones:p.rotation_mode='QUATERNION'
+    rest={b.name:b.matrix_local.copy() for b in rig.data.bones}
+    heads={b.name:b.head_local.copy() for b in rig.data.bones}
+    tails={b.name:b.tail_local.copy() for b in rig.data.bones}
+    lengths={b.name:b.length for b in rig.data.bones}
+    # Bind the 738 original pieces. Rigid bone/metal parts have 1 weight, textiles
+    # get a continuous 2-segment skin. The skull already contains separate jaw
+    # and cranium vertex groups; do not overwrite them.
+    groups={}
+    for o in objects:
+        active(o)
+        for m in list(o.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        target=o['rig_target'];source=o.get('source_structure','')
+        if source.startswith(('left-radius','right-radius')):
+            target='radius.roll.'+('L' if source.startswith('left') else 'R')
+        if source=='unified-skull':
+            assert o.vertex_groups.get('head') and o.vertex_groups.get('jaw')
+        else:
+            o.vertex_groups.clear()
+            group=o.vertex_groups.new(name=target)
+            tip=target+'.tip'
+            iscloth=o.users_collection[0].name.startswith('03')
+            if tip in rest and iscloth:
+                g2=o.vertex_groups.new(name=tip)
+                a,b=heads[target],heads[tip]
+                axis=b-a;den=max(axis.length_squared,1e-8)
+                for v in o.data.vertices:
+                    world=o.matrix_world@v.co
+                    t=smoothstep(((world-a).dot(axis)/den-.52)/.90)
+                    if t<1:group.add([v.index],1-t,'REPLACE')
+                    if t>0:g2.add([v.index],t,'REPLACE')
+            else:group.add(list(range(len(o.data.vertices))),1.,'REPLACE')
+        # Preserve separate material layer toggles while avoiding hundreds of draw calls.
+        label=o.get('review_layer',o.users_collection[0].name)
+        if label.startswith('04'):
+            label='04 | Weapon' if target.startswith('weapon') else '02 | Armour'
+        groups.setdefault(label[:2],[]).append(o)
+    merged=[]
+    for key,items in groups.items():
+        active(items[0])
+        for o in items:o.select_set(True)
+        bpy.ops.object.join()
+        o=bpy.context.object;o.name={'01':'Anatomy','02':'Armour and fittings','03':'Textiles','04':'Sabre'}[key]
+        o['review_group']=o.name
+        o.matrix_parent_inverse=rig.matrix_world.inverted()
+        world=o.matrix_world.copy();o.parent=rig;o.matrix_world=world
+        mod=o.modifiers.new('Anatomical deformation','ARMATURE');mod.object=rig;mod.use_vertex_groups=True;mod.show_viewport=False
+        merged.append(o)
+    # Remove unused imported atlas materials and images from the animation copy.
+    bpy.ops.outliner.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
+    bpy.context.view_layer.update()
+    for o in merged:
+        assert all(v.groups for v in o.data.vertices),o.name
+    print('Rig:',len(rest),'bones;',len(merged),'skinned layer meshes')
+    bpy.ops.wm.save_as_mainfile(filepath=str(rig_path),compress=True)
+# CACHE_RIG_END
+bpy.context.preferences.filepaths.save_version=0
+scene.render.fps=30
+rest={b.name:b.matrix_local.copy() for b in rig.data.bones}
+heads={b.name:b.head_local.copy() for b in rig.data.bones}
+tails={b.name:b.tail_local.copy() for b in rig.data.bones}
+lengths={b.name:b.length for b in rig.data.bones}
 for o in merged:
-    assert all(v.groups for v in o.data.vertices),o.name
-print('Rig:',len(rest),'bones;',len(merged),'skinned layer meshes')
+    for mod in o.modifiers:mod.show_viewport=False
 def Q(axis,angle):return Quaternion(axis,angle)
 def rot(x=0,y=0,z=0):return Euler((x,y,z),'XYZ').to_quaternion()
 def matrix(name,head,q):
@@ -353,39 +381,86 @@ def scatter(t,data):
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
 manifest={'stage':'animation-review','modelRevision':4,'revision':1,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+# Cache actual sampled transforms independently for each clip. Hash the shared
+# solver and only the applicable profile branch; changing a slash does not
+# require recomputing idle, gait, hit or death. Cache misses rebuild normally.
+def clip_fingerprint(kind,duration,loop):
+    tree=ast.parse(source_text)
+    names={'neutral','gait','sample','profile'}
+    profile_node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='profile')
+    branch=next(n for n in profile_node.body if isinstance(n,ast.If))
+    branch_index={'walk':0,'run':0,'slash':1,'double_slash':1,'dash_slash':1,'spin_slash':1,
+                  'hit':2,'hit_ground':3,'death':3,'backstep':4}.get(kind,-1)
+    selected=[]
+    for i in range(5):
+        if i==branch_index:
+            selected=[ast.dump(branch.test,include_attributes=False)]+[ast.dump(n,include_attributes=False) for n in branch.body]
+            break
+        if not branch.orelse or not isinstance(branch.orelse[0],ast.If):break
+        branch=branch.orelse[0]
+    common=[ast.dump(n,include_attributes=False) for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in ('neutral','gait','sample')]
+    common+= [ast.dump(n,include_attributes=False) for n in profile_node.body if not isinstance(n,ast.If)]
+    solver=source_text.split('# Evaluate body in armature/world coordinates.')[1].split('# Bake keyframes on each pose bone;')[0]
+    helpers=source_text.split('def Q(axis,angle):')[1].split('# Animation values:')[0]
+    # Hash sampling implementation and rig too. Manual version bump is not needed.
+    bake=source_text.split('actions=[]')[1].split('for action in actions:')[0]
+    return hashlib.sha256(json.dumps([rig_key,kind,duration,loop,selected,common,solver,helpers,bake],sort_keys=True).encode()).hexdigest()[:24]
 actions=[]
+deform_names=[b.name for b in rig.pose.bones if not b.name.startswith('CTRL.')]
 for kind,label,duration,loop,events in CLIPS:
+    started=time.monotonic()
     action=bpy.data.actions.new(kind);action.use_fake_user=True
-    rig.animation_data.action=action
-    count=round(duration*30)+1;cloth=Cloth();death_data=None;first={}
-    # Pre-roll periodic cloth for seamless locomotion cycles.
-    if loop:
-        for i in range(count):
-            body(kind,i/(count-1)*duration,duration);cloth.step()
-    previous={}
-    for f in range(count):
-        scene.frame_set(f+1)
-        t=f/(count-1)*duration
-        if kind=='death' and t>=.86:
-            if death_data is None:body(kind,.86,duration);cloth.step();death_data=death_setup()
-            body(kind,.86,duration);scatter(t,death_data);cloth.step()
-        else:body(kind,t,duration);cloth.step()
-        for b in rig.pose.bones:
-            if b.name.startswith('CTRL.'):continue
-            if loop and f==count-1:
-                b.location,b.rotation_quaternion,b.scale=first[b.name]
-            elif f==0:first[b.name]=(b.location.copy(),b.rotation_quaternion.copy(),b.scale.copy())
-            q=b.rotation_quaternion
-            if b.name in previous and q.dot(previous[b.name])<0:b.rotation_quaternion=Quaternion(tuple(-v for v in q))
-            previous[b.name]=b.rotation_quaternion.copy()
-            for prop in ('location','rotation_quaternion','scale'):b.keyframe_insert(data_path=prop,frame=f+1,group=b.name)
-    for fc in action.fcurves:
-        for k in fc.keyframe_points:k.interpolation='LINEAR'
+    count=round(duration*30)+1
+    key=clip_fingerprint(kind,duration,loop)
+    path=cache/('clip-'+kind+'-'+key+'.json.gz')
+    if path.exists():
+        print('CACHE HIT clip',kind,flush=True)
+        samples=json.loads(gzip.decompress(path.read_bytes()))
+        assert set(samples)==set(deform_names) and all(len(v)==count for v in samples.values())
+    else:
+        print('CACHE MISS clip',kind,flush=True)
+        cloth=Cloth();death_data=None;first={};previous={}
+        samples={name:[] for name in deform_names}
+        # No action is active during sampling, so no F-curve evaluation or insertion
+        # on each frame. Pose evaluation only, then bulk-write curves once.
+        rig.animation_data.action=None
+        if loop:
+            for i in range(count):
+                body(kind,i/(count-1)*duration,duration);cloth.step()
+        for f in range(count):
+            t=f/(count-1)*duration
+            if kind=='death' and t>=.86:
+                if death_data is None:body(kind,.86,duration);cloth.step();death_data=death_setup()
+                body(kind,.86,duration);scatter(t,death_data);cloth.step()
+            else:body(kind,t,duration);cloth.step()
+            for name in deform_names:
+                b=rig.pose.bones[name]
+                if loop and f==count-1:
+                    b.location,b.rotation_quaternion,b.scale=first[name]
+                elif f==0:first[name]=(b.location.copy(),b.rotation_quaternion.copy(),b.scale.copy())
+                q=b.rotation_quaternion.copy()
+                if name in previous and q.dot(previous[name])<0:q=Quaternion(tuple(-v for v in q))
+                previous[name]=q.copy()
+                samples[name].append(list(b.location)+list(q)+list(b.scale))
+            if f%15==0:print('SAMPLE',kind,f+1,'/',count,flush=True)
+        path.write_bytes(gzip.compress(json.dumps(samples,separators=(',',':'),allow_nan=False).encode(),compresslevel=5,mtime=0))
+    # Blender 4.3 uses legacy action curves. Allocate points in bulk to avoid
+    # millions of individual insertions and repeated dependency graph updates.
+    for name in deform_names:
+        frames=samples[name];bone=rig.pose.bones[name]
+        for prop,offset,width in [('location',0,3),('rotation_quaternion',3,4),('scale',7,3)]:
+            data_path=bone.path_from_id(prop)
+            for axis in range(width):
+                fc=action.fcurves.new(data_path,index=axis,action_group=name)
+                fc.keyframe_points.add(count)
+                coords=[v for i,row in enumerate(frames) for v in (float(i+1),row[offset+axis])]
+                fc.keyframe_points.foreach_set('co',coords)
+                for k in fc.keyframe_points:k.interpolation='LINEAR'
+                fc.update()
     for name,sec in events:action.pose_markers.new(name).frame=round(sec*30)+1
     actions.append(action)
     manifest['clips'].append({'id':kind,'label':label,'duration':(count-1)/30,'loop':loop,'frames':count,'events':[{'name':n,'time':v} for n,v in events]})
-    rig.animation_data.action=None
-    print('BAKED',kind,count,'frames',flush=True)
+    print('BAKED',kind,count,'frames',round(time.monotonic()-started,2),'seconds',flush=True)
 for action in actions:
     track=rig.animation_data.nla_tracks.new();track.name=action.name
     strip=track.strips.new(action.name,1,action);strip.name=action.name
