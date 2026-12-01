@@ -259,23 +259,88 @@ def shell(name,center,rx,ry,h,start,end,mat,bind,tiers=4):
         p=V(verts[21+j]);p.y-=.006
         ell('Bronze rivet',p,(.003,.0025,.003),brass,armor,bind,12)
     return o
-for s,side in [(-1,'R'),(1,'L')]:
-    # asymmetric three-plate shoulder, layered vambraces, greaves, sabatons.
-    for i in range(3 if side=='R' else 1):
-        shell('Overlapping pauldron '+side,(s*(.226+.027*i),.004,1.50-.045*i),.098-.009*i,.105-.008*i,.071,-2.15,2.15,iron,'scapula.'+side if i==0 else 'upper_arm.'+side)
-    for i in range(3):
-        shell('Vambrace '+side,(s*(.365+.019*i),-.013,1.17-.047*i),.049,.050,.070,-2.0,2.0,iron,'forearm.'+side)
-    for i in range(3):
-        shell('Greave '+side,(s*.15,-.005,.44-i*.086),.057-.005*i,.060,.105,-2.0,2.0,iron,'shin.'+side)
-    for i in range(4):
-        shell('Sabatons '+side,(s*.155,-.025-i*.036,.10-i*.012),.052,.049,.03,-1.35,1.35,iron,'foot.'+side)
-    for i in range(3):
-        shell('Hip lames '+side,(s*.10,.015,1.013-i*.045),.100,.100,.061,-1.8,1.8,iron,'pelvis')
-    for i in range(4):
-        z=.18+i*.033
-        torus('Leather shin bindings',(s*.15,0,z),.052,.008,(0,0,.2*i),leather,armor,'shin.'+side)
-    for i in range(2):
-        torus('Leather forearm straps',(s*(.386+.02*i),-.02,1.10-.055*i),.052,.006,(0,.29*s,0),leather,armor,'forearm.'+side)
+# Forged anatomical plate shells: a longitudinal ridge, flared edges and variable
+# cross section, oriented along the real limb axis instead of stacked horizontal bowls.
+def limb_plate(name,a,b,widths,depths,arc,bind,metal=iron):
+    a,b=V(a),V(b);d=(b-a).normalized()
+    front=V((0,-1,0));front=(front-d*front.dot(d)).normalized();side=d.cross(front).normalized()
+    rows=len(widths);cols=33;verts=[];uv=[]
+    for i,(w,h) in enumerate(zip(widths,depths)):
+        t=i/(rows-1)
+        for j in range(cols):
+            u=j/(cols-1);theta=(u-.5)*arc
+            # A subtle raised central keel and irregular chipped edge, not a tube.
+            ridge=.0055*max(0,1-abs(theta)*3.2)*sin(pi*t)
+            v=a.lerp(b,t)+side*(w*sin(theta))+front*(h*cos(theta)+ridge)
+            if i==rows-1:v+=d*(.008*cos(theta*1.6)+.002*sin(j*2.7))
+            if i==0:v-=d*(.006*cos(theta))
+            verts.append(v);uv.append((u*1.4,t*2))
+    faces=[(i*cols+j,i*cols+j+1,(i+1)*cols+j+1,(i+1)*cols+j) for i in range(rows-1) for j in range(cols-1)]
+    o=solid(mesh(name,verts,faces,metal,armor,bind,uv),.0035,.0011)
+    # Rolled edges on the longitudinal sides; thin polished seam.
+    for j in (0,cols-1):
+        tube(name+' forged rim',[verts[i*cols+j] for i in range(rows)],.0014,edge,armor,bind,8)
+    for i in (1,rows-2):
+        for j in (5,cols-6):
+            pos=verts[i*cols+j]+front*.002
+            ell('Small iron rivet',pos,(.0026,.0026,.0026),brass,armor,bind,12)
+    return o
+def limb_strap(name,a,b,t,r,width,bind):
+    a,b=V(a),V(b);p=a.lerp(b,t);axis=(b-a).normalized()
+    front=V((0,-1,0));front=(front-axis*front.dot(axis)).normalized();side=axis.cross(front).normalized()
+    verts=[];uv=[]
+    for j in range(49):
+        a0=2*pi*j/48;q=front*cos(a0)+side*sin(a0)
+        for k in (-1,1):
+            verts.append(p+q*r+axis*(k*width/2));uv.append((j/12,(k+1)/2))
+    faces=[(2*j,2*j+2,2*j+3,2*j+1) for j in range(48)]
+    solid(mesh(name,verts,faces,leather,armor,bind,uv),.003,0)
+    # Small rectangular buckle on the side; no oversized golden fixtures.
+    center=p+side*(r+.003)
+    pts=[center+axis*dz+front*dy for dz,dy in [(-.009,-.007),(.009,-.007),(.009,.007),(-.009,.007),(-.009,-.007)]]
+    tube(name+' buckle',pts,.0017,iron,armor,bind,8)
+for sig,side in [(-1,'R'),(1,'L')]:
+    shoulder,elbow,_=bones['upper_arm.'+side]
+    _,wrist,_=bones['forearm.'+side]
+    knee,ankle,_=bones['shin.'+side]
+    shoulder,elbow,wrist,knee,ankle=map(V,(shoulder,elbow,wrist,knee,ankle))
+    # One main shaped pauldron and a few overlapping lames, asymmetric by design.
+    a=shoulder+V((-sig*.028,.014,.078));b=shoulder+V((sig*.041,.007,-.047))
+    limb_plate('Shoulder domed steel cap '+side,a,b,[.042,.073,.086,.090,.079],[.055,.084,.093,.083,.061],3.72,'scapula.'+side)
+    for k in range(2 if side=='R' else 1):
+        a=shoulder.lerp(elbow,.20+k*.16);b=shoulder.lerp(elbow,.43+k*.16)
+        limb_plate('Shoulder articulated lame '+side,a,b,[.062-k*.005,.065-k*.005,.061-k*.005,.055-k*.005],[.061,.066,.059,.054],3.30,'upper_arm.'+side)
+    # A single long tapered vambrace with visible leather fastening behind it.
+    a=elbow.lerp(wrist,.15);b=elbow.lerp(wrist,.90)
+    for t,r in ((.27,.045),(.80,.036)):
+        limb_strap('Vambrace fastening '+side,a,b,t,r,.019,'forearm.'+side)
+    limb_plate('Forged tapered vambrace '+side,a,b,[.041,.048,.045,.040,.035,.029],[.041,.047,.045,.042,.037,.032],3.8,'forearm.'+side)
+    # Knee cop and long shaped greave, no barrel-like ring stack.
+    ell('Knee poleyn '+side,knee+V((0,-.045,.005)),(.047,.023,.051),iron,armor,'shin.'+side,24)
+    a=knee.lerp(ankle,.18);b=knee.lerp(ankle,.96)
+    for t,r in ((.20,.056),(.79,.039)):
+        limb_strap('Greave fastening '+side,a,b,t,r,.022,'shin.'+side)
+    limb_plate('Long ridged greave '+side,a,b,[.053,.058,.056,.048,.041,.035],[.049,.057,.055,.048,.041,.036],3.6,'shin.'+side)
+    # Overlapping side-hung tassets: long shaped segments, not symmetrical cylinders.
+    for k in range(3 if side=='R' else 2):
+        a=V((sig*(.139+.012*k),-.035,1.027-.056*k));b=a+V((sig*.015,0,-.081))
+        limb_plate('Hip tasset '+side,a,b,[.075,.083,.081,.063],[.081,.084,.079,.070],2.65,'pelvis')
+    # Leather boot upper and a small set of realistic instep plates along the foot axis.
+    x=sig*.155
+    boot=ell('Worn leather boot upper '+side,(x,-.070,.058),(.051,.125,.047),leather,armor,'foot.'+side,32)
+    ell('Leather sole '+side,(x,-.071,.019),(.055,.131,.013),black,armor,'foot.'+side,28)
+    for k in range(3):
+        y=-.052-k*.038
+        # Plate arch over the instep. Side edges stay close to the leather shoe.
+        verts=[];uv=[]
+        for row in range(4):
+            t=row/3
+            for col in range(25):
+                a=-1.42+2.84*col/24
+                verts.append((x+.049*sin(a),y-.046*t,.036+(.058-.008*k)*cos(a)-.005*t));uv.append((col/24,t))
+        faces=[(row*25+col,row*25+col+1,(row+1)*25+col+1,(row+1)*25+col) for row in range(3) for col in range(24)]
+        solid(mesh('Instep steel plate '+side,verts,faces,iron,armor,'foot.'+side,uv),.003,.001)
+    ell('Toe cap '+side,(x,-.168,.041),(.049,.041,.024),iron,armor,'toe.'+side,28)
 # Embossed disk clasp and crown-band silhouette.
 def medallion(name,x,y,z,R,bind):
     o=ell(name,(x,y,z),(R,.009,R),brass,equipment,bind,32)
@@ -400,7 +465,7 @@ for k,(rx,ry,z0,span) in enumerate([(.095,.107,1.61,.083),(.131,.137,1.568,.098)
             uv.append((j/20,t))
     faces=[(j*rings+i,(j+1)*rings+i,(j+1)*rings+i+1,j*rings+i+1) for j in range(cols-1) for i in range(rings-1)]
     solid(mesh('Layered scarf wrap %02d'%k,verts,faces,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',uv),.003,0)
-    tube('Scarf rolled lower edge',[verts[j*rings+rings-1] for j in range(cols)],.0025,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',10)
+    tube('Scarf rolled lower edge',[verts[j*rings+rings-1] for j in range(cols)],.0018,red if k in (0,2) else black,cloth,'neck' if k==0 else 'chest',10)
 # Shoulder-to-back drape and two asymmetrical long fabric tails.
 rag('Hood left descending fabric tail',-.116,.105,1.70,.079,.40,red,'hood.tail.L',True)
 rag('Hood right descending fabric tail',.112,.119,1.69,.062,.28,black,'hood.tail.R',True)
@@ -412,10 +477,6 @@ for k in range(27):
 # Fine mineral fractures across the brow, subtle embossed curling lines on metal plates.
 for sgn in (-1,1):
     tube('Cranial mineral fissure',[(sgn*.015,-.074,1.797),(sgn*.026,-.083,1.78),(sgn*.020,-.087,1.765)],.0012,joint,anatomy,'head',6)
-    for k in range(2):
-        x=sgn*(.226+.027*k);z=1.48-k*.045
-        for h in (-1,1):
-            tube('Pauldron relief scroll',[(x+h*.012,-.084,z),(x+h*.023,-.082,z-.012),(x+h*.041,-.076,z-.008),(x+h*.045,-.073,z-.021)],.0017,brass,armor,'scapula.'+('R' if sgn<0 else 'L') if k==0 else 'upper_arm.'+('R' if sgn<0 else 'L'),6)
 # Pale embroidered branching motif on front panel.
 for k in range(5):
     z=.91-k*.047
