@@ -59,7 +59,7 @@ body.mobile-iso #game,body.mobile-iso #phaser-host{touch-action:none}
 #mobile-supplies{display:none}
 body.mobile-iso #mobile-supplies{position:absolute;left:0;bottom:calc(100% + 5px);display:flex;gap:5px;pointer-events:auto}
 body.mobile-iso #mobile-supplies button{position:static;min-height:42px;padding:4px 9px;touch-action:manipulation}
-</style><style>body:has(#xpHud.level-pending) #mobileNav::after{content:'↑';color:#ffdc8b;font-weight:bold} .level-ritual .attribute-increase{min-width:44px;min-height:44px;touch-action:manipulation} .level-ritual{max-height:80dvh;overflow-y:auto;touch-action:pan-y}</style></head><body><section id="dungeon-loading" aria-label="Ladebildschirm"><div class="loading-note"><h1>Mind Dungeon</h1><p data-tip></p><span class="loading-mark" aria-hidden="true">◆</span><span role="status" data-stage>Mind Dungeon wird geladen</span></div></section><script src="beta/dungeon-loading.js?v=1"></script><script src="beta/dungeon-controller.js?v=1"></script><script src="beta/dungeon-touch.js?v=1"></script><script src="beta/dungeon-coop.js?v=1"></script><script src="beta/dungeon-coop-motion.js?v=5"></script><script src="beta/dungeon-server-config.js?v=2"></script><script src="beta/dungeon-authority.js?v=12"></script><canvas id="game"></canvas><div id="phaser-host"></div><div id="hud" hidden><div id="health" role="meter" aria-label="Leben" aria-valuemin="0"><div id="healthfill"></div><div id="health-damage" aria-hidden="true"></div></div><div class="meter" id="stamina" hidden role="meter" aria-label="Ausdauer" aria-valuemin="0"><div id="staminafill"></div></div><div id="bleedMeter" role="meter" aria-label="Blutungsaufbau" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div><div id="potionTimer" hidden></div></div><div class="panel" id="xpHud" hidden><div class="meter-label"><span id="statline"></span><span id="xpnum"></span></div><div class="meter" id="experience" role="meter" aria-valuemin="0" aria-label="Erfahrung"><div id="xpfill"></div></div></div><div class="panel" id="right"><b id="zone"></b><br><small id="progress"></small><small id="alley-help" hidden></small></div><div id="wallet" class="panel" hidden aria-label="Geldbeutel"></div><div id="notice"></div><div id="coop-info" hidden></div><button id="coop-watch" hidden>Zuschauen · Umschalt+Y</button><div id="coop-peer-tag" hidden></div><div id="levelNotice" class="level-notice" hidden role="status"></div><div id="catHeart" aria-hidden="true" hidden>♥</div><div id="catSleep" aria-hidden="true" hidden>Zzz</div><div id="quickBar" aria-label="Schnellauswahl" hidden></div><div id="dungeonPrompt" hidden></div><div id="controller-target" aria-hidden="true" hidden></div><div id="soulPreview" class="panel" hidden></div><div id="perf" style="display:none;position:fixed;right:15px;bottom:72px;z-index:9;padding:7px 10px;background:#121528e6;border:1px solid #786c9a;border-radius:7px;font:12px monospace;color:#c5f5d8"></div><div id="mobile" aria-label="Handysteuerung"><div id="mobile-stick" role="group" aria-label="Virtueller Bewegungsstick"><span id="mobile-stick-thumb"></span><span id="mobile-stick-label">BEWEGEN</span></div><div id="dpad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><span></span><button data-key="ArrowRight">▶</button><span></span><button data-key="ArrowDown">▼</button><span></span></div><div id="mobile-supplies"><button id="mobileFood" type="button">Essen</button><button id="mobilePotion" type="button">Trinken</button></div><div id="mobile-buttons"><button id="mobileNav" type="button" aria-label="Spielmenü">☰</button><button id="mobileSneak" type="button" aria-pressed="false">DUCKEN</button><button id="mobileInteract" type="button" aria-label="Interagieren und Leiter benutzen" hidden>E<span>AKTION</span></button><button id="mobileRoll" type="button" aria-label="Vorwärtsrolle">↷<span>ROLLE</span></button><button id="attack" type="button" aria-label="Angreifen">⚔<span>ANGRIFF</span></button></div></div><div id="modalWrap"><div id="modal"></div></div><input id="import" type="file" accept=".json,application/json"><script src="beta/dungeon-boss.js?v=6"></script><script src="beta/dungeon-boss-art.js?v=5"></script><script src="beta/dungeon-strata.js?v=13"></script><script src="beta/dungeon-strata-fx.js?v=6"></script><script src="beta/dungeon-stairs.js?v=3"></script><script src="beta/dungeon-sanctuary.js?v=6"></script><script src="beta/dungeon-temple.js?v=2"></script><script src="beta/dungeon-run.js?v=36"></script><script src="beta/dungeon-world.js?v=31"></script><script src="beta/dungeon-vision.js?v=13"></script><script src="beta/dungeon-expedition.js?v=16"></script><script src="beta/dungeon-balance.js?v=21"></script><script src="beta/dungeon-loot.js?v=1"></script><script src="beta/dungeon-items.js?v=33"></script><script src="beta/dungeon-brewing.js?v=17"></script><script src="beta/dungeon-enemies.js?v=26"></script><script src="beta/soul-vessels.js?v=3"></script><script src="beta/enemy-attack-sequences.js?v=1"></script><script src="beta/skeleton-combat.js?v=attacks6"></script><script src="beta/ghost-fog-visual.js?v=7"></script><script src="beta/dungeon-enemy-sim.js?v=attacks6"></script><script src="beta/dungeon-effects-art.js?v=25"></script><script src="beta/dungeon-equipment-art.js?v=3"></script><script src="beta/dungeon-art.js?v=48"></script><script src="beta/dungeon-sfx-bank.js?v=1"></script><script src="beta/dungeon-foley-bank.js?v=1"></script><script src="beta/dungeon-package-bank.js?v=1"></script><script src="beta/dungeon-elevenlabs-bank.js?v=1"></script><script src="beta/dungeon-soundpack4-bank.js?v=1"></script><script src="beta/dungeon-audio.js?v=9"></script><script>window.DungeonLoading?.prepareTitle(window.DungeonAudio);</script><script src="beta/dungeon-version.js?v=2"></script><script src="beta/dungeon-campaign.js?v=2"></script><script src="beta/dungeon-title.js?v=1"></script><script src="beta/alley-study-map.js?v=4"></script><script src="beta/rocky-coast-prison.js?v=5"></script><script src="beta/room-editor/catalog.js?v=rooms1"></script><script src="beta/room-editor/level-design.js?v=coast30"></script><script>window.MindRoomLevelDesign?.install(window.MindRoomKit.catalog);</script><script src="beta/room-editor/placement.js?v=rooms1"></script><script src="beta/room-editor/shape.js?v=rooms1"></script><script src="beta/room-editor/portals.js?v=progression1"></script><script src="beta/room-packs/rocky-coast-1.js?v=rooms1"></script><script src="beta/room-packs/coastal-chambers.js?v=1"></script><script src="beta/alley-room-pack.js?v=coast30"></script><script src="beta/alley-room-pack-art.js?v=coast30"></script><script src="beta/alley-generator.js?v=coast30"></script><script src="beta/alley-route.js?v=2"></script><script src="beta/alley-architecture.js?v=2"></script><script src="beta/alley-stair-geometry.js?v=rooms1"></script><script src="beta/alley-stair-navigation.js?v=3"></script><script src="beta/alley-stair-controller.js?v=13"></script><script src="beta/alley-vertical.js?v=rooms1"></script><script src="beta/alley-progression.js?v=1"></script><script src="beta/dungeon-props.js?v=rooms1"></script><script src="beta/alley-level-sites.js?v=loot1"></script><script src="beta/alley-enemy-pursuit.js?v=stairfight1"></script><script src="beta/alley-study.js?v=rooms1"></script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script><script src="beta/rocky-coast-terrain.js?v=4"></script><script src="beta/dungeon-isometric.js?v=rooms1"></script><script src="beta/alley-generator-ui.js?v=17"></script><script src="beta/alley-skeleton.js?v=attacks6"></script><script src="beta/alley-rat.js?v=attacks6"></script><script src="beta/dungeon-guardian.js?v=portrait1"></script><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script><script>
+</style><style>body:has(#xpHud.level-pending) #mobileNav::after{content:'↑';color:#ffdc8b;font-weight:bold} .level-ritual .attribute-increase{min-width:44px;min-height:44px;touch-action:manipulation} .level-ritual{max-height:80dvh;overflow-y:auto;touch-action:pan-y}</style></head><body><section id="dungeon-loading" aria-label="Ladebildschirm"><div class="loading-note"><h1>Mind Dungeon</h1><p data-tip></p><span class="loading-mark" aria-hidden="true">◆</span><span role="status" data-stage>Mind Dungeon wird geladen</span></div></section><script src="beta/dungeon-loading.js?v=1"></script><script src="beta/dungeon-controller.js?v=1"></script><script src="beta/dungeon-touch.js?v=1"></script><script src="beta/dungeon-coop.js?v=1"></script><script src="beta/dungeon-coop-motion.js?v=5"></script><script src="beta/dungeon-server-config.js?v=2"></script><script src="beta/dungeon-authority.js?v=12"></script><canvas id="game"></canvas><div id="phaser-host"></div><div id="hud" hidden><div id="health" role="meter" aria-label="Leben" aria-valuemin="0"><div id="healthfill"></div><div id="health-damage" aria-hidden="true"></div></div><div class="meter" id="stamina" hidden role="meter" aria-label="Ausdauer" aria-valuemin="0"><div id="staminafill"></div></div><div id="bleedMeter" role="meter" aria-label="Blutungsaufbau" aria-valuemin="0" aria-valuemax="100" hidden><div></div></div><div id="potionTimer" hidden></div></div><div class="panel" id="xpHud" hidden><div class="meter-label"><span id="statline"></span><span id="xpnum"></span></div><div class="meter" id="experience" role="meter" aria-valuemin="0" aria-label="Erfahrung"><div id="xpfill"></div></div></div><div class="panel" id="right"><b id="zone"></b><br><small id="progress"></small><small id="alley-help" hidden></small></div><div id="wallet" class="panel" hidden aria-label="Geldbeutel"></div><div id="notice"></div><div id="coop-info" hidden></div><button id="coop-watch" hidden>Zuschauen · Umschalt+Y</button><div id="coop-peer-tag" hidden></div><div id="levelNotice" class="level-notice" hidden role="status"></div><div id="catHeart" aria-hidden="true" hidden>♥</div><div id="catSleep" aria-hidden="true" hidden>Zzz</div><div id="quickBar" aria-label="Schnellauswahl" hidden></div><div id="dungeonPrompt" hidden></div><div id="controller-target" aria-hidden="true" hidden></div><div id="soulPreview" class="panel" hidden></div><div id="perf" style="display:none;position:fixed;right:15px;bottom:72px;z-index:9;padding:7px 10px;background:#121528e6;border:1px solid #786c9a;border-radius:7px;font:12px monospace;color:#c5f5d8"></div><div id="mobile" aria-label="Handysteuerung"><div id="mobile-stick" role="group" aria-label="Virtueller Bewegungsstick"><span id="mobile-stick-thumb"></span><span id="mobile-stick-label">BEWEGEN</span></div><div id="dpad"><span></span><button data-key="ArrowUp">▲</button><span></span><button data-key="ArrowLeft">◀</button><span></span><button data-key="ArrowRight">▶</button><span></span><button data-key="ArrowDown">▼</button><span></span></div><div id="mobile-supplies"><button id="mobileFood" type="button">Essen</button><button id="mobilePotion" type="button">Trinken</button></div><div id="mobile-buttons"><button id="mobileNav" type="button" aria-label="Spielmenü">☰</button><button id="mobileSneak" type="button" aria-pressed="false">DUCKEN</button><button id="mobileInteract" type="button" aria-label="Interagieren und Leiter benutzen" hidden>E<span>AKTION</span></button><button id="mobileRoll" type="button" aria-label="Vorwärtsrolle">↷<span>ROLLE</span></button><button id="attack" type="button" aria-label="Angreifen">⚔<span>ANGRIFF</span></button></div></div><div id="modalWrap"><div id="modal"></div></div><input id="import" type="file" accept=".json,application/json"><script src="beta/dungeon-boss.js?v=6"></script><script src="beta/dungeon-boss-art.js?v=5"></script><script src="beta/dungeon-strata.js?v=13"></script><script src="beta/dungeon-strata-fx.js?v=6"></script><script src="beta/dungeon-stairs.js?v=3"></script><script src="beta/dungeon-sanctuary.js?v=6"></script><script src="beta/dungeon-temple.js?v=2"></script><script src="beta/dungeon-run.js?v=36"></script><script src="beta/dungeon-world.js?v=31"></script><script src="beta/dungeon-vision.js?v=13"></script><script src="beta/dungeon-expedition.js?v=16"></script><script src="beta/dungeon-balance.js?v=21"></script><script src="beta/alley-dynamic-visual.js?v=1"></script><script src="beta/dungeon-loot.js?v=1"></script><script src="beta/dungeon-items.js?v=33"></script><script src="beta/dungeon-brewing.js?v=17"></script><script src="beta/dungeon-enemies.js?v=26"></script><script src="beta/soul-vessels.js?v=3"></script><script src="beta/enemy-attack-sequences.js?v=1"></script><script src="beta/skeleton-combat.js?v=attacks6"></script><script src="beta/ghost-fog-visual.js?v=7"></script><script src="beta/dungeon-enemy-sim.js?v=attacks6"></script><script src="beta/dungeon-effects-art.js?v=25"></script><script src="beta/dungeon-equipment-art.js?v=3"></script><script src="beta/dungeon-art.js?v=48"></script><script src="beta/dungeon-sfx-bank.js?v=1"></script><script src="beta/dungeon-foley-bank.js?v=1"></script><script src="beta/dungeon-package-bank.js?v=1"></script><script src="beta/dungeon-elevenlabs-bank.js?v=1"></script><script src="beta/dungeon-soundpack4-bank.js?v=1"></script><script src="beta/dungeon-audio.js?v=9"></script><script>window.DungeonLoading?.prepareTitle(window.DungeonAudio);</script><script src="beta/dungeon-version.js?v=2"></script><script src="beta/dungeon-campaign.js?v=2"></script><script src="beta/dungeon-title.js?v=1"></script><script src="beta/alley-study-map.js?v=4"></script><script src="beta/rocky-coast-prison.js?v=5"></script><script src="beta/room-editor/catalog.js?v=rooms1"></script><script src="beta/room-editor/level-design.js?v=coast30"></script><script>window.MindRoomLevelDesign?.install(window.MindRoomKit.catalog);</script><script src="beta/room-editor/placement.js?v=rooms1"></script><script src="beta/room-editor/shape.js?v=rooms1"></script><script src="beta/room-editor/portals.js?v=progression1"></script><script src="beta/room-packs/rocky-coast-1.js?v=rooms1"></script><script src="beta/room-packs/coastal-chambers.js?v=1"></script><script src="beta/alley-room-pack.js?v=coast30"></script><script src="beta/alley-room-pack-art.js?v=coast30"></script><script src="beta/alley-generator.js?v=coast30"></script><script src="beta/alley-route.js?v=2"></script><script src="beta/alley-architecture.js?v=2"></script><script src="beta/alley-stair-geometry.js?v=rooms1"></script><script src="beta/alley-stair-navigation.js?v=3"></script><script src="beta/alley-stair-controller.js?v=13"></script><script src="beta/alley-vertical.js?v=rooms1"></script><script src="beta/alley-progression.js?v=1"></script><script src="beta/dungeon-props.js?v=rooms1"></script><script src="beta/alley-level-sites.js?v=loot1"></script><script src="beta/alley-enemy-pursuit.js?v=stairfight1"></script><script src="beta/alley-study.js?v=rooms1"></script><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script><script src="beta/rocky-coast-terrain.js?v=4"></script><script src="beta/dungeon-isometric.js?v=lootfix1"></script><script src="beta/alley-generator-ui.js?v=17"></script><script src="beta/alley-skeleton.js?v=attacks6"></script><script src="beta/alley-rat.js?v=attacks6"></script><script src="beta/dungeon-guardian.js?v=portrait1"></script><script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script><script>
 (()=>{'use strict';
 window.DungeonVersion?.registerSource(document.currentScript?.textContent||'');
 const art=window.DungeonArt,run=window.DungeonRun,items=window.DungeonItems,brewing=window.DungeonBrewing,enemyRules=window.DungeonEnemies,effectArt=window.DungeonEffectsArt;
@@ -158,7 +158,7 @@ const enemyRigReady=alley?skeletonReady.then(async()=>{
 }):Promise.resolve();
 const ratReady=alley?ratArt.load():Promise.resolve();
 let soulRig=null,soulSteps=12;
-const soulReady=alley?import('./beta/dungeon-soul-rig.js?v=1').then(m=>{soulSteps=m.SOUL_STEPS;soulRig=m.createSoulRig(Object.fromEntries(Object.entries({...items.rarity,key:{color:'#eac37b'}}).map(([k,v])=>[k,v.color])));}).catch(e=>console.warn('3D-Seelenbälle:',e)):Promise.resolve();
+const soulReady=alley?import('./beta/dungeon-soul-rig.js?v=2').then(m=>{soulSteps=m.SOUL_STEPS;soulRig=m.createSoulRig(Object.fromEntries(Object.entries({...items.rarity,key:{color:'#eac37b'}}).map(([k,v])=>[k,v.color])));}).catch(e=>console.warn('3D-Seelenbälle:',e)):Promise.resolve();
 let merchantRig=null,merchantTurnFrame=null,merchantTurnDuration=1650;
 const merchantReady=alley?import('./beta/dungeon-merchant-rig.js?v=3').then(module=>{
  merchantRig=module.createMerchantRig();
@@ -407,7 +407,7 @@ if(alley)Object.assign(world,{
  weaponClearance:alley.clearStrike,meleeWall:()=>null,weaponImpact:()=>null,
  meleeFurniture:()=>new Set(),doorAhead:()=>null,waterPulse:()=>null
 });
-const lootAt=(pos,anchor=pos)=>world.lootPosition(pos,anchor)??world.lootPosition(anchor)??world.spawn;
+const lootAt=(pos,anchor=pos)=>world.lootPosition(pos,anchor)??world.lootPosition(anchor,anchor)??(alley&&Number.isFinite(anchor.x)&&Number.isFinite(anchor.y)?{x:anchor.x,y:anchor.y}:world.spawn);
 if(!campaign)save.souls=save.souls.map(orb=>({...orb,...lootAt(orb)}));
 const layerNames={0:'Erdgeschoss',1:'Erstes Obergeschoss',2:'Zweites Obergeschoss',3:'Turmspitze',[-1]:'Kanalisation'};
 const {
@@ -937,9 +937,10 @@ function lootChoice(rank,source,kind=null,rng=Math.random){
  return {...pool[Math.floor(rng()*pool.length)],rarity:rank,source};
 }
 function dropSoul(pos,it,announce=true,anchor=pos){
- const {x,y}=lootAt(pos,anchor);
  if(!it?.id)return;
  const floor=rockyPrison?(Number.isInteger(anchor.alleyFloor)?anchor.alleyFloor:(rockyPrison.storey-1)):undefined;
+ const source=floor==null?anchor:{...anchor,alleyFloor:floor};
+ const {x,y}=lootAt(pos,source);
  save.souls.push({x,y,item:it,phase:Math.random()*TAU,...(floor==null?{}:{alleyFloor:floor})});
  burst(x,y,items.rarity[items.rank(it)].color,13);
  if(announce)soundWorld('loot_soul_spawn',{x,y},{gain:.68,cooldown:.16});
@@ -5571,34 +5572,41 @@ function alleySprites(actor){
   const pt=iso.toView(shard.x,shard.y,shard.z);
   add(effectArt.frames['wood-shard'][shard.pose],'seal-shard-'+shard.pose,pt.x,pt.y,shard.size,shard.size*.65,{angle:shard.angle,alpha:Math.min(1,shard.life*2)});
  }
- const arrow=effectArt.frames.arrow[0];
  const shotSprite=(shot,lift,alpha=1)=>{
-  if(shot.alleyFloor!=null&&alleyEnemyPursuit&&!(shot.source?alleyEnemyPursuit.reachable(shot.source,alleyEnemyPursuit.surface(),340):shot.alleyFloor===alleyEnemyPursuit.heroFloor()))return;
-  const p=iso.toView(shot.x,shot.y);
-  let angle=iso.viewAngle(shot.angle);
-  if(shot.gravity){
-   const tip=iso.toView(shot.x+Math.cos(shot.angle)*shot.speed*.02,
-    shot.y+Math.sin(shot.angle)*shot.speed*.02,shot.vz*.02);
-   angle=Math.atan2(tip.y-p.y,tip.x-p.x);
-  }
+  const placement=window.AlleyDynamicVisual.projectile(shot,lift,{
+   origin:rockyPrison?rockyPrison.storey-1:0,upper:Boolean(alleyVertical?.state.floor),
+   crossing:Boolean(alleyVertical?.state.stairRide||alleyVertical?.state.transition),
+   height:alleyVertical?.height??132,storey:rockyPrison?.storey,
+   onTread:(lower,x,y)=>alleyEnemyPursuit?.onTread(lower,x,y),
+   toView:iso.toView,viewAngle:iso.viewAngle
+  });
+  if(!placement||!onScreen(shot,100))return;
   const magic=shot.profile?.projectile==='arcane';
   const spriteFrame=magic?Math.floor(frame*20)%effectArt.frames['arcane-shot'].length:0;
-  const image=magic?effectArt.frames['arcane-shot'][spriteFrame]:arrow;
-  const size=magic&&shot.charged?1.25:1;
-  add(image,magic?'alley-arcane-'+spriteFrame:'alley-arrow',p.x,p.y-lift,
-   (magic?36:35)*size,(magic?24:20)*size,{angle,depth:p.y+.1+(shot.source?.lower!=null?7000:0),alpha});
+  const type=shot.type==='frost-crossbow'?'frost-arrow':shot.type==='trap'?'poison-arrow':'arrow';
+  const image=magic?effectArt.frames['arcane-shot'][spriteFrame]:window.AlleyDynamicVisual.arrow(type);
+  const size=shot.charged?1.25:1;
+  add(image,magic?'alley-arcane-'+spriteFrame:'alley-projectile-v2-'+type,
+   placement.x,placement.y,(magic?42:42)*size,(magic?34:14)*size,{angle:placement.angle,depth:placement.depth,alpha});
  };
  for(const shot of [...bolts,...heroShots])shotSprite(shot,shot.gravity?shot.z:22+(shot.z??0));
  for(const arrow of landedArrows)shotSprite(arrow,arrow.grounded?0:Math.max(0,1-arrow.age/arrowDropTime)*14,Math.min(1,(arrowLandTime-arrow.age)/arrowFadeTime));
  for(const orb of save.souls){
-  if(!alleyActorVisible(orb))continue;
-  const {x,y,item,phase}=orb;
-  if(!onScreen(orb,65))continue;
-  const p=iso.toView(x,y),rank=item.kind==='key'?'key':items.rank(item),bones=item.kind==='bones',kind=bones?'bones'+(item.bundle===3?3:1):rank;
-  const index=Math.floor((frame+(phase||0))*10)%soulSteps;
+  if(!alleyActorVisible(orb)||!orb.item||!onScreen(orb,100))continue;
+  const {x,y,item}=orb,phase=Number.isFinite(orb.phase)?orb.phase:0;
+  const floor=rockyPrison?.storey-1||0;
+  const surface=window.AlleyGenerator?.rooms?.[window.AlleyGenerator.roomAt(x/48,y/48)]?.authored;
+  const rise=surface?.floor===floor?window.AlleyRoomPackArt.lift(surface,x/48,y/48):0;
+  const z=rockyTerrain?.heightAt(x,y)??rise;
+  const p=iso.toView(x,y,z),feet=iso.toView(x,y,0),rank=item.kind==='key'?'key':items.rank(item),bones=item.kind==='bones',kind=bones?'bones'+(item.bundle===3?3:1):rank;
+  const index=Math.floor((frame+phase)*10)%soulSteps;
   const image=soulRig?soulRig.sprite(kind,bones?0:index):bones?boneLootFrames[item.bundle===3?3:1]:soulFrames[rank][index%6];
-  const size=bones?32:45;
-  add(image,'alley-loot-'+(soulRig?'3d-':'fallback-')+kind+'-'+(bones?0:index),p.x,p.y-(bones?1:13+Math.sin((frame+(phase||0))*3)*4),size,size,{depth:p.y+.01});
+  const size=bones?36:56;
+  if(!bones){
+   const glow=window.AlleyDynamicVisual.glow(rank==='key'?'#eac37b':items.rarity[rank].color);
+   add(glow,'alley-loot-glow-'+rank,p.x,p.y-17,48,48,{depth:feet.y+.35,alpha:.82});
+  }
+  add(image,'alley-loot-v2-'+(soulRig?'3d-':'fallback-')+kind+'-'+(bones?0:index),p.x,p.y-(bones?3:17+Math.sin((frame+phase)*3)*4),size,size,{depth:feet.y+.4});
  }
  return sprites;
 }
@@ -5608,7 +5616,7 @@ function drawAlleySprite(ctx,sprite){
  ctx.translate(x,y);ctx.rotate(angle);if(flip)ctx.scale(-1,1);
  ctx.globalAlpha=alpha;
  ctx.imageSmoothingEnabled=Boolean(sprite.frame)||
-  sprite.key==='alley-guardian-rig'||sprite.key.startsWith('alley-loot-3d-')||sprite.key.startsWith('alley-merchant-3d-')||sprite.key.startsWith('alley-live-enemy-');
+  sprite.key==='alley-guardian-rig'||sprite.key.startsWith('alley-loot-')||sprite.key.startsWith('alley-merchant-3d-')||sprite.key.startsWith('alley-live-enemy-');
  const left=-originX*width,top=-originY*height;
  if(sprite.frame)ctx.drawImage(image,sprite.sx,sprite.sy,sprite.w,sprite.h,left,top,width,height);
  else ctx.drawImage(image,left,top,width,height);
@@ -5902,8 +5910,9 @@ class DungeonScene extends Phaser.Scene{
    const target=this.alleySprites[index]??=this.add.image(0,0,key);
    // Keep the GPU state stable when only XY moves; do not rebind the
    // identical texture and frame on every animation tick.
-   if(target.texture?.key!==key||sprite.frame&&target.frame?.name!==sprite.frame)
-    target.setTexture(key,sprite.frame);
+   if(target.texture?.key!==key||target.frame?.name!==(sprite.frame??'__BASE'))
+    target.setTexture(key,sprite.frame??'__BASE');
+   target.clearMask();target.clearTint();
    target.setVisible(true).setPosition(x,y).setOrigin(originX,originY)
     .setDisplaySize(width,height).setRotation(angle).setFlipX(flip).setAlpha(alpha).setDepth(depth);
   }

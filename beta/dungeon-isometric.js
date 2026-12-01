@@ -404,6 +404,32 @@
   const lab=map.stations.lab?unit(map.stations.lab.at):spawn;
   const nearStation=(actor,target)=>Math.hypot(actor.x-target.x,actor.y-target.y)<82&&
    pointBetween(actor,target,(x,y)=>walkable(x,y,0,false));
+  // Loot must stay near its source, on the source's physical storey.
+  // Never teleport procedural loot to the old tutorial archer coordinate.
+  function lootPosition(actor,anchor=actor){
+   const storey=prison?.enabled?Math.max(1,Math.min(prison.count,(anchor.alleyFloor??actor.alleyFloor??(prison.storey-1))+1)):null;
+   const floor=storey?0:anchor.alleyFloor??actor.alleyFloor??vertical?.state.floor??0;
+   const find=()=>{
+    const valid=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)&&walkableOnFloor(x,y,floor,5,true);
+    for(const p of [actor,anchor]){
+     if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+     if(valid(p.x,p.y))return {x:p.x,y:p.y};
+     for(const radius of [10,18,28,40,56,72])for(let i=0;i<16;i++){
+      const a=i*Math.PI/8,x=p.x+Math.cos(a)*radius,y=p.y+Math.sin(a)*radius;
+      if(valid(x,y)&&pointBetween(p,{x,y},(u,v)=>walkableOnFloor(u,v,floor,0,false)))return {x,y};
+     }
+    }
+    // A solid chest or a corpse beside a wall may start inside a collider.
+    // Search locally, never at an unrelated entrance on another floor.
+    for(const p of [anchor,actor])if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))
+     for(const radius of [12,24,36,48,64,80])for(let i=0;i<24;i++){
+      const a=i*Math.PI/12,x=p.x+Math.cos(a)*radius,y=p.y+Math.sin(a)*radius;
+      if(valid(x,y))return {x,y};
+     }
+    return null;
+   };
+   return storey?prison.atStorey(storey,find):find();
+  }
   return {stairWindow,spawn,chest,archer,knowledge,lab,walkable,walkableOnFloor,groundWalkable,
    clearLine,clearLineOnFloor,canInteract,routeTo,routeToFloor,cameraOrigin,addLayers,refreshLayers,drawLayers,
    vertical,
@@ -413,7 +439,7 @@
    nearKnowledge:actor=>!procedural&&nearStation(actor,knowledge),
    nearLab:actor=>!procedural&&nearStation(actor,lab),
    inEncounter:actor=>actor.x>=9.5*tile&&(actor.y<map.encounter.entryV*tile||actor.x>=14*tile),
-   lootPosition:actor=>walkable(actor.x,actor.y,4,false)?{x:actor.x,y:actor.y}:archer,
+   lootPosition,
    chestRoute:player=>procedural?null:shortestRoute(player,goal,waypoints,clearSegment),
    chestFacing:Math.atan2(chest.y-goal.y,chest.x-goal.x),
    clearStrike:(...points)=>Number(clearLine(...points))};

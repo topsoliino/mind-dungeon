@@ -4,7 +4,7 @@ import {createCanvasRenderer} from './guardian-canvas.js';
 export const SOUL_STEPS=12;
 export function createSoulRig(palette,size=104){
  const scene=new Scene(),root=new Group(),spin=new Group();scene.add(root);root.add(spin);
- const camera=new OrthographicCamera(-1.5,1.5,1.5,-1.5,.1,20);camera.position.set(0,2.1,5);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
+ const camera=new OrthographicCamera(-1.13,1.13,1.13,-1.13,.1,20);camera.position.set(0,2.1,5);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
  const renderer=createCanvasRenderer(size),frames=new Map();
  const make=(g,m,parent=spin)=>{const mesh=new Mesh(g,m);parent.add(mesh);return mesh;};
  const colored=new MeshStandardMaterial({color:0xffffff}),dark=new MeshStandardMaterial({color:0x30313a}),bright=new MeshStandardMaterial({color:0xffffff});
@@ -29,7 +29,7 @@ export function createSoulRig(palette,size=104){
    boneGroup.children.forEach((g,i)=>g.visible=kind==='bones3'||i===1);
    const t=index*2*Math.PI/SOUL_STEPS;root.rotation.y=bones?.45:t;
    boneGroup.rotation.x=Math.PI/2.5;
-   c.set(palette[kind]||palette.common);colored.color.copy(c);dark.color.copy(c).multiplyScalar(.42);bright.color.copy(c).lerp(new Color(0xffffff),.57);
+   c.set(palette[kind]||palette.common);colored.color.copy(c);dark.color.copy(c).multiplyScalar(.78);bright.color.copy(c).lerp(new Color(0xffffff),.72);
    spin.rotation.set(.10*Math.sin(t),t,.10*Math.cos(t));
    for(let i=0;i<3;i++)bands[i].rotation.z=.4+i+t;
    for(let i=0;i<4;i++){const a=t+i*Math.PI/2;fragments[i].position.set(.93*Math.cos(a),.30*Math.sin(a*2),.93*Math.sin(a));fragments[i].rotation.set(t,i,t);}

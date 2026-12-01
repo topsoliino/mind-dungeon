@@ -11,6 +11,8 @@ on:
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
       - beta/dungeon-soul-rig.js
+      - beta/alley-dynamic-visual.js
+      - tools/check-dynamic-visual.cjs
       - beta/dungeon-loot.js
       - beta/dungeon-theme.css
       - beta/alley-level-sites.js
@@ -28,6 +30,8 @@ on:
       - beta/guardian-body.js
       - beta/dungeon-merchant-rig.js
       - beta/dungeon-soul-rig.js
+      - beta/alley-dynamic-visual.js
+      - tools/check-dynamic-visual.cjs
       - beta/dungeon-loot.js
       - beta/dungeon-theme.css
       - beta/alley-level-sites.js
@@ -49,6 +53,7 @@ jobs:
         run: |
           node tools/check-unified-campaign.cjs
           node tools/check-dungeon-loot.cjs
+          node tools/check-dynamic-visual.cjs
       - name: Verify baked equipment files
         run: python3 tools/check-guardian-equipment.py
       - name: Install browser
