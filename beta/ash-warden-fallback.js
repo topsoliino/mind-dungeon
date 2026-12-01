@@ -99,7 +99,7 @@ function frame(variant,dir,clip,phase){
  return c;
 }
 function draw(e,pose,iso,groundRise=0){
- const view=iso.viewAngle(e.facing??e.angle??0),yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEV));
+ const view=iso.viewAngle(e.ashAction?.angle??e.facing??e.angle??0),yaw=Math.atan2(Math.cos(view),Math.sin(view)/Math.sin(ELEV));
  // The software mesh faces local -Y; its camera projects -Y upwards.
  const dir=((Math.round((Math.PI-yaw)/TAU*16)%16)+16)%16,clip=pose.clip||'idle',steps=clip==='idle'?6:clip==='run'?12:16;
  const looping=clip==='idle'||clip==='run'||clip.startsWith('climb'),progress=Math.max(0,pose.t||0);
@@ -108,5 +108,5 @@ function draw(e,pose,iso,groundRise=0){
  const p=iso.toView(e.x,e.y,(e.alleyZ||0)+groundRise);
  return {image,key,x:p.x,y:p.y,width:210,height:210,originX:.5,originY:211/256,depth:p.y};
 }
-root.AshWardenFallback={draw};
+root.AshWardenFallback={draw,cachedTextureKeys:()=>[...cache.keys()]};
 })(window);
