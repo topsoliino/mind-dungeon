@@ -94,7 +94,7 @@ for key,items in groups.items():
     o['review_group']=o.name
     o.matrix_parent_inverse=rig.matrix_world.inverted()
     world=o.matrix_world.copy();o.parent=rig;o.matrix_world=world
-    mod=o.modifiers.new('Anatomical deformation','ARMATURE');mod.object=rig;mod.use_vertex_groups=True
+    mod=o.modifiers.new('Anatomical deformation','ARMATURE');mod.object=rig;mod.use_vertex_groups=True;mod.show_viewport=False
     merged.append(o)
 # Remove unused imported atlas materials and images from the animation copy.
 bpy.ops.outliner.orphans_purge(do_local_ids=True,do_linked_ids=True,do_recursive=True)
@@ -240,14 +240,14 @@ def body(kind,t,duration):
     yaw=Q((0,0,1),p['yaw']);pos=V(p['pos'])
     def transform(v):return pos+yaw@V(v)
     setworld('root',pos,yaw);update()
-    pelvisq=yaw@rot(-p['lean']*.34,0,p['twist']*-.28)
+    pelvisq=yaw@rot(p['lean']*.34,0,p['twist']*-.28)
     pelvis=transform((.009*sin(t*4),0,.94-p['drop']))
     setworld('pelvis',pelvis,pelvisq);update()
     for name,frac in [('spine.01',.24),('spine.02',.58),('chest',1.)]:
-        q=yaw@rot(-p['lean']*frac,0,p['twist']*frac)
+        q=yaw@rot(p['lean']*frac,0,p['twist']*frac)
         setworld(name,head(name),q);update()
     for name,frac in [('neck',.55),('head',.30)]:
-        setworld(name,head(name),yaw@rot(-p['lean']*frac,.03*sin(t*3),p['twist']*.26));update()
+        setworld(name,head(name),yaw@rot(p['lean']*frac,.03*sin(t*3),p['twist']*.26));update()
     rig.pose.bones['jaw'].rotation_quaternion=Q((1,0,0),p['jaw'])
     # feet in ground space, independently of torso lean
     for side in ('R','L'):
@@ -263,7 +263,7 @@ def body(kind,t,duration):
     for side,goal in [('R',p['wrist']),('L',p['left'])]:
         sig=-1 if side=='R' else 1
         scap='scapula.'+side;upper='upper_arm.'+side;fore='forearm.'+side;hand='hand.'+side
-        setworld(scap,head(scap),yaw@rot(-p['lean']*.65,0,p['twist']*.76));update()
+        setworld(scap,head(scap),yaw@rot(p['lean']*.65,0,p['twist']*.76));update()
         a=head(upper)
         target=transform((goal[0],goal[1],goal[2]-p['drop']*.60))
         if kind in ('hit_ground','death'):
@@ -364,6 +364,7 @@ for kind,label,duration,loop,events in CLIPS:
             body(kind,i/(count-1)*duration,duration);cloth.step()
     previous={}
     for f in range(count):
+        scene.frame_set(f+1)
         t=f/(count-1)*duration
         if kind=='death' and t>=.86:
             if death_data is None:body(kind,.86,duration);cloth.step();death_data=death_setup()
@@ -375,7 +376,7 @@ for kind,label,duration,loop,events in CLIPS:
                 b.location,b.rotation_quaternion,b.scale=first[b.name]
             elif f==0:first[b.name]=(b.location.copy(),b.rotation_quaternion.copy(),b.scale.copy())
             q=b.rotation_quaternion
-            if b.name in previous and q.dot(previous[b.name])<0:b.rotation_quaternion=-q
+            if b.name in previous and q.dot(previous[b.name])<0:b.rotation_quaternion=Quaternion(tuple(-v for v in q))
             previous[b.name]=b.rotation_quaternion.copy()
             for prop in ('location','rotation_quaternion','scale'):b.keyframe_insert(data_path=prop,frame=f+1,group=b.name)
     for fc in action.fcurves:
@@ -392,6 +393,8 @@ for action in actions:
 # Keep first clip active in Blender; export NLA tracks from independent strips.
 scene.frame_start=1;scene.frame_end=round(CLIPS[0][2]*30)+1
 rig.animation_data.action=actions[0]
+for o in merged:
+    for mod in o.modifiers:mod.show_viewport=True
 scene.frame_set(1)
 scene['review_stage']='Animation review only; not live gameplay'
 scene['cloth_solver']='Damped position-based springs with capsule proxies; no full cloth FEM.'
@@ -406,6 +409,7 @@ props=bpy.ops.export_scene.gltf.get_rna_type().properties
 if 'export_animation_mode' in props:opts['export_animation_mode']='NLA_TRACKS'
 elif 'export_nla_strips' in props:opts['export_nla_strips']=True
 bpy.ops.export_scene.gltf(**opts)
+# The browser consumes the lossless gzip copy; retain uncompressed only in CI until validated.
 raw=(out/'sabre-animated.glb').read_bytes()
 (out/'sabre-animated.glb.gz').write_bytes(gzip.compress(raw,compresslevel=6,mtime=0))
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
