@@ -80,7 +80,7 @@ function moveEnemy(e,dx,dy){
  }
 }
 function combatBlocked(e,hero){
- return !api.alleyEnemyPursuit?.stairLine(e,hero)&&gateLineBlocked(e.x,e.y,hero.x,hero.y,e.type===EAGLE);
+ return !api.alleyEnemyPursuit?.stairLine?.(e,hero)&&gateLineBlocked(e.x,e.y,hero.x,hero.y,e.type===EAGLE);
 }
 function aimEnemy(e,angle){e.angle=angle;e.facing=angle;}
 function updateEnemy(e,dt){
