@@ -7,6 +7,7 @@ on:
     paths:
       - tools/build-ash-wardens.py
       - tools/animate-ash-wardens.py
+      - tools/check-ash-wardens.cjs
       - .github/workflows/build-ash-wardens.yml
 
 permissions:
@@ -26,6 +27,8 @@ jobs:
           persist-credentials: true
       - name: Syntax check
         run: python3 -m py_compile tools/build-ash-wardens.py tools/animate-ash-wardens.py
+      - name: Verify spawn, combat and ladder regression
+        run: node tools/check-ash-wardens.cjs
       - name: Install same Blender toolchain as Guardian
         run: |
           sudo apt-get update
