@@ -8,7 +8,7 @@ const INPUT_WINDOW=.24,ROLL_WINDOW=.22;
 function weaponFeel(profile,charged=false,roll=false){
  const id=profile.id,heavy=['hammer','greatsword','great-scythe'].includes(id),quick=id==='dagger'||id==='rapier';
  const ranged=Boolean(profile.projectile);
- const base=roll?.49:ranged?Math.max(.38,profile.speed||.5):heavy?.70:quick?(id==='dagger'?.32:.40):.49;
+ const base=roll?.49:ranged?Math.max(.38,profile.speed||.5):heavy?.64:quick?(id==='dagger'?.28:.36):.43;
  const duration=charged?Math.max(.76,base*1.35):base;
  return {heavy,quick,ranged,duration,move:charged?.30:heavy?.38:quick?.69:ranged?.60:.53,
   lunge:ranged?0:roll?13:charged?18:heavy?12:quick?8:10,chain:charged?.88:heavy?.81:quick?.71:.76,
@@ -38,7 +38,7 @@ function create(){
  function clear(){freeze=0;roll=null;effects=[];kick={x:0,y:0};}
  function canRoll(action){
   if(!action)return true;
-  return action.done?action.elapsed>=action.impactTime+.065:!action.attack.charged&&action.elapsed<action.impactTime-.055;
+  return action.done?action.elapsed>=action.impactTime+.065:!action.attack.charged&&!action.attack.finisher&&action.elapsed<action.impactTime-.055;
  }
  function impact(actor,{profile,charged=false,finisher=false,critical='',kill=false,power=0,stability=30,angle=0,push=0,point,floor=0,z=0,color='#f2c08a',allowStagger=true,allowPause=true}){
   const f=weaponFeel(profile,charged||finisher),s=state(actor),strong=charged||finisher||f.heavy||!!critical;
