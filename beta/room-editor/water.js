@@ -67,7 +67,15 @@ function neighborsAt(index,o){
 }
 // Positive inside the shoreline, in metres. Shared edges stay fully wet.
 function shore(type,x,y,w,h,bits){
- if(type==='water-pool')return (1-Math.hypot(x/(w/2),y/(h/2)))*Math.min(w,h)/2;
+ if(type==='water-channel'){
+  const t=x/w+.5,offset=h*.14*Math.sin(t*5.2);
+  return Math.min(w/2-Math.abs(x),(h*(.18+.25*t)-Math.abs(y-offset)));
+ }
+ if(type==='water-pool'||type==='water-flood'){
+  const u=2*x/w,v=2*y/h,angle=Math.atan2(v,u);
+  const shoreRadius=.80+.095*Math.cos(3*angle+.6)+.055*Math.sin(5*angle)-.04*Math.cos(2*angle);
+  return (shoreRadius-Math.hypot(u,v))*Math.min(w,h)/2;
+ }
  const dx=w/2-Math.abs(x),dy=h/2-Math.abs(y);
  const alongX=bits&(x>0?2:8),alongY=bits&(y>0?4:1);
  const r=Math.min(.31,w*.4,h*.4);
@@ -97,7 +105,9 @@ function draw(ctx,project,o,w,h,t,depth,bits=0){
  if(scratch.width!==alpha.width||scratch.height!==alpha.height){scratch.width=alpha.width;scratch.height=alpha.height;}
  const s=scratch.getContext('2d');s.clearRect(0,0,scratch.width,scratch.height);
  s.fillStyle='rgba(12,40,44,'+(.15+depth*.75)+')';s.fillRect(0,0,scratch.width,scratch.height);
- s.fillStyle=s.createPattern(texture(frame),'repeat');s.fillRect(0,0,scratch.width,scratch.height);
+ s.fillStyle=s.createPattern(texture(frame),'repeat');
+ s.save();const drift=o.type==='water-channel'?frame*size/24:0;s.translate(drift,0);
+ s.fillRect(-drift,0,scratch.width,scratch.height);s.restore();
  s.globalCompositeOperation='destination-in';s.drawImage(alpha,0,0);s.globalCompositeOperation='source-over';
  const origin=project(o.x,o.y,.024),a=project(o.x+1,o.y,.024),b=project(o.x,o.y+1,.024);
  ctx.save();ctx.transform(a.x-origin.x,a.y-origin.y,b.x-origin.x,b.y-origin.y,origin.x,origin.y);
@@ -105,10 +115,44 @@ function draw(ctx,project,o,w,h,t,depth,bits=0){
  ctx.drawImage(scratch,-w/2,-h/2,w,h);ctx.restore();
 }
 function contains(o,s,x,y,bits=0){
- const dx=x-o.x,dy=y-o.y,turned=o.rot%180!==0,w=o.type==='water-cell'?1:s.footprint.w,h=o.type==='water-cell'?1:s.footprint.h;
- const u=(turned?dy:dx)*2/w,v=(turned?dx:dy)*2/h;
- return Math.abs(u)<=1&&Math.abs(v)<=1&&shore(o.type,u*w/2,v*h/2,w,h,bits)>.015;
+ const dx=x-o.x,dy=y-o.y,angle=o.type==='water-cell'?0:(o.rot||0)*Math.PI/180;
+ const w=o.type==='water-cell'?1:s.footprint.w,h=o.type==='water-cell'?1:s.footprint.h;
+ const u=Math.cos(angle)*dx+Math.sin(angle)*dy,v=-Math.sin(angle)*dx+Math.cos(angle)*dy;
+ return Math.abs(u)<=w/2&&Math.abs(v)<=h/2&&shore(o.type,u,v,w,h,bits)>.015;
 }
 const isWater=o=>['water-cell','water-channel','water-pool','water-flood'].includes(o.type);
-root.MindRoomWater={draw,contains,isWater,cellIndex,neighborsAt};
+// Pick a low spot just outside a water source or beneath a leak. Keep every
+// shore on occupied flooring and separate the main basin from smaller splashes.
+function dressWater(room,cat,add,index,depth){
+ const source=room.furniture.find(o=>['well-pump','wash-tub','torture-washbasin','water-butt','arch-sunken-floor','water-pool'].includes(o.type));
+ const solids=room.furniture.filter(o=>cat.furniture[o.type].blocksMovement).map(o=>root.MindRoomPlacement.bounds(o,cat));
+ const puddles=[];
+ function place(type,radius,nearX,nearY,waterDepth){
+  const cells=root.MindRoomShape.cells(room).filter(({x,y})=>{
+   const cx=x+.5,cy=y+.5;
+   return root.MindRoomShape.contains(room,{left:cx-radius,right:cx+radius,top:cy-radius,bottom:cy+radius})&&
+    !solids.some(b=>cx>b.left-.28&&cx<b.right+.28&&cy>b.top-.28&&cy<b.bottom+.28)&&
+    !puddles.some(p=>Math.hypot(p.x-cx,p.y-cy)<p.r+radius+.12);
+  });
+  const dist=p=>(p.x+.5-nearX)**2+(p.y+.5-nearY)**2;
+  cells.sort((a,b)=>dist(a)-dist(b));if(!cells.length)return;
+  const x=cells[0].x+.5,y=cells[0].y+.5;
+  add(type,x,y,(index%4)*90,{design:{depth:waterDepth}});
+  puddles.push({x,y,r:radius});
+ }
+ const pump=source?.type==='well-pump',sign=source&&source.y>room.height/2?-1:1;
+ const x=source?.x??room.width*(index%2?.32:.68),y=source?source.y+sign*(pump?2.45:1.2):room.height*.57;
+ place(depth>=.20?'water-flood':'water-pool',depth>=.20?1.25:.8,x,y,depth);
+ if(!puddles.length)return;
+ const p=puddles[0];
+ if(pump&&Math.abs(p.x-source.x)<.65&&Math.abs(p.y-source.y)>1.65&&Math.abs(p.y-source.y)<3){
+  const cx=source.x,cy=source.y+sign*1.35;
+  if(root.MindRoomShape.contains(room,{left:cx-.28,right:cx+.28,top:cy-1,bottom:cy+1}))
+   add('water-channel',cx,cy,sign>0?90:270,{design:{depth:Math.min(.08,depth/2)}});
+ }
+ if(index%3)place('water-pool',.8,p.x+(index%2?1.9:-1.9),p.y+1.1,depth*.44);
+ add('fx-drip',p.x+.16,p.y-.18,0,{design:{radius:.6,intensity:.45}});
+ add('sound-drip',p.x+.16,p.y-.18,0,{design:{radius:4,intensity:.23,interval:7}});
+}
+root.MindRoomWater={draw,contains,isWater,cellIndex,neighborsAt,dressWater};
 })(window);

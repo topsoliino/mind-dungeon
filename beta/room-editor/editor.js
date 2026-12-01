@@ -26,10 +26,10 @@ let playHP=new Map(),ambientRoutes=new Map(),lastAmbientFrame=0,designState=leve
  // Images are served as immutable, cacheable static files from GitHub Pages;
  // GitHub raw/API requests would add latency and rate limits.
 const assets=new Map();
-const spriteVersion='gothic-ruins-architecture-pbr-v2-crypt-v4';
+const spriteVersion='gothic-ruins-architecture-pbr-v2-crypt-v4-interiors-v1';
 let artRevision='',manifestState='prüfe Artwork-Manifest';
 const retryDelays=[900,3500,12000];
-function spriteName(type,rot){const spec=cat.furniture[type];return spec.asset+'-'+rot+'.'+(spec.extension||'webp')}
+function spriteName(type,rot){const spec=cat.furniture[type];return spec.asset+'-'+((rot+(spec.spriteTurn||0))%360)+'.'+(spec.extension||'webp')}
 // The bars are genuine Cycles renders, not CSS gradients or flat line art.
  // Each small, front-orthographic PBR texture is projected onto a geometrically
  // exact 1-m wall panel so it joins adjacent stone and iron wall segments.

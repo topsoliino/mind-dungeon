@@ -40,8 +40,8 @@ const groups={
  votive:'light-candle-candelabra floor-rug light-candle-cluster',arms:'dungeon-weapon-rack floor-wood dungeon-weapon-rack',
  brew:'alchemy-brew-table floor-pottery alchemy-work-table',herbs:'alchemy-work-table deco-fungi-ochre deco-moss-thick',
  wash:'torture-washbasin floor-puddles floor-cloth',cloth:'floor-cloth floor-wood floor-cloth',
- cell:'torture-prison-cage floor-chains torture-tool-table',gauge:'water-channel deco-moss-wet floor-chains',
- spring:'water-pool deco-fungi-white deco-moss-wet'
+ cell:'torture-prison-cage floor-chains torture-tool-table',gauge:'well-pump deco-moss-wet floor-chains',
+ spring:'arch-sunken-floor deco-fungi-white deco-moss-wet'
 };
 const floors=Object.keys(catalog.floors), walls=['stone-cut','stone-castle-slates','stone-old','stone-rough-12','stone-castle-aged','stone-rough-13'];
 const rooms={};
@@ -120,27 +120,12 @@ levels.forEach((names,l)=>names.forEach((entry,i)=>{
  const roof=['ceiling-beam','ceiling-web','ceiling-chain','ceiling-chandelier','ceiling-collapse'];
  add(roof[i%roof.length],2.5,.9);add(roof[(i+l+2)%roof.length],width-2,.9);
  add('light-candle-cluster',gallery?width-1.4:1.2,gallery?height-1:midY+.25);
- const wet=l>=2||l===1&&i%3===0, wx=midX+.5,wy=gallery?height-1.5:midY+.5;
- if(wet){
-  const length=l===3?width-2:l===2?5:2,start=Math.floor((width-length)/2);
-  const waterCells=new Set();
-  function cell(x,y){
-   const key=x+','+y;
-   if(!waterCells.has(key)&&has(x,y)){
-    waterCells.add(key);add('water-cell',x+.5,y+.5,0,{design:{depth:[.04,.08,.19,.34][l]}});
-   }
-  }
-  for(let n=0;n<length;n++){
-   const x=start+n,y=Math.floor(wy);
-   // Broken banks, a bend under the drip, a settling basin or parallel flows.
-   if(i%4===0&&!gallery){cell(x,y+(n>=length/2?1:0));if(n===Math.floor(length/2))cell(x,y);}
-   else if(i%4===1&&!gallery){cell(x,y);if(n>0&&n<length-1)cell(x,y-1);}
-   else if(i%4===2&&!gallery){cell(midX,y);cell(midX,Math.min(height-1,Math.max(0,midY+n-Math.floor(length/2))));if(n<length/2)cell(x,y);}
-   else {cell(x,y);if(!gallery&&l===3&&n>1&&n<length-1)cell(x,y+2);}
-  }
-  add('fx-drip',wx,wy,0,{design:{radius:.7,intensity:.55}});
- }else add(i%2?'fx-dust':'fx-sparks',i%2?2.5:1.5,.65,0,{design:{radius:.65,intensity:.3}});
- add(wet?'sound-drip':'sound-fire',wet?wx:1.5,wet?wy:.65,0,{design:{radius:4,intensity:.28,interval:7}});
+ const wet=l>=2||l===1&&i%3===0;
+ if(wet)root.MindRoomWater.dressWater(room,catalog,add,i,[.04,.08,.17,.28][l]);
+ else{
+  add(i%2?'fx-dust':'fx-sparks',i%2?2.5:1.5,.65,0,{design:{radius:.65,intensity:.3}});
+  add('sound-fire',1.5,.65,0,{design:{radius:4,intensity:.28,interval:7}});
+ }
 }));
 // Older chamber exports used a fixed rotation for seating. Orient authored
 // dining and writing chairs to a nearby table while preserving solitary seats.

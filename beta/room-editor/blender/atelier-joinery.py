@@ -158,7 +158,12 @@ def masonry(kind,w,d,e):
         slab(0,y,min(0,e)-.06,top,w*.68,d*.34/4,i)
 def ceiling(kind):
     box(0,0,0,2.4,.22,.24,oak)
+    # A shallow patch of ceiling decking, with joists seated on stone corbels.
+    for j in range(7 if kind=='oak-beam' else 5):
+        box(-.99+j*.33,-.03,.15,.315,.59,.075,oak if j%2 else trim)
     for x in (-.98,.98):
+        box(x,-.15,-.17,.23,.31,.18,stone[1])
+        box(x,-.19,-.30,.19,.20,.12,stone[2])
         box(x,0,-.013,.11,.25,.26,iron)
         brace_x=x*.82
         box(brace_x,0,-.16,.52,.15,.14,trim)

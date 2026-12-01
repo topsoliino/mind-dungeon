@@ -8,7 +8,8 @@ const sources=[
  'alley-study-map','rocky-coast-prison','alley-generator','alley-stair-geometry',
  'alley-stair-navigation','alley-stair-controller','alley-vertical','alley-progression','alley-level-sites'
 ].map(name=>new vm.Script(fs.readFileSync(path.join(__dirname,'../beta',name+'.js'),'utf8'),{filename:name}));
-const sampled=new Set();
+const sampled=new Set(), widths=new Map();
+let doubleDoors=0;
 for(let level=1;level<=4;level++)for(let seed=4147;seed<=4156;seed++){
  const window={location:{search:'?szene=gasse&modus=generator&region=rocky-coast&level='+level+'&run='+seed}};
  const scope=vm.createContext({window,URLSearchParams,console});
@@ -19,6 +20,27 @@ for(let level=1;level<=4;level++)for(let seed=4147;seed<=4156;seed++){
  const attached=window.AlleyGenerator.rooms.filter(r=>r.authored);
  assert.equal(attached.length,15);
  assert.equal(attached.length,window.AlleyGenerator.rooms.filter(r=>r.kind==='raum').length);
+ const opposite={east:'west',west:'east',north:'south',south:'north'};
+ const halls=window.AlleyGenerator.rooms.filter(r=>r.style==='Verbindungsgang');
+ for(const hall of halls){
+  const width=hall.exits[0].edges.length;
+  assert.equal(hall.exits[1].edges.length,width);
+  assert(width>=1&&width<=4);
+  widths.set(width,(widths.get(width)||0)+1);
+  for(const exit of hall.exits){
+   const room=window.AlleyGenerator.rooms[exit.from===hall.id?exit.to:exit.from];
+   if(!room.authored)continue;
+   const {x,y,t}=room.authored;
+   for(const [a,b] of exit.edges){
+    const cell=exit.from===room.id?a:b;
+    assert(!t.blocked(cell[0]+.5-x,cell[1]+.5-y,.29),t.id+' obstructed doorway');
+   }
+  }
+ }
+ for(const room of attached){
+  const sides=room.exits.map(e=>e.from===room.id?e.side:opposite[e.side]);
+  if(new Set(sides).size<sides.length)doubleDoors++;
+ }
  for(const {authored:{t,port}} of attached){
   if(!window.HarborDistrict[t.id]&&!window.GreatHalls[t.id])continue;
   sampled.add(t.id);
@@ -35,3 +57,6 @@ for(let level=1;level<=4;level++)for(let seed=4147;seed<=4156;seed++){
 }
 assert.equal(sampled.size,100);
 console.log('All 100 harbor and hall rooms sampled across 40 stage/seed combinations, including 20 with grilles.');
+
+assert.equal(widths.size,4);assert(doubleDoors>0);
+console.log('Passage widths',Object.fromEntries(widths),'rooms with two connected openings on the same side',doubleDoors);

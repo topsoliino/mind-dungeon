@@ -104,15 +104,8 @@ levels.forEach((plans,level)=>plans.forEach((plan,index)=>{
  }else if(gallery){
   add(level>=2?'eel-pot':'boot-bench',midX+1.6,height-1.25,180);
  }
- if(level>=2){
-  const x0=gallery?3:midX-2,wy=gallery?height-3:midY;
-  for(let n=0;n<(gallery?width-6:5);n++){
-   add('water-cell',x0+n+.5,wy+.5,0,{design:{depth:level===2?.16:.29}});
-   if(!gallery&&index%2===0&&n>=2)add('water-cell',x0+n+.5,wy+1.5,0,{design:{depth:.16}});
-  }
-  add('fx-drip',x0+.5,wy+.5,0,{design:{radius:.55,intensity:.45}});
-  add('sound-drip',x0+.5,wy+.5,0,{design:{radius:4,intensity:.25,interval:7}});
- }else add('sound-fire',1.5,.55,0,{design:{radius:3,intensity:.22,interval:8}});
+ if(level>=2)root.MindRoomWater.dressWater(room,catalog,add,index,level===3?.27:.16);
+ else add('sound-fire',1.5,.55,0,{design:{radius:3,intensity:.22,interval:8}});
 }));
 root.HarborDistrict=rooms;
 })(window);

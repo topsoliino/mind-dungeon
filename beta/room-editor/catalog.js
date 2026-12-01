@@ -354,7 +354,7 @@ const catalog={
    maxHP:135,material:'carved knight statue + masonry',render:'blender-ortho-4',
    wallMounted:true
   },
-  'wall-statue-gargoyle':{
+  'wall-statue-gargoyle':{spriteTurn:180,
    label:'Wandstatue II · Gargoyle',kind:'architectural-wall',category:'wall-architecture',
    asset:artRoot+'furniture/wall-statue-gargoyle',extension:'png',editorSpriteScale:1.0,
    footprint:{w:0.98,h:0.8},height:1.98,

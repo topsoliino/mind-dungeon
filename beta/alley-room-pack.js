@@ -39,10 +39,10 @@ function geometry(data){
  }
  const portals=[];
  for(const p of data.portals){
-  if(p.width!==1)continue;
+
   const status=root.MindRoomPortals.inspect(data,p,cat,placement);if(!status.ok)continue;
   const [[a,b]]=root.MindRoomPortals.segment(data,p),x=a-Number(p.side==='east'),y=b-Number(p.side==='south');
-  const reachable=access(x,y);if(reachable.size>1)portals.push({p,x,y,reachable,gated:status.conditional===true,gates:status.gates||[]});
+  const reachable=access(x,y);if(reachable.size>1&&Array.from({length:p.width},(_,i)=>reachable.has(key(x+i*Math.abs(normals[p.side][1]),y+i*Math.abs(normals[p.side][0])))).every(Boolean))portals.push({p,x,y,reachable,gated:status.conditional===true,gates:status.gates||[]});
  }
  const gateIds=data.furniture.filter(o=>cat.furniture[o.type]?.designKind==='portcullis').map(o=>o.id),attachedGateIds=new Set(portals.flatMap(p=>p.gates));
  const orphanGates=gateIds.filter(id=>!attachedGateIds.has(id));
@@ -62,11 +62,22 @@ function assemble(layout,random,count,level){
  const foyer=rooms[1],front=[];
  for(const side of ['east','north','south']){
   const [dx,dy]=normals[side],cells=foyer.cells.filter(([x,y])=>!occ.has(key(x+dx,y+dy)));
-  if(cells.length){const [x,y]=cells[Math.floor(cells.length/2)];front.push({host:foyer,x,y,side});}
+  cells.sort((a,b)=>dx?a[1]-b[1]:a[0]-b[0]);
+  const width=Math.min(4,cells.length);
+  if(width){const [x,y]=cells[Math.floor((cells.length-width)/2)];front.push({host:foyer,x,y,side,width});}
+ }
+ function lane(x,y,side,i){
+  const [dx,dy]=normals[side];return [x+i*Math.abs(dy),y+i*Math.abs(dx)];
+ }
+ function cap(host,x,y,side){
+  if(!host.layers)return;
+  const a=host.layers[0];
+  (host.caps??=[]).push({x:x-a.x+Number(side==='east'),y:y-a.y+Number(side==='south'),
+   edge:side==='east'||side==='west'?'west':'north',style:a.t.data.wallStyle});
  }
  const used=new Set();
- function append(kind,style,cells,parent,side,a,b){
-  const id=rooms.length,door={from:parent.id,to:id,side,edges:[[a,b]]};
+ function append(kind,style,cells,parent,side,edges){
+  const id=rooms.length,door={from:parent.id,to:id,side,edges};
   const r={id,kind,style,cells,parent:parent.id,exits:[door],level:0};
   rooms.push(r);doors.push(door);parent.exits.push(door);
   for(const p of cells)occ.set(key(...p),id);
@@ -76,23 +87,42 @@ function assemble(layout,random,count,level){
   let success=false;
   for(const t of deck){
    if(used.has(t)||i<2&&!t.data.stairHall||t.gatedPorts.length&&(i<14||!Array.from(used).some(u=>u.data.furniture.some(o=>o.type==='mechanism-lever'))))continue;
-   for(const socket of shuffled(front,random)){
-    const {host,x,y,side}=socket,[dx,dy]=normals[side],a=[x,y];
+   const target=[4,2,1,3,2][(i+stage.runSeed)%5];
+   const options=shuffled(front,random).flatMap(socket=>(t.gatedPorts.length?t.gatedPorts:t.portals)
+    .filter(port=>port.p.side===opposite[socket.side])
+    .map(port=>({socket,port,width:Math.min(socket.width,port.p.width)})));
+   const secondDoor=s=>s.host.layers&&s.host.exits.some(e=>e.from===s.host.id?e.side===s.side:opposite[e.side]===s.side);
+   const score=o=>Math.abs(o.width-target)-(i%3!==0&&secondDoor(o.socket)?5:0);
+   options.sort((a,b)=>score(a)-score(b));
+   for(const {socket,port,width} of options){
+    const {host,side}=socket,[dx,dy]=normals[side];
+    const from=Math.floor((socket.width-width)/2),into=Math.floor((port.p.width-width)/2);
+    const [x,y]=lane(socket.x,socket.y,side,from);
+    const mouth=Array.from({length:width},(_,j)=>lane(x,y,side,j));
+    const permitted=new Set(mouth.map(p=>key(...p)));
     const clear=([u,v])=>u>=13&&!occ.has(key(u,v))&&Object.values(normals).every(([sx,sy])=>
-     !occ.has(key(u+sx,v+sy))||(u+sx===x&&v+sy===y));
-    const hallCells=[1,2,3].map(d=>[x+dx*d,y+dy*d]);
-    if(!hallCells.every(clear))continue;
-    for(const port of (t.gatedPorts.length?t.gatedPorts:t.portals).filter(p=>p.p.side===opposite[side])){
-     const dest=[x+4*dx,y+4*dy],ox=dest[0]-port.x,oy=dest[1]-port.y;
+     !occ.has(key(u+sx,v+sy))||permitted.has(key(u+sx,v+sy)));
+    const row=d=>mouth.map(([u,v])=>[u+dx*d,v+dy*d]);
+    const hallCells=[];
+    const paired=secondDoor(socket);
+    const lengths=paired?[3,6,10,14]:[3,5];
+    for(let d=1;d<=lengths.at(-1);d++){
+     const strip=row(d);if(!strip.every(clear))break;
+     hallCells.push(...strip);
+     if(!lengths.includes(d))continue;
+     const dest=row(d+1),[px,py]=lane(port.x,port.y,side,into);
+     const ox=dest[0][0]-px,oy=dest[0][1]-py;
      const cells=t.cells.map(([u,v])=>[ox+u,oy+v]);
      if(!cells.every(clear))continue;
-     const hall=append('gang','Verbindungsgang',hallCells,host,side,a,hallCells[0]);
-     const r=append('raum',t.data.name,cells,hall,side,hallCells[2],dest);
+     const hall=append('gang','Verbindungsgang',hallCells,host,side,mouth.map((a,j)=>[a,row(1)[j]]));
+     const r=append('raum',t.data.name,cells,hall,side,strip.map((a,j)=>[a,dest[j]]));
      r.layers=Array.from({length:count},(_,floor)=>({t,x:ox,y:oy,floor,port,removed:new Set()}));
      Object.defineProperty(r,'authored',{get:()=>r.layers[stage.storey-1]});
+     for(let j=0;j<socket.width;j++)if(j<from||j>=from+width)cap(host,...lane(socket.x,socket.y,side,j),side);
+     for(let j=0;j<port.p.width;j++)if(j<into||j>=into+width)cap(r,...lane(ox+port.x,oy+port.y,side,j),port.p.side);
      front.splice(front.indexOf(socket),1);
      for(const q of t.portals)if(q!==port&&!q.gated&&port.reachable.has(key(q.x,q.y)))
-      front.push({host:r,x:ox+q.x,y:oy+q.y,side:q.p.side});
+      front.push({host:r,x:ox+q.x,y:oy+q.y,side:q.p.side,width:q.p.width});
      used.add(t);success=true;break;
     }
     if(success)break;
@@ -112,10 +142,11 @@ function assemble(layout,random,count,level){
  }
  for(const socket of front){
   const {host,x,y,side}=socket;
-  if(!host.layers||layout.exit?.edges.some(([[u,v]])=>u===x&&v===y&&normals[side][0]===layout.exit.dx&&normals[side][1]===layout.exit.dy))continue;
-  const a=host.layers[0],cap={x:x-a.x+Number(side==='east'),y:y-a.y+Number(side==='south'),
-   edge:side==='east'||side==='west'?'west':'north',style:a.t.data.wallStyle};
-  (host.caps??=[]).push(cap);
+  for(let j=0;j<socket.width;j++){
+   const [u,v]=lane(x,y,side,j);
+   if(layout.exit?.edges.some(([[a,b]])=>u===a&&v===b&&normals[side][0]===layout.exit.dx&&normals[side][1]===layout.exit.dy))continue;
+   cap(host,u,v,side);
+  }
  }
  for(const r of rooms)if(r.layers)for(const a of r.layers)a.walls=a.t.data.walls.concat(r.caps||[]);
  return layout;
@@ -178,12 +209,12 @@ function attach(layout,random,count,level=1){
 }
 const images=new Map();
 function image(path){
- if(!images.has(path)){const img=new Image();img.src='beta/room-editor/'+path+(path.startsWith('assets/workshop/')?'?v=halls1':'');images.set(path,img);}
+ if(!images.has(path)){const img=new Image();img.src='beta/room-editor/'+path+(/assets\/joinery\/(?:broken|oak)-beam-/.test(path)?'?v=interiors1':path.startsWith('assets/workshop/')?'?v=halls1':'');images.set(path,img);}
  const img=images.get(path);return img.complete&&img.naturalWidth?img:null;
 }
 function furniture(o,pt,depth){
  const spec=cat.furniture[o.type];if(!spec||spec.designKind&&!spec.frame)return null;
- const path=spec.asset+'-'+(o.wallRef?.startsWith('h:')?180:o.wallRef?.startsWith('v:')?90:o.rot??0)+'.'+(spec.extension||'webp');
+ const path=spec.asset+'-'+(((o.rot??0)+(spec.spriteTurn||0))%360)+'.'+(spec.extension||'webp');
  const img=image(path),physical=spec.category==='lighting'||o.type==='prison-table';
  const ortho=spec.category==='lighting'?3.5:3.35;
  const size=spec.frame?cat.projection.stepX*Math.SQRT2*spec.frame:physical?cat.projection.stepX*Math.SQRT2*ortho:184*(spec.editorSpriteScale||1);
