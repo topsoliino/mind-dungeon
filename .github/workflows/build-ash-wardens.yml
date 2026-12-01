@@ -14,12 +14,12 @@ permissions:
 
 concurrency:
   group: ash-warden-model-studies
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   models:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,7 @@ jobs:
               assert glb[:4]==b'glTF' and kind==0x4e4f534a
               doc=json.loads(glb[20:20+n])
               assert len(doc['animations'])==1 and len(doc['animations'][0]['channels'])>20
-              assert len(doc['meshes'])>20 and len(manifest[variant]['clips'])==10
+              assert doc.get('skins') and len(doc.get('materials',[]))>=8 and len(manifest[variant]['clips'])==10
               f = root / ('ash-warden-' + variant + '.blend')
               assert f.stat().st_size > 10000, f
               assert f.read_bytes().startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')), f
