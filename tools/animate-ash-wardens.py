@@ -6,15 +6,33 @@ import gzip
 import json
 import hashlib
 import math
+import subprocess
 from mathutils import Vector as V, Matrix, Euler, Quaternion
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT=Path.cwd()/'beta/art/ash-warden'
 FPS=24
-N=25
+N=37
 CLIPS=('idle','run','swing','thrust','horn','drink','slam','climb-up','climb-down','death')
-SPECS={'short':(.48,.42),'medium':(.64,.50),'long':(.83,.65),'morningstar':(1.02,.82)}
+SPECS={'short':(.78,.48),'medium':(.91,.56),'long':(1.05,.68),'morningstar':(1.28,.86)}
+# Evaluate the exact JS motion contract used by collision and the software rig.
+# This keeps authored Blender pose timing and game damage from drifting apart.
+def motion_table():
+    script = """
+global.window={};require('./beta/dungeon-enemies.js');
+const rules=window.DungeonEnemies;
+const n=Number(process.argv[1]);
+const out={};
+for(const v of ['short','medium','long','morningstar']){
+  out[v]={};
+  for(const clip of ['swing','thrust','slam'])
+    out[v][clip]=Array.from({length:n},(_,i)=>rules.ashMotion(v,clip,i/(n-1)));
+}
+process.stdout.write(JSON.stringify(out));
+"""
+    return json.loads(subprocess.check_output(['node','-e',script,str(N)],text=True))
+MOTION=motion_table()
 
 def bake(variant):
     path=ROOT/f'ash-warden-{variant}.blend'
@@ -31,9 +49,9 @@ def bake(variant):
     action.use_fake_user=True
     heavy=variant=='morningstar'
     wind,recover=SPECS[variant]
-    impact=wind/(wind+recover+.22)
-    guard_dir=V((-.9,0,.44)).normalized()
-    guard_right=V((.20,-.26,1.22))
+    impact=.66
+    guard_dir=V((-.85,-.06,.53)).normalized()
+    guard_right=V((.22,-.28,1.18))
     def update(): bpy.context.view_layer.update()
     def orient(name,pos,rotation):
         anchor=rest[name][0]
@@ -104,31 +122,28 @@ def bake(variant):
         if clip=='idle':
             arms(guard_right+V((0,0,.012*math.sin(phase))),guard_dir)
         elif clip=='run':
-            for side,offset in [('L',0),('R',math.pi)]:
-                q=phase+offset
-                leg(side,.19*math.cos(q),.105*max(0,math.sin(q)))
-            arms(guard_right+V((0,.012*math.sin(phase),.025*math.cos(2*phase))),guard_dir)
+            sway=math.sin(phase)
+            orient('Hips',rest['Hips'][0]+V((.018*sway,0,.032*math.cos(2*phase)-.025)),Euler((.045,0,-.055*sway)).to_matrix())
+            orient('Chest',bones['Chest'].head.copy(),Euler((.07,0,.10*sway)).to_matrix())
+            for side,offset in [('L',0),('R',.5)]:
+                q=(t+offset)%1
+                swing=q>.60
+                k=(q-.60)/.40 if swing else q/.60
+                travel=.24-.48*(k*k*(3-2*k)) if swing else -.24+.48*k
+                lift=.16*math.sin(math.pi*k) if swing else 0
+                leg(side,travel,lift)
+            arms(guard_right+V((0,.025*sway,.032*math.cos(2*phase))),guard_dir)
         elif clip in ('swing','thrust','slam'):
-            pre=impact*.74
-            if clip=='thrust':
-                winddir=V((-.35,-.65,.16)); hitdir=V((0,-1,.02))
-                back=V((.30,-.10,1.14));hit=V((.10,-.44,1.20))
-            elif clip=='slam':
-                winddir=V((-.16,.28,.96));hitdir=V((-.12,-.50,-.86))
-                back=V((.19,-.12,1.48));hit=V((.16,-.32,.94))
-            else:
-                winddir=V((.92,.28,.25));hitdir=V((-.75,-.64,.04))
-                back=V((.35,.04,1.25));hit=V((.02,-.40,1.15))
-                if heavy:
-                    winddir=V((-.22,.35,.91));back=V((.24,-.08,1.30))
-                    hitdir=V((-.35,-.90,.12));hit=V((.12,-.32,1.16))
-            direction=blend(t,[(0,guard_dir),(pre,winddir),(impact,hitdir),(min(.9,impact+.18),hitdir),(1,guard_dir)])
-            right=blend(t,[(0,guard_right),(pre,back),(impact,hit),(1,guard_right)])
-            left=None
-            if not heavy:
-                free=V((-.36,-.09,1.03))
-                left=blend(t,[(0,guard_right+guard_dir*.35),(.20,free),(.84,free),(1,guard_right+guard_dir*.35)])
-            arms(right,direction,left)
+            m=MOTION[variant][clip][round(t*(N-1))]
+            shift,crouch,twist,lean=(m[k] for k in ('shift','crouch','twist','lean'))
+            # Pelvis leads the movement; chest follows with larger rotation.
+            orient('Hips',rest['Hips'][0]+V((0,shift,-crouch)),Euler((lean*.35,0,twist*.42)).to_matrix())
+            orient('Chest',bones['Chest'].head.copy(),Euler((lean,0,twist)).to_matrix())
+            orient('Head',bones['Head'].head.copy(),Euler((lean*.32,0,twist*.28)).to_matrix())
+            # Feet stay planted through anticipation and the actual strike.
+            leg('L',-.105,0)
+            leg('R',.105,0)
+            arms(V(m['right']),V(m['shaft']),V(m['left']) if m['left'] is not None else None)
         elif clip in ('horn','drink'):
             event=1.05/(1.55 if clip=='horn' else 1.65)
             prop='Horn' if clip=='horn' else 'Potion'
@@ -220,7 +235,7 @@ def bake(variant):
         data=target.read_bytes()
         assert data[:4]==b'glTF' and len(data)>10000
         (ROOT/f'ash-warden-{variant}-rig.glb.gz').write_bytes(gzip.compress(data,compresslevel=9,mtime=0))
-    return {'clips':layout,'fps':FPS,'field':4.7,'targetHeight':1.32,'displaySize':169,
+    return {'clips':layout,'fps':FPS,'field':4.7,'targetHeight':1.32,'displaySize':200,'motionContract':2,
             'materialColorSpace':'srgb-to-linear','sourceBlendSha256':hashlib.sha256(path.read_bytes()).hexdigest()}
 
 if __name__=='__main__':
