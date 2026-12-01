@@ -1,8 +1,8 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 6,
-  "versionLabel": "V5.1",
+  "revision": 7,
+  "versionLabel": "V5.2",
   "changedClips": [
     "run"
   ],
@@ -128,9 +128,9 @@
     {
       "id": "run",
       "label": "Rennen",
-      "duration": 0.7666666666666667,
+      "duration": 0.8,
       "loop": true,
-      "frames": 24,
+      "frames": 25,
       "events": [
         {
           "name": "right_contact",
@@ -138,15 +138,15 @@
         },
         {
           "name": "right_takeoff",
-          "time": 0.2964
+          "time": 0.312
         },
         {
           "name": "left_contact",
-          "time": 0.38
+          "time": 0.4
         },
         {
           "name": "left_takeoff",
-          "time": 0.6764
+          "time": 0.712
         }
       ]
     },
@@ -193,70 +193,111 @@
   "skinnedMeshes": 4,
   "runContinuity": {
     "pelvis": {
-      "maxAngularStepDeg": 3.438,
-      "seamAngularStepDeg": 1.563,
-      "maxTranslationStepM": 0.02842,
-      "seamTranslationStepM": 0.02842
+      "maxAngularStepDeg": 3.28,
+      "seamAngularStepDeg": 1.484,
+      "maxTranslationStepM": 0.01773,
+      "seamTranslationStepM": 0.01773
     },
     "chest": {
-      "maxAngularStepDeg": 3.021,
-      "seamAngularStepDeg": 1.108,
+      "maxAngularStepDeg": 2.885,
+      "seamAngularStepDeg": 1.048,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "upper_arm.R": {
-      "maxAngularStepDeg": 14.302,
-      "seamAngularStepDeg": 5.38,
+      "maxAngularStepDeg": 13.635,
+      "seamAngularStepDeg": 5.091,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "forearm.R": {
-      "maxAngularStepDeg": 4.096,
-      "seamAngularStepDeg": 0.621,
+      "maxAngularStepDeg": 3.79,
+      "seamAngularStepDeg": 0.591,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "hand.R": {
-      "maxAngularStepDeg": 15.235,
-      "seamAngularStepDeg": 2.052,
+      "maxAngularStepDeg": 14.379,
+      "seamAngularStepDeg": 1.937,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "thigh.R": {
-      "maxAngularStepDeg": 19.028,
-      "seamAngularStepDeg": 10.198,
+      "maxAngularStepDeg": 17.2,
+      "seamAngularStepDeg": 4.024,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "shin.R": {
-      "maxAngularStepDeg": 33.949,
-      "seamAngularStepDeg": 11.383,
+      "maxAngularStepDeg": 33.731,
+      "seamAngularStepDeg": 13.71,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "foot.R": {
-      "maxAngularStepDeg": 16.397,
-      "seamAngularStepDeg": 2.728,
+      "maxAngularStepDeg": 16.832,
+      "seamAngularStepDeg": 8.918,
       "maxTranslationStepM": 1e-05,
       "seamTranslationStepM": 0.0
     },
     "thigh.L": {
-      "maxAngularStepDeg": 18.567,
-      "seamAngularStepDeg": 11.509,
+      "maxAngularStepDeg": 17.2,
+      "seamAngularStepDeg": 14.294,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "shin.L": {
-      "maxAngularStepDeg": 30.592,
-      "seamAngularStepDeg": 24.262,
+      "maxAngularStepDeg": 33.731,
+      "seamAngularStepDeg": 33.731,
       "maxTranslationStepM": 0.0,
       "seamTranslationStepM": 0.0
     },
     "foot.L": {
-      "maxAngularStepDeg": 18.038,
-      "seamAngularStepDeg": 9.559,
+      "maxAngularStepDeg": 16.832,
+      "seamAngularStepDeg": 16.376,
       "maxTranslationStepM": 1e-05,
       "seamTranslationStepM": 0.0
     }
+  },
+  "runVerticalAudit": {
+    "fps": 30,
+    "rootHeightRangeM": 0.0,
+    "pelvisHeightsM": [
+      0.84511,
+      0.83026,
+      0.82042,
+      0.81824,
+      0.82431,
+      0.83699,
+      0.85289,
+      0.86774,
+      0.87758,
+      0.87976,
+      0.87369,
+      0.86101,
+      0.84511,
+      0.83026,
+      0.82042,
+      0.81824,
+      0.82431,
+      0.83699,
+      0.85289,
+      0.86774,
+      0.87758,
+      0.87976,
+      0.87369,
+      0.86101,
+      0.84511
+    ],
+    "maxHeightStepM": 0.015898,
+    "maxStepChangeM": 0.008241,
+    "leftContactFrame": 13,
+    "leftContactHeightsM": [
+      0.87369,
+      0.86101,
+      0.84511,
+      0.83026,
+      0.82042
+    ]
   }
 }
