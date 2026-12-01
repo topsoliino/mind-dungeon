@@ -220,15 +220,15 @@ def gait(t,duration,run,side):
         # Keep extending rearward just after toe-off, then pull the knee
         # through. The ankle follows an asymmetric recovery arc.
         v=(rear-front)*(1-stance)/stance
-        y=hermite(rear,front,v*.68,v*.66,u)
-        z=(.29 if run else .125)*sin(pi*u)**1.55*(1.12-.24*u)
+        y=hermite(rear,front,v,v,u) if run else hermite(rear,front,v*.68,v*.66,u)
+        z=(.29 if run else .125)*sin(pi*u)**(2 if run else 1.55)*(1.12-.24*u)
         pitch=sample([(0,.50 if run else .30),(.24,.65 if run else .36),(.55,.12),(.83,-.22),(1,-.15 if run else -.12)],u)
     return y,z,pitch
 def gait_flight(t,duration):
     ph=(t/duration)% .5
     if ph<=.39:return 0.
     u=(ph-.39)/.11
-    return .075*sin(pi*u)**1.35
+    return .075*sin(pi*u)**2
 # Two authored axes define the weapon orientation; no arbitrary shortest-arc
 # roll. The cutting edge has a consistent azimuth, with explicit wrist roll.
 def blade_orientation(direction,roll):
@@ -257,7 +257,7 @@ def profile(kind,t,duration):
         # step. True unsupported flight in the run (22% of the stride cycle).
         flight=gait_flight(t,duration) if run else 0.
         support=1 if (t/duration)%1<.5 else -1
-        compress=sin(pi*min(1,ph/(.39 if run else .5)))**1.65
+        compress=sin(pi*min(1,ph/(.39 if run else .5)))**(2 if run else 1.65)
         swing=cos(phase-.22)
         p.update(pos=(0,0,flight),drop=(.055 if run else .031)+(.069 if run else .035)*compress,
                  lean=(.37 if run else .115)+(.042 if run else .020)*sin(2*phase-.4),
@@ -383,6 +383,30 @@ def profile(kind,t,duration):
         for side in ('R','L'):
             p['feet'][side]=tuple(a+(b-a)*blend for a,b in zip(ref['feet'][side],p['feet'][side]))
     return p
+def run_support_at(t,duration):
+    # Analytic, continuous support envelope. Do not abruptly drop a foot
+    # from the support solver at z=.125; fade with swing height instead.
+    p=profile('run',t%duration,duration)
+    pelvis=V((0,0,.94-p['drop']))+V(p['shift'])
+    q=rot(p['hip_pitch'],p['hip_roll'],p['hip_yaw'])
+    terms=[]
+    for side in ('R','L'):
+        x,y,z,pitch=p['feet'][side]
+        hip=pelvis+q@(heads['thigh.'+side]-heads['pelvis'])
+        ankle=V((x,y,z+sole_clearance(side,pitch)))
+        d=hip-ankle;L=lengths['thigh.'+side]+lengths['shin.'+side]-.006
+        allowed=sqrt(max(.01,L*L-d.x*d.x-d.y*d.y))
+        value=d.z-allowed
+        # Smooth positive part with continuous support weights.
+        positive=.5*(value+sqrt(value*value+.003**2))
+        terms.append(positive*(1-smoothstep((z-.105)/.14)))
+    # Smooth max and bounded response, with no discrete active-foot switch.
+    a,b=terms
+    return .075*math.tanh((.5*(a+b+sqrt((a-b)**2+.002**2)))/.075)
+def run_support_smooth(t,duration):
+    # Symmetric circular phase filter: identical at both loop endpoints,
+    # no history dependency or lag on the first frame.
+    return sum(w*run_support_at(t+i*duration/46,duration) for i,w in zip(range(-2,3),(1,4,6,4,1)))/16
 # Evaluate body in armature/world coordinates. Two-bone analytic IK uses a
 # forward knee pole and separate elbow pole. Poses are baked for browser export.
 def body(kind,t,duration):
@@ -395,7 +419,9 @@ def body(kind,t,duration):
     pelvis=transform(V((0,0,.94-p['drop']))+V(p['shift']))
     # Avoid unreachable support targets: lower the pelvis just enough to
     # preserve leg length and floor contact without flattening the stride.
-    if p['locomotion']:
+    if kind=='run':
+        pelvis.z-=run_support_smooth(t,duration)
+    elif p['locomotion']:
         correction=0.
         for side in ('R','L'):
             x,y,z,pitch=p['feet'][side]
@@ -445,6 +471,7 @@ def body(kind,t,duration):
             # Nearly straight at the posterior extreme; gentle flexion as
             # momentum reverses and the hand is pulled forward.
             forward=max(0.,-cos(p['phase']-.28)*(-sig))
+            if running:forward=smoothstep(forward)
             bend=(.10 if running else .12)+(.19 if running else .16)*forward
             delayed=.032*sin(p['phase']-.52)*(-sig)
             fore_angle=angle-bend+delayed
@@ -493,7 +520,7 @@ def body(kind,t,duration):
             q=natural.slerp(aim,min(1.,limit/max(angle,1e-6)))
             # Test the curved blade against a torso capsule. Choose a small
             # outward wrist adjustment only if it improves clearance.
-            if kind not in ('hit_ground','death'):
+            if kind not in ('hit_ground','death','run'):
                 grip=heads['weapon'];d=(tails['weapon']-grip).normalized();edge=d.cross(V((0,0,1))).normalized()
                 pts=[grip+d*(.105+.69*i/7)+edge*(.205*(i/7)**2)-heads[hand] for i in range(8)]
                 a0,b0=head('pelvis'),head('neck')
@@ -506,6 +533,19 @@ def body(kind,t,duration):
                         if natural.rotation_difference(candidate).angle>limit+.001:continue
                         c=clearance(candidate)
                         if c>best+.005:best=c;q=candidate
+            if kind=='run':
+                # Continuous outward carry replaces the greedy per-frame
+                # candidate selection (which could jump by 10-20 degrees).
+                # Keep the adjustment small and inside the wrist envelope.
+                grip=heads['weapon'];d=(tails['weapon']-grip).normalized();edge=d.cross(V((0,0,1))).normalized()
+                pts=[grip+d*(.105+.69*i/7)+edge*(.205*(i/7)**2)-heads[hand] for i in range(8)]
+                a0,b0=head('pelvis'),head('neck')
+                clear=min((w+q@v-closest(w+q@v,a0,b0)).length for v in pts)
+                amount=.18*smoothstep((.22-clear)/.14)
+                candidate=Q(yaw@V((0,0,1)),-amount)@q
+                if natural.dot(candidate)<0:candidate=Quaternion(tuple(-v for v in candidate))
+                ca=natural.rotation_difference(candidate).angle
+                q=natural.slerp(candidate,min(1.,limit/max(ca,1e-6)))
             setworld(hand,w,q)
         else:setworld(hand,w,natural)
         # Weapon is rigidly attached to the palm; all grip fingers retain
@@ -617,7 +657,7 @@ def scatter(t,data):
 # Bake keyframes on each pose bone; all clips independent and loop boundaries
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
-manifest={'stage':'animation-review','modelRevision':4,'revision':5,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+manifest={'stage':'animation-review','modelRevision':4,'revision':6,'versionLabel':'V5.1','changedClips':['run'],'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
 # Cache actual sampled transforms independently for each clip. Hash the shared
 # solver and only the applicable profile branch; changing a slash does not
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
@@ -661,8 +701,8 @@ for kind,label,duration,loop,events in CLIPS:
         # on each frame. Pose evaluation only, then bulk-write curves once.
         rig.animation_data.action=None
         if loop:
-            for i in range(count):
-                body(kind,i/(count-1)*duration,duration);cloth.step()
+            for i in range((count-1)*3 if kind=='run' else count):
+                body(kind,((i%(count-1)) if kind=='run' else i)/(count-1)*duration,duration);cloth.step()
         for f in range(count):
             t=f/(count-1)*duration
             if kind=='death' and t>=.86:
@@ -680,6 +720,33 @@ for kind,label,duration,loop,events in CLIPS:
                 samples[name].append(list(b.location)+list(q)+list(b.scale))
             if f%15==0:print('SAMPLE',kind,f+1,'/',count,flush=True)
         path.write_bytes(gzip.compress(json.dumps(samples,separators=(',',':'),allow_nan=False).encode(),compresslevel=5,mtime=0))
+    if kind=='run':
+        # Regression evidence: exact cycle closure and angular/translation
+        # step statistics across the seam, including the cloth chains.
+        report={}
+        for name in ('pelvis','chest','upper_arm.R','forearm.R','hand.R','thigh.R','shin.R','foot.R','thigh.L','shin.L','foot.L'):
+            frames=samples[name]
+            loc=[V(v[:3]) for v in frames];qs=[Quaternion(v[3:7]).normalized() for v in frames]
+            assert (loc[0]-loc[-1]).length<1e-6 and abs(qs[0].dot(qs[-1]))>1-1e-6,name
+            angular=[math.degrees(2*math.acos(min(1.,abs(a.dot(b))))) for a,b in zip(qs,qs[1:])]
+            translation=[(b-a).length for a,b in zip(loc,loc[1:])]
+            report[name]={'maxAngularStepDeg':round(max(angular),3),'seamAngularStepDeg':round(angular[-1],3),'maxTranslationStepM':round(max(translation),5),'seamTranslationStepM':round(translation[-1],5)}
+        # The analytic support and foot path must join continuously.
+        eps=duration/100000
+        for side in ('R','L'):
+            f0=gait(0,duration,True,side);f1=gait(duration,duration,True,side)
+            assert max(abs(a-b) for a,b in zip(f0,f1))<1e-6
+            # At toe-off and contact, horizontal foot velocity must agree.
+            offset=0 if side=='R' else .5
+            for phase in (0,.39):
+                tt=(phase-offset)*duration
+                y0=gait(tt,duration,True,side)[0]
+                left=(y0-gait(tt-eps,duration,True,side)[0])/eps
+                right=(gait(tt+eps,duration,True,side)[0]-y0)/eps
+                assert abs(left-right)<.015,(side,phase,left,right)
+        assert abs(run_support_smooth(0,duration)-run_support_smooth(duration,duration))<1e-6
+        manifest['runContinuity']=report
+        print('RUN CONTINUITY',json.dumps(report),flush=True)
     # Blender 4.3 uses legacy action curves. Allocate points in bulk to avoid
     # millions of individual insertions and repeated dependency graph updates.
     for name in deform_names:
