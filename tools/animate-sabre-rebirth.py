@@ -172,7 +172,7 @@ CLIPS=[
  ('spin_slash','Drehung + Hieb',1.40,False,[('impact',.76)]),
  ('hit','Treffer erleiden',.70,False,[('hit',.10)]),
  ('hit_ground','Treffer + zu Boden',1.65,False,[('hit',.12),('ground_contact',.90)]),
- ('run','Rennen',.80,True,[('right_contact',0),('right_takeoff',.312),('left_contact',.40),('left_takeoff',.712)]),
+ ('run','Rennen',.76,True,[('right_contact',0),('right_takeoff',.2964),('left_contact',.38),('left_takeoff',.6764)]),
  ('backstep','Rückwärtssprung',1.04,False,[('takeoff',.24),('landing',.63)]),
  ('death','Sterben + Auseinanderfallen',2.55,False,[('hit',.12),('collapse',.78),('settle',2.35)])
 ]
@@ -662,7 +662,10 @@ def scatter(t,data):
 # Bake keyframes on each pose bone; all clips independent and loop boundaries
 # match. NLA tracks export separately to named GLB animations.
 rig.animation_data_create()
-manifest={'stage':'animation-review','modelRevision':4,'revision':7,'versionLabel':'V5.2','changedClips':['run'],'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
+ANIMATION_REVISION=8
+# Revision 8 is an exact surgical rollback; future revisions use the regular
+# generator but always append the pinned V4 run unless explicitly changed.
+manifest={'stage':'animation-review','modelRevision':4,'revision':ANIMATION_REVISION,'versionLabel':'V5.3 – V4-Rennen','changedClips':['run'],'runSourceRevision':4,'fps':30,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'cloth':'damped spring-bone solver with capsule proxies; baked at 30 Hz','clips':[],'rigBones':len(rest),'skinnedMeshes':len(merged)}
 # Cache actual sampled transforms independently for each clip. Hash the shared
 # solver and only the applicable profile branch; changing a slash does not
 # require recomputing idle, gait, hit or death. Cache misses rebuild normally.
@@ -690,6 +693,25 @@ actions=[]
 deform_names=[b.name for b in rig.pose.bones if not b.name.startswith('CTRL.')]
 for kind,label,duration,loop,events in CLIPS:
     started=time.monotonic()
+    if kind=='run':
+        import subprocess,tempfile
+        ref='b9d39a1573053510e8eaf5fc48323e51bf80801d'
+        with tempfile.TemporaryDirectory() as tmp:
+            archive=Path(tmp)/'v4.blend'
+            with open(archive,'wb') as stream:
+                subprocess.run(['git','show',ref+':beta/art/sabre-animation/sabre-animated.blend'],stdout=stream,check=True)
+            with bpy.data.libraries.load(str(archive),link=False) as (source,dest):
+                assert 'run' in source.actions
+                dest.actions=['run']
+            action=dest.actions[0]
+            assert action and action.name=='run' and tuple(action.frame_range)==(1.,24.)
+        action.use_fake_user=True
+        actions.append(action)
+        original=json.loads((out/'motion-v4/manifest.json').read_text())
+        assert original['animationRevision']==4
+        manifest['clips'].append(next(c for c in original['clips'] if c['id']=='run'))
+        print('PINNED V4 RUN (original action, including cloth)',flush=True)
+        continue
     action=bpy.data.actions.new(kind);action.use_fake_user=True
     count=round(duration*30)+1
     key=clip_fingerprint(kind,duration,loop)
