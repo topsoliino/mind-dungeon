@@ -64,7 +64,7 @@ function piOver2(){return Math.PI/2}
 async function load(){
  const local=new URL('./art/rat-animation/',location.href).href,raw='https://raw.githubusercontent.com/topsoliino/mind-dungeon/main/beta/art/rat-animation/';
  for(const url of test?[local]:[local,raw]){
-  try{const r=await fetch(url+'manifest.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)continue;const m=await r.json();if(m.modelRevision===3&&m.revision===1&&m.clips.length===12&&m.chunks?.length){manifest=m;base=url;break}}catch(e){console.warn(e)}
+  try{const r=await fetch(url+'manifest.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)continue;const m=await r.json();if(m.modelRevision===3&&[1,2].includes(m.revision)&&m.clips.length===12&&m.chunks?.length){manifest=m;base=url;break}}catch(e){console.warn(e)}
  }
  if(!manifest){status.textContent='Animationsbuild noch nicht veröffentlicht. Das freigegebene V3-Modell bleibt sichtbar.';return}
  init();
