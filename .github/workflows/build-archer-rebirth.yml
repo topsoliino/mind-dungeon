@@ -62,8 +62,12 @@ jobs:
           assert k==0x4e4f534a
           d=json.loads(b[20:20+n])
           m=json.loads((p/'manifest.json').read_text())
-          assert m['revision']==3 and m['asset']=='skeleton-archer' and m['headwear'] is False
+          assert m['revision']==4 and m['asset']=='skeleton-archer' and m['headwear'] is False
           assert not m['animated'] and not d.get('animations') and not d.get('skins')
+          assert all(h['palmInwardDot']>.95 for h in m['handPose'].values())
+          assert m['bowSocket']['socketParent']=='hand.L' and m['bowSocket']['stringUp'][2]>.99
+          assert abs(m['bowSocket']['staveAxis'][2])<.001
+          assert .15<m['bowSocket']['braceHeight']<.18
           assert m['closedBoots']==2 and m['jointSeating']['meanLandmarkGapM']<.025
           assert m['jointSeating']['sourcePairs']>=16 and len(m['bootMeasurements'])==2
           print('Joint seating:',m['jointSeating'],'Boot dimensions:',m['bootMeasurements'])
@@ -87,7 +91,7 @@ jobs:
           assert any('Seasoned pale birch' in x.get('name','') for x in d['materials'])
           assert any('slate-blue' in x.get('name','') for x in d['materials'])
           assert (p/'ANATOMY-LICENSE.txt').is_file()
-          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','bow-study.png','quiver-study.png','boots-study.png','mantle-detail.png','neck-joint-study.png','anatomy-study.png','anatomy-side.png','skull-front.png','skull-side.png','skull-three-quarter.png'):
+          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','bow-study.png','grip-study.png','grip-inward-study.png','quiver-study.png','boots-study.png','mantle-detail.png','neck-joint-study.png','anatomy-study.png','anatomy-side.png','skull-front.png','skull-side.png','skull-three-quarter.png'):
               assert (p/f).stat().st_size>10000,f
           (p/'archer-skeleton.glb.gz').write_bytes(gzip.compress(b,compresslevel=5,mtime=0))
           m['glbSha256']=hashlib.sha256(b).hexdigest()
@@ -153,7 +157,7 @@ jobs:
             cp -a /tmp/archer-model/. beta/art/archer-rebirth/
             git add beta/art/archer-rebirth/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish independent archer V3 model atelier assets"
+            git commit -m "Publish independent archer V4 model atelier assets"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
