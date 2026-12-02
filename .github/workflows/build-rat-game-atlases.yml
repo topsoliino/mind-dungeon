@@ -1,4 +1,4 @@
-name: Build approved rat V3 gameplay sprite atlases
+name: Build rat V3 stable-fur gameplay revision 2
 on:
   workflow_dispatch:
   push:
@@ -85,23 +85,26 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           pattern: rat-game-*
-          path: beta/art/rat-game
+          path: beta/art/rat-game-v2
           merge-multiple: true
       - name: Assemble verified manifest
         run: |
           python3 - <<'PY'
           import json,hashlib
           from pathlib import Path
-          p=Path('beta/art/rat-game')
+          p=Path('beta/art/rat-game-v2')
           m=json.loads(Path('rat-bake-input/manifest.json').read_text())
           assert m['sourceSha256']==hashlib.sha256(Path('beta/art/rat-animation/rat-animated.glb.gz').read_bytes()).hexdigest()
           assert m['sourceRevision']==3 and m['modelRevision']==3
-          assert m['trianglesBake']<m['trianglesOriginal']*.65 and len(m['groomAudit'])==2
+          assert m['trianglesBake']<m['trianglesOriginal']*.36 and len(m['groomAudit'])==2
+          assert m['gameplayRevision']==2 and m['furLodProfile']=='stable-silhouette'
+          assert len(m['hiddenMeshes'])==45 and len(m['coatMaterialAudit'])==7
+          assert next(g for g in m['groomAudit'] if 'chin' in g['node'])['kept']==0
           assert hashlib.sha256(Path('rat-bake-input/model.glb.gz').read_bytes()).hexdigest()==m['bakeSha256']
           clips=[]
           for src in m['clips']:
               c=json.loads((p/(src['id']+'.json')).read_text())
-              assert c['sourceSha256']==m['sourceSha256'] and c['sourceRevision']==3
+              assert c['sourceSha256']==m['sourceSha256'] and c['sourceRevision']==3 and c['gameplayRevision']==2
               assert c['duration']==src['duration'] and c['events']==src['events']
               assert len(c['sampleTimes'])==c['frames']==len(c['sourceIndices'])
               assert c['sourceIndices']==sorted(set(c['sourceIndices']))
@@ -112,6 +115,7 @@ jobs:
               assert len(c['pages'])==len(expected)
               assert all(r['rows']==4 and r['columns']==min(24,c['frames']-r['firstCol']) and r['minMargin']>0 and (p/r['file']).stat().st_size==r['bytes'] for r in c['pages'])
               assert all(128*r['columns']<=3072 and 128*r['rows']==512 for r in c['pages'])
+              assert all(r['file'].endswith('.png') and r['removedFringePixels']>=0 for r in c['pages'])
               assert len(c['motion'])==src['sourceFrames']
               assert c['rootMotionMode']=='separate-authored-track'
               assert all(abs(a[0]-b[0])<1e-8 and abs(a[1]-b[1])<1e-8 and abs(a[2]+b[2])<1e-8 for a,b in zip(c['motion'],src['rootMotion']))
@@ -125,7 +129,7 @@ jobs:
           assert next(c for c in clips if c['id']=='walk')['frames']==36
           assert next(c for c in clips if c['id']=='tail_sweep')['frames']==49
           total=sum(r['bytes'] for c in clips for r in c['pages'])
-          out={**m,'clips':clips,'views':32,'cell':128,'rowsPerPage':4,'columnsPerPage':24,'field':3.6,'displaySize':129.3,'totalCompressedBytes':total}
+          out={**m,'clips':clips,'views':32,'cell':128,'rowsPerPage':4,'columnsPerPage':24,'field':3.6,'displaySize':129.3,'totalCompressedBytes':total,'encoding':'lossless-png','alphaFilter':'3x premultiplied area resolve, low coverage cleanup'}
           (p/'manifest.json').write_text(json.dumps(out,indent=2))
           print('Validated',sum(len(c['pages']) for c in clips),'sprite pages;',sum(c['frames']*32 for c in clips),'cells; compressed bytes:',total)
           PY
@@ -153,6 +157,7 @@ jobs:
             await page.locator('#play').click();
             const result=await page.evaluate(async()=>{
               const e=window.gameplayAtelier.engine('rat');
+              if(e.manifest.gameplayRevision!==2)throw Error('Did not load revision 2');
               for(const c of e.manifest.clips)for(const p of c.pages){
                 const t=c.sampleTimes[p.firstCol],dir=p.firstRow;
                 await e.ensure(c.id,dir,t);
@@ -194,18 +199,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           base=$(git rev-parse HEAD)
-          cp -a beta/art/rat-game /tmp/rat-game
+          cp -a beta/art/rat-game-v2 /tmp/rat-game
           for n in 1 2 3 4; do
             git fetch origin main
             if ! git diff --quiet "$base" origin/main -- beta/art/rat-animation/rat-animated.glb.gz beta/art/rat-animation/manifest.json tools/prepare-rat-game-atlas.mjs tools/bake-rat-game-atlas.html tools/bake-rat-game-atlas.mjs beta/rat-game-sprites.js beta/gameplay-atelier.html beta/archer-game-sprites.js; then
               echo 'Source changed; refuse stale sprite publication'; exit 1
             fi
             git reset --hard origin/main
-            mkdir -p beta/art/rat-game
-            cp -a /tmp/rat-game/. beta/art/rat-game/
-            git add beta/art/rat-game/
+            mkdir -p beta/art/rat-game-v2
+            cp -a /tmp/rat-game/. beta/art/rat-game-v2/
+            git add beta/art/rat-game-v2/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish approved Rat V3 gameplay sprite atlases"
+            git commit -m "Publish stable-fur rat gameplay revision 2 (preserve original atlas)"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1

@@ -3,7 +3,7 @@ import * as T from '../beta/vendor/guardian-three/three.js';
 import {GLTFLoader} from '../beta/vendor/guardian-three/GLTFLoader.js';
 const cell=128,views=32,field=3.6,targetHeight=.31,ELEVATION=Math.atan(1/Math.sqrt(2));
 const renderer=new T.WebGLRenderer({alpha:true,antialias:false,preserveDrawingBuffer:true});
-renderer.setPixelRatio(1);renderer.setSize(cell*2,cell*2,false);renderer.setClearColor(0,0);
+renderer.setPixelRatio(1);renderer.setSize(cell*3,cell*3,false);renderer.setClearColor(0,0);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
 renderer.outputColorSpace=T.SRGBColorSpace;
 const scene=new T.Scene(),pivot=new T.Group(),offset=new T.Group();
@@ -57,10 +57,46 @@ window.clipMeta=spec=>{
  const motion=spec.rootMotion.map(([t,x,y])=>[t,x,-y]);
  return {motion,groundFraction,field,cell,views,timeOrigin,rootMotionMode:'separate-authored-track'};
 };
+// Clean only unstable, weakly covered fringe pixels, not opaque anatomy.
+// The exact box filter averages premultiplied colour and alpha at 3x render
+// size, then gently remaps low coverage. No frame-dependent random noise.
+const sampleCanvas=document.createElement('canvas');sampleCanvas.width=sampleCanvas.height=cell*3;
+const sampleCtx=sampleCanvas.getContext('2d',{willReadFrequently:true});
+const tileCanvas=document.createElement('canvas');tileCanvas.width=tileCanvas.height=cell;
+const tileCtx=tileCanvas.getContext('2d',{willReadFrequently:true});
+function resolveTile(){
+ sampleCtx.clearRect(0,0,cell*3,cell*3);
+ sampleCtx.drawImage(renderer.domElement,0,0);
+ const src=sampleCtx.getImageData(0,0,cell*3,cell*3).data;
+ const img=tileCtx.createImageData(cell,cell),dst=img.data;
+ for(let y=0;y<cell;y++)for(let x=0;x<cell;x++){
+  let a=0,r=0,g=0,b=0;
+  for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++){
+   const k=((y*3+dy)*cell*3+x*3+dx)*4,w=src[k+3];
+   a+=w;r+=src[k]*w;g+=src[k+1]*w;b+=src[k+2]*w;
+  }
+  const i=(y*cell+x)*4;
+  if(a){dst[i]=r/a;dst[i+1]=g/a;dst[i+2]=b/a;dst[i+3]=a/9}
+ }
+ const alpha=new Uint8Array(cell*cell);
+ for(let i=0;i<alpha.length;i++)alpha[i]=dst[i*4+3];
+ let removed=0;
+ for(let y=0;y<cell;y++)for(let x=0;x<cell;x++){
+  const p=y*cell+x,i=p*4,a=alpha[p];
+  let neighbour=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   if((dx||dy)&&x+dx>=0&&x+dx<cell&&y+dy>=0&&y+dy<cell)neighbour=Math.max(neighbour,alpha[(y+dy)*cell+x+dx]);
+  }
+  if(a<=14||(a<64&&neighbour<64)){if(a)removed++;dst.fill(0,i,i+4)}
+  else if(a<96)dst[i+3]=Math.round(96*(a-14)/82);
+ }
+ tileCtx.putImageData(img,0,0);
+ return removed;
+}
 window.bakeAtlas=(spec,firstRow,rows,firstCol,columns)=>{
  select(spec);
  const canvas=document.createElement('canvas');canvas.width=cell*columns;canvas.height=cell*rows;
- const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});let removedFringePixels=0;
  for(let col=0;col<columns;col++){
   const t=spec.sampleTimes[firstCol+col];
   offset.position.set(0,0,0);pivot.rotation.y=0;pose(t);
@@ -68,7 +104,7 @@ window.bakeAtlas=(spec,firstRow,rows,firstCol,columns)=>{
   for(let row=0;row<rows;row++){
    pivot.rotation.y=(firstRow+row)*Math.PI*2/views;
    renderer.render(scene,camera);
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(renderer.domElement,col*cell,row*cell,cell,cell);
+   removedFringePixels+=resolveTile();ctx.drawImage(tileCanvas,col*cell,row*cell);
   }
  }
  let visible=0,clipped=0,minMargin=cell;
@@ -80,7 +116,7 @@ window.bakeAtlas=(spec,firstRow,rows,firstCol,columns)=>{
   }
   if(solid>30)visible++;if(margin===0)clipped++;minMargin=Math.min(minMargin,margin);
  }
- return {visible,clipped,minMargin,data:canvas.toDataURL('image/webp',.94).split(',')[1]};
+ return {visible,clipped,minMargin,removedFringePixels,data:canvas.toDataURL('image/png').split(',')[1]};
 };
 window.gameBakeReady={clips:Object.keys(actions),cell,views,field,targetHeight,groundFraction,bones:[root].map(o=>({original:o.userData.name||o.name,runtime:o.name}))};
 </script>

@@ -24,7 +24,17 @@ const groomNodes=d.nodes.filter(n=>/Dense undercoat and longer guard hairs|Short
 if(groomNodes.length!==2)throw Error('Missing two original groom meshes: '+JSON.stringify(groomNodes.map(n=>n.name)));
 const originalAnim=JSON.stringify(d.animations),originalSkins=JSON.stringify(d.skins);
 const groomAudit=[];
+const hiddenMeshes=[];
+const meshIds=()=>new Set(d.nodes.filter(n=>n.mesh!==undefined).map(n=>n.mesh));
+function hideMesh(node){hiddenMeshes.push({name:node.name,mesh:node.mesh});delete node.mesh;delete node.skin;}
+const whiskers=d.nodes.filter(n=>n.mesh!==undefined&&/Tapered tactile whisker/i.test(n.name||''));
+if(whiskers.length!==44)throw Error('Expected all 44 whisker objects, got '+whiskers.length);
+for(const n of whiskers)hideMesh(n);
 function hash(x){x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))>>>0}
+function position(accessor,i){
+ const a=d.accessors[accessor],v=d.bufferViews[a.bufferView],p=(v.byteOffset||0)+(a.byteOffset||0)+i*(v.byteStride||12);
+ return [bin.readFloatLE(p),bin.readFloatLE(p+4),bin.readFloatLE(p+8)];
+}
 function positionKey(accessor,i){
  const a=d.accessors[accessor],v=d.bufferViews[a.bufferView],p=(v.byteOffset||0)+(a.byteOffset||0)+i*(v.byteStride||12);
  if(a.componentType!==5126||a.type!=='VEC3')throw Error('Unexpected groom positions');
@@ -32,6 +42,13 @@ function positionKey(accessor,i){
 }
 for(const node of groomNodes){
  let fibres=0,kept=0,triBefore=0,triAfter=0,guards=0,guardsKept=0;
+ const isChin=/chin/i.test(node.name),mesh=d.meshes[node.mesh];
+ const accessors=mesh.primitives.map(p=>d.accessors[p.attributes.POSITION]);
+ const min=[0,1,2].map(i=>Math.min(...accessors.map(a=>a.min[i]))),max=[0,1,2].map(i=>Math.max(...accessors.map(a=>a.max[i])));
+ // The groom is in the original model coordinate basis. Determine the long
+ // axis from its bounds, leaving the other Y/Z axis as height.
+ const long=max[2]-min[2]>max[1]-min[1]?2:1,up=long===2?1:2;
+ const primitives=[];
  for(const [pi,p] of d.meshes[node.mesh].primitives.entries()){
   const a=d.accessors[p.indices],v=d.bufferViews[a.bufferView],pos=d.accessors[p.attributes.POSITION];
   if(a.type!=='SCALAR'||![5123,5125].includes(a.componentType)||a.sparse||v.byteStride)throw Error('Unexpected groom index encoding');
@@ -55,8 +72,16 @@ for(const node of groomNodes){
   }
   if([...counts.values()].some(n=>n!==13&&n!==19))throw Error('Groom topology changed '+node.name+' '+JSON.stringify([...new Set(counts.values())]));
   const chosen=new Set();
+  // Region selection uses complete connected fibres, not isolated triangles.
+  // The representative vertex is a stable surface sample near the root.
+  // Keep the dorsal silhouette and upper shoulders; no belly/paw microfur.
   for(const [k,count] of counts){
-   const guard=count===19,ratio=/chin/i.test(node.name)?.45:guard?.50:.18;
+   const guard=count===19,xyz=position(p.attributes.POSITION,k);
+   const h=(xyz[up]-min[up])/(max[up]-min[up]);
+   const lateral=Math.abs(xyz[0]-(min[0]+max[0])/2)/((max[0]-min[0])/2);
+   const ridge=h>.58 && (lateral<.83||h>.72);
+   const shoulder=h>.40&&lateral>.62;
+   const ratio=isChin?0:guard?(ridge?.20:shoulder?.045:0):(ridge?.045:shoulder?.015:0);
    if(hash(k^Math.imul(pi+1,0x9e3779b9))/4294967296<ratio)chosen.add(k);
    fibres++;if(guard)guards++;
    if(chosen.has(k)){kept++;if(guard)guardsKept++}
@@ -65,16 +90,37 @@ for(const node of groomNodes){
   for(let i=0;i<n;i+=3)if(chosen.has(find(idx[i]))){
    for(let j=0;j<3;j++){const x=idx[i+j];write(out++,x);min=Math.min(min,x);max=Math.max(max,x)}
   }
-  if(!out)throw Error('Empty groom primitive');
-  a.count=out;if(a.min)a.min=[min];if(a.max)a.max=[max];
+  if(out){a.count=out;if(a.min)a.min=[min];if(a.max)a.max=[max];primitives.push(p)}
   triBefore+=n/3;triAfter+=out/3;
  }
+ if(isChin){if(kept!==0)throw Error('Chin coat not removed');hideMesh(node)}
+ else {if(!primitives.length)throw Error('Empty dorsal coat');mesh.primitives=primitives}
  groomAudit.push({node:node.name,fibres,kept,guards,guardsKept,triBefore,triAfter});
 }
 if(groomAudit.reduce((s,g)=>s+g.fibres,0)!==m.fur.body.fibres+m.fur.jaw.fibres)throw Error('Groom count mismatch '+JSON.stringify(groomAudit));
 if(JSON.stringify(d.animations)!==originalAnim||JSON.stringify(d.skins)!==originalSkins)throw Error('Rig or animations changed');
-const after=d.meshes.flatMap(m=>m.primitives).reduce((sum,p)=>sum+(d.accessors[p.indices??p.attributes.POSITION].count/3),0);
-if(after>=triangles*.65)throw Error('Insufficient render geometry reduction '+after+'/'+triangles);
+const after=[...meshIds()].flatMap(i=>d.meshes[i].primitives).reduce((sum,p)=>sum+(d.accessors[p.indices??p.attributes.POSITION].count/3),0);
+const body=groomAudit.find(g=>/Dense/.test(g.node));
+if(!body||body.kept>=body.fibres*.10||body.guardsKept>=body.guards*.25||body.kept<300)throw Error('Fur LOD budget '+JSON.stringify(groomAudit));
+if(after>=triangles*.36)throw Error('Insufficient render geometry reduction '+after+'/'+triangles);
+// Only derived coat materials: compress fibre colour contrast, reduce
+// micro-normal shimmer on the substrate. Keep all eye/skin/tail materials.
+const coatMaterialAudit=[];
+for(const mat of d.materials){
+ const name=mat.name||'',p=mat.pbrMetallicRoughness||{};
+ if(/^Coat fibre /.test(name)){
+  const c=p.baseColorFactor||[1,1,1,1],target=[.034,.037,.040];
+  p.baseColorFactor=[...c.slice(0,3).map((v,i)=>.42*v+.58*target[i]),c[3]];
+  p.roughnessFactor=1;p.metallicFactor=0;
+  mat.pbrMetallicRoughness=p;
+  if(mat.extensions?.KHR_materials_specular)mat.extensions.KHR_materials_specular.specularFactor=.04;
+  coatMaterialAudit.push(name);
+ }else if(/^Dark weathered charcoal undercoat/.test(name)){
+  if(mat.normalTexture)mat.normalTexture.scale=Math.min(mat.normalTexture.scale??1,.10);
+  coatMaterialAudit.push(name);
+ }
+}
+if(coatMaterialAudit.length!==7)throw Error('Unexpected coat material set '+JSON.stringify(coatMaterialAudit));
 const json=Buffer.from(JSON.stringify(d));const pad=(4-json.length%4)%4;
 const header=Buffer.alloc(12);header.write('glTF');header.writeUInt32LE(2,4);header.writeUInt32LE(12+8+json.length+pad+8+bin.length,8);
 const jh=Buffer.alloc(8);jh.writeUInt32LE(json.length+pad);jh.writeUInt32LE(0x4e4f534a,4);
@@ -83,5 +129,5 @@ const optimized=gzipSync(Buffer.concat([header,jh,json,Buffer.alloc(pad,32),bh,b
 console.log('Offline complete-fibre LOD',JSON.stringify(groomAudit),'triangles',triangles,'->',after);
 await fs.mkdir('rat-bake-input',{recursive:true});
 await fs.writeFile('rat-bake-input/model.glb.gz',optimized);
-await fs.writeFile('rat-bake-input/manifest.json',JSON.stringify({sourceRevision:m.revision,modelRevision:m.modelRevision,sourceSha256:sha,modelSha256:m.modelSha256,trianglesOriginal:triangles,trianglesBake:after,geometry:'original geometry except deterministic whole-fibre offline LOD',groomAudit,bakeSha256:createHash('sha256').update(optimized).digest('hex'),clips:m.clips.map(c=>({id:c.id,label:c.label,duration:c.duration,loop:c.loop,sourceFrames:c.frames,events:c.events,rootMotion:c.rootMotion}))},null,2));
+await fs.writeFile('rat-bake-input/manifest.json',JSON.stringify({sourceRevision:m.revision,modelRevision:m.modelRevision,sourceSha256:sha,modelSha256:m.modelSha256,trianglesOriginal:triangles,trianglesBake:after,geometry:'original body and rig with stable-silhouette groom LOD',gameplayRevision:2,furLodProfile:'stable-silhouette',groomAudit,hiddenMeshes: hiddenMeshes.map(n=>n.name),coatMaterialAudit,bakeSha256:createHash('sha256').update(optimized).digest('hex'),clips:m.clips.map(c=>({id:c.id,label:c.label,duration:c.duration,loop:c.loop,sourceFrames:c.frames,events:c.events,rootMotion:c.rootMotion}))},null,2));
 console.log('Verified source, preserved original skin and animation data',sha);

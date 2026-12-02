@@ -63,14 +63,14 @@ try{
   for(let row=0;row<32;row+=rowsPerPage){
    const r=await page.evaluate(({spec,row,col,columns,rowsPerPage})=>window.bakeAtlas(spec,row,rowsPerPage,col,columns),{spec,row,col,columns,rowsPerPage});
    if(r.visible!==columns*rowsPerPage||r.clipped)throw Error('Invalid sprite cells '+id+' '+JSON.stringify({row,col,visible:r.visible,clipped:r.clipped,expected:columns*rowsPerPage}));
-   const buffer=Buffer.from(r.data,'base64'),file=id+'-'+Math.floor(col/columnsPerPage)+'-'+row/rowsPerPage+'.webp';
-   if(buffer.subarray(8,12).toString()!=='WEBP')throw Error('WebP required');
+   const buffer=Buffer.from(r.data,'base64'),file=id+'-'+Math.floor(col/columnsPerPage)+'-'+row/rowsPerPage+'.png';
+   if(buffer.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw Error('Lossless PNG required');
    await fs.writeFile('rat-game-output/'+file,buffer);
-   pages.push({file,firstRow:row,rows:rowsPerPage,firstCol:col,columns,bytes:buffer.length,minMargin:r.minMargin});
+   pages.push({file,firstRow:row,rows:rowsPerPage,firstCol:col,columns,bytes:buffer.length,minMargin:r.minMargin,removedFringePixels:r.removedFringePixels});
    console.log(id,row,col,r.visible,'cells',buffer.length,'bytes','margin',r.minMargin);
   }
  }
  if(errors.length)throw Error(errors.join('; '));
- await fs.writeFile('rat-game-output/'+id+'.json',JSON.stringify({...spec,sourceSha256:input.sourceSha256,sourceRevision:input.sourceRevision,...meta,pages},null,2));
+ await fs.writeFile('rat-game-output/'+id+'.json',JSON.stringify({...spec,sourceSha256:input.sourceSha256,sourceRevision:input.sourceRevision,gameplayRevision:input.gameplayRevision,...meta,pages},null,2));
  }
 }finally{await browser.close()}

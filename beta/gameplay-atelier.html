@@ -25,7 +25,7 @@ const $=id=>document.getElementById(id);
 const definitions={
  sabre:{label:'Säbelskelett',load:()=>SabreGameSprites.load(),motion:'motion-atelier.html?model=sabre'},
  archer:{label:'Skelettbogenschütze',load:()=>ArcherGameSprites.load(),motion:'motion-atelier.html?model=archer'},
- rat:{label:'Seuchenratte V3',load:()=>RatGameSprites.load(),motion:'motion-atelier.html?model=rat'}
+ rat:{label:'Seuchenratte V3',load:()=>RatGameSprites.load(new URLSearchParams(location.search).get('fur')==='original'?'./art/rat-game/':undefined),motion:'motion-atelier.html?model=rat'}
 };
 let playing=true,last=performance.now(),stamp=last,frames=0;
 const panels=new Map();
@@ -64,6 +64,7 @@ async function load(p){
  p.loading=(async()=>{
   try{
    p.engine=await p.def.load();
+   if(p.key==='rat')p.el.querySelector('h2').textContent=p.def.label+' · Gameplay '+(p.engine.manifest.gameplayRevision||1);
    for(const c of p.engine.manifest.clips){const o=document.createElement('option');o.value=c.id;o.textContent=c.label+' · '+c.frames+' Frames';p.clip.append(o)}
    p.clip.disabled=false;p.time.disabled=false;
    chooseClip(p,p.engine.clips.has('idle')?'idle':p.engine.manifest.clips[0].id);
