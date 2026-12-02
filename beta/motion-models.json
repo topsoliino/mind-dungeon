@@ -1,0 +1,115 @@
+[
+  {
+    "id": "sabre",
+    "label": "Säbelskelett",
+    "base": "sabre-animation",
+    "poster": "sabre-rebirth/front-study.png",
+    "detail": "sabre-animation-atelier.html",
+    "blend": "sabre-animated.blend",
+    "expected": 11
+  },
+  {
+    "id": "archer",
+    "label": "Skelettbogenschütze",
+    "base": "archer-animation",
+    "poster": "archer-rebirth/front-study.png",
+    "detail": "archer-atelier.html",
+    "blend": "archer-animated.blend",
+    "expected": 12
+  },
+  {
+    "id": "rat",
+    "label": "Seuchenratte V3",
+    "base": "rat-animation",
+    "poster": "rat-rebirth/front-study.png",
+    "detail": "rat-motion-atelier.html?detail=1",
+    "blend": "rat-animated.blend",
+    "expected": 12,
+    "bake": {
+      "kind": "actions",
+      "manifest": "rat-animation/manifest.json",
+      "field": 2.5,
+      "target": [
+        -0.12,
+        0.22,
+        -0.1
+      ]
+    }
+  },
+  {
+    "id": "ash-short",
+    "label": "Aschewärter · Kurzwaffe",
+    "base": "motion-review/ash-short",
+    "expected": 10,
+    "blend": "../../ash-warden/ash-warden-short.blend",
+    "bake": {
+      "kind": "packed",
+      "manifest": "ash-warden/ash-warden-live.json",
+      "variant": "short",
+      "glb": "ash-warden/ash-warden-short-rig.glb.gz",
+      "field": 4.7,
+      "target": [
+        0,
+        0.75,
+        0
+      ]
+    }
+  },
+  {
+    "id": "ash-medium",
+    "label": "Aschewärter · Mittlere Waffe",
+    "base": "motion-review/ash-medium",
+    "expected": 10,
+    "blend": "../../ash-warden/ash-warden-medium.blend",
+    "bake": {
+      "kind": "packed",
+      "manifest": "ash-warden/ash-warden-live.json",
+      "variant": "medium",
+      "glb": "ash-warden/ash-warden-medium-rig.glb.gz",
+      "field": 4.7,
+      "target": [
+        0,
+        0.75,
+        0
+      ]
+    }
+  },
+  {
+    "id": "ash-long",
+    "label": "Aschewärter · Langwaffe",
+    "base": "motion-review/ash-long",
+    "expected": 10,
+    "blend": "../../ash-warden/ash-warden-long.blend",
+    "bake": {
+      "kind": "packed",
+      "manifest": "ash-warden/ash-warden-live.json",
+      "variant": "long",
+      "glb": "ash-warden/ash-warden-long-rig.glb.gz",
+      "field": 4.7,
+      "target": [
+        0,
+        0.75,
+        0
+      ]
+    }
+  },
+  {
+    "id": "ash-morningstar",
+    "label": "Aschewärter · Morgenstern",
+    "base": "motion-review/ash-morningstar",
+    "expected": 10,
+    "blend": "../../ash-warden/ash-warden-morningstar.blend",
+    "bake": {
+      "kind": "packed",
+      "manifest": "ash-warden/ash-warden-live.json",
+      "variant": "morningstar",
+      "glb": "ash-warden/ash-warden-morningstar-rig.glb.gz",
+      "field": 4.7,
+      "target": [
+        0,
+        0.75,
+        0
+      ]
+    }
+  }
+]
