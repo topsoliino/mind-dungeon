@@ -54,7 +54,7 @@ rig_key=hashlib.sha256((model_sha+bpy.app.version_string+code.split('# RIG_READY
 rig_path=cache/('rig-'+rig_key+'.blend')
 meta_path=cache/('rig-'+rig_key+'.json')
 if REVISION>=2:
-    # V1 already contains the exact bound meshes, deform hierarchy and
+    # The previous accepted master already contains the exact bound meshes, deform hierarchy and
     # original actions. Open that immutable published master directly:
     # library appends can rename datablocks on collision and lose the
     # identity of the action being preserved.
@@ -62,7 +62,7 @@ if REVISION>=2:
     old_manifest=json.loads(subprocess.check_output(['git','show',PREVIOUS_REF+':beta/art/archer-animation/manifest.json']))
     assert old_manifest['revision']==2 and old_manifest['modelSha256']==model_sha
     with tempfile.TemporaryDirectory() as tmp:
-        old=Path(tmp)/'v1.blend'
+        old=Path(tmp)/'v2.blend'
         with old.open('wb') as stream:
             subprocess.run(['git','show',PREVIOUS_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
         pinned_rig_sha=hashlib.sha256(old.read_bytes()).hexdigest()
@@ -364,12 +364,12 @@ def profile(kind,f,end):
     elif kind=='hit_ground':
         # A whole-body fall: recoil, knees buckle, hips descend, torso
         # rotates as a rigid chain, back strikes the floor, then settles.
-        p['drop']=sample([(0,.025),(4,.14),(12,.34),(21,.58),(30,.77),(34,.745),(43,.78),(60,.78)],f)
+        p['drop']=sample([(0,.025),(4,.14),(12,.34),(21,.58),(30,.72),(34,.695),(43,.72),(60,.72)],f)
         p['roll']=sample([(0,0),(4,-.12),(12,-.50),(21,-1.05),(30,-pi/2),(34,-1.49),(43,-pi/2),(60,-pi/2)],f)
         p['lean']=sample([(0,.025),(4,-.24),(12,-.13),(22,.06),(30,0),(34,.045),(43,0),(60,0)],f)
         p['twist']=sample([(0,0),(5,.34),(15,.18),(30,0),(60,0)],f)
         p['pos'].y=sample([(0,0),(5,.10),(15,.38),(30,.66),(60,.69)],f)
-        p['fallBlend']=smooth((f-9)/21);p['jaw']=.30*sample([(0,0),(4,1),(25,.8),(43,.2)],f)
+        p['fallBlend']=smooth((f-9)/21);p['fallSide']=-1.05*p['fallBlend'];p['jaw']=.30*sample([(0,0),(4,1),(25,.8),(43,.2)],f)
         p['feet']['R']=V((-.16,-.18,.0));p['feet']['L']=V((.16,-.28,0.))
         p['grip']=V((.49,.08,.91-p['drop']*.60));p['right']=V((-.47,.12,.92-p['drop']*.60))
     elif kind in ('hit_ground','death'):
@@ -386,7 +386,7 @@ def body(kind,f,end):
     for b in rig.pose.bones:b.matrix_basis=Matrix.Identity(4)
     pos=p['pos'];setworld('root',pos,Quaternion());update()
     pelvis=pos+V((0,0,.94-p['drop']))
-    tumble=Q((1,0,0),p['roll'])
+    tumble=Q((0,1,0),p.get('fallSide',0.))@Q((1,0,0),p['roll'])
     def transform(v):return pelvis+tumble@(pos+V(v)-pelvis)
     def orient(q):return tumble@q
     pq=orient(rot(p['lean']*.32,0,p['hip_yaw']))
@@ -449,7 +449,7 @@ def body(kind,f,end):
             # The bow remains rigidly held and points in the authored direction.
             chestForward=posed_q('chest')@V((0,-1,0))
             frontSide=unit(chestForward-aimF*chestForward.dot(aimF),aimSide)
-            lateral=.185-(a-head('chest')).dot(frontSide)-(bq@(G-heads['hand.L'])).dot(frontSide)
+            lateral=.225-(a-head('chest')).dot(frontSide)-(bq@(G-heads['hand.L'])).dot(frontSide)
             lateral=max(-near*.55,min(near*.64,lateral))
             aimed=a+aimF*sqrt(max(.001,near*near-lateral*lateral))+frontSide*lateral
             target=V(target).lerp(aimed,align)
@@ -575,9 +575,12 @@ def body(kind,f,end):
     elbowRear=(head('forearm.R')-head('chest')).dot(rearAxis)
     rightUp=unit(head('forearm.R')-head('upper_arm.R'));rightLow=unit(head('hand.R')-head('forearm.R'))
     rightElbow=180-math.degrees(math.acos(max(-1.,min(1.,rightUp.dot(rightLow)))))
-    localPinch=chestQ.inverted()@(actual-C)
-    chestClearance=sqrt((localPinch.x/.225)**2+(localPinch.y/.195)**2) if -.22<localPinch.z<.27 else 2.
-    p['audit']={'aimHolding':p.get('aimHolding',False),'draw':draw,'chestClearanceRatio':chestClearance,'leftArmSwingY':head('hand.L').y-head('upper_arm.L').y,'rightArmSwingY':head('hand.R').y-head('upper_arm.R').y,'leftFootY':head('foot.L').y-pos.y,'rightFootY':head('foot.R').y-pos.y,'rightElbowAngleDeg':rightElbow,'pelvisZ':head('pelvis').z,'chestZ':head('chest').z,'headZ':head('head').z,'torsoVerticalM':abs(head('head').z-head('pelvis').z),'bowElbowAngleDeg':elbowAngle,'drawElbowRearM':elbowRear,'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
+    def clearance_ratio(v):
+        local=chestQ.inverted()@(V(v)-C)
+        return sqrt((local.x/.225)**2+(local.y/.195)**2) if -.22<local.z<.27 else 2.
+    chestClearance=clearance_ratio(actual)
+    forearmClearance=min(clearance_ratio(head('forearm.R').lerp(head('hand.R'),i/8)) for i in range(9))
+    p['audit']={'aimHolding':p.get('aimHolding',False),'draw':draw,'chestClearanceRatio':chestClearance,'forearmClearanceRatio':forearmClearance,'leftArmSwingY':head('hand.L').y-head('upper_arm.L').y,'rightArmSwingY':head('hand.R').y-head('upper_arm.R').y,'leftFootY':head('foot.L').y-pos.y,'rightFootY':head('foot.R').y-pos.y,'rightElbowAngleDeg':rightElbow,'pelvisZ':head('pelvis').z,'chestZ':head('chest').z,'headZ':head('head').z,'torsoVerticalM':abs(head('head').z-head('pelvis').z),'bowElbowAngleDeg':elbowAngle,'drawElbowRearM':elbowRear,'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
     return p
 # Damped world-space spring bones with capsule and floor constraints. Long
 # robe layers, embroidery and hems share their existing two-segment weights.
@@ -636,7 +639,7 @@ def scatter(f,data):
         setworld(n,target,aim);update()
 manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V3 – Bewegung, Zielhaltung und Bodensturz','preservedClips':[],'changedClips':sorted(CHANGED),'fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
 actions=[]
-# The exact original actions were retained while opening the pinned V1 rig.
+# The exact original actions were retained while opening the pinned V2 rig.
 preserved=[c[0] for c in CLIPS if c[0] not in CHANGED]
 assert set(original_actions)==set(preserved),(sorted(original_actions),preserved)
 old_clips={c['id']:c for c in old_manifest['clips']}
@@ -696,7 +699,7 @@ for kind,label,end,loop,events in CLIPS:
         f=e['frame'];hold_start=f-1
         while hold_start>0 and audits[hold_start-1]['aimHolding']:hold_start-=1
         held=audits[hold_start:f];window=held+audits[f:f+1]
-        check={'frame':f,'minBowElbowAngleDeg':min(a['bowElbowAngleDeg'] for a in window),'minDrawElbowRearM':min(a['drawElbowRearM'] for a in window),'maxPreReleaseNockErrorM':max(a['nockHandError'] for a in held),'aimHoldFrames':len(held),'minDrawHandChestClearanceRatio':min(a['chestClearanceRatio'] for a in held)}
+        check={'frame':f,'minBowElbowAngleDeg':min(a['bowElbowAngleDeg'] for a in window),'minDrawElbowRearM':min(a['drawElbowRearM'] for a in window),'maxPreReleaseNockErrorM':max(a['nockHandError'] for a in held),'aimHoldFrames':len(held),'minDrawHandChestClearanceRatio':min(a['chestClearanceRatio'] for a in held),'minDrawForearmChestClearanceRatio':min(a['forearmClearanceRatio'] for a in held)}
         print('RELEASE POSE AUDIT',kind,json.dumps(check),flush=True)
         release_checks.append(check)
     clip['audit']['releasePoseChecks']=release_checks
