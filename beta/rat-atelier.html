@@ -30,10 +30,10 @@ const hemi=new T.HemisphereLight(0xfff3e5,0x596275,2.1);scene.add(hemi);
 const key=new T.DirectionalLight(0xffe6ce,3.0);key.position.set(-3,4,5);scene.add(key);
 const rim=new T.DirectionalLight(0xc5d7ff,2.0);rim.position.set(3,3,-4);scene.add(rim);
 const fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(4,2,3);scene.add(fill);
-let phi=.32,theta=0.95,dist=2.6,model,meshes=[],last=0;
+let phi=.32,theta=0.95,dist=2.6,model,meshes=[],last=0,dirty=true,lastView='';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function update(){camera.position.set(target.x+dist*Math.cos(phi)*Math.sin(theta),target.y+dist*Math.sin(phi),target.z+dist*Math.cos(phi)*Math.cos(theta));camera.lookAt(target)}
-function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);resize();
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true}new ResizeObserver(resize).observe(stage);resize();
 const cv=renderer.domElement;let dragging=null;
 const pointers=new Map();let pinch=0;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -49,7 +49,7 @@ const clay=new T.MeshStandardMaterial({color:0xbab1a2,roughness:.8,side:T.Double
 const wire=new T.MeshBasicMaterial({color:0xc9ae92,wireframe:true});
 $('mode').onchange=e=>{for(let m of meshes)m.material=e.target.value==='pbr'?m.userData.original:e.target.value==='clay'?clay:wire};
 function group(m){for(let n=m;n;n=n.parent){const l=n.userData.review_layer;if(l){if(l.startsWith('01'))return 'Körperanatomie';if(l.startsWith('02'))return 'Fell';if(l.startsWith('03'))return 'Augen, Ohren und Maul';if(l.startsWith('04'))return 'Pfoten, Schwanz und Tasthaare';}}return 'Körperanatomie'}
-const onLoad=g=>{model=g.scene;scene.add(model);model.traverse(m=>{if(m.isMesh){m.userData.original=m.material;m.userData.reviewGroup=group(m);meshes.push(m)}});for(let n of ['Körperanatomie','Fell','Augen, Ohren und Maul','Pfoten, Schwanz und Tasthaare']){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>meshes.filter(m=>m.userData.reviewGroup===n).forEach(m=>m.visible=i.checked);l.append(i,' '+n);$('layers').append(l)}status.textContent='';$('preview').style.display='none';window.ratReady=true;$('stats').textContent='V3 · '+meshes.length+' Meshes geladen · statisches Modell · Fell separat schaltbar';};
+const onLoad=g=>{model=g.scene;scene.add(model);model.traverse(m=>{if(m.isMesh){m.userData.original=m.material;m.userData.reviewGroup=group(m);meshes.push(m)}});for(let n of ['Körperanatomie','Fell','Augen, Ohren und Maul','Pfoten, Schwanz und Tasthaare']){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>meshes.filter(m=>m.userData.reviewGroup===n).forEach(m=>m.visible=i.checked);l.append(i,' '+n);$('layers').append(l)}status.textContent='';$('preview').style.display='none';dirty=true;$('stats').textContent='V3 · '+meshes.length+' Meshes geladen · statisches Modell · Fell separat schaltbar';};
 const loader=new GLTFLoader();
 const expected=3;
 async function getBytes(url,compressed){
@@ -96,6 +96,20 @@ async function loadModel(){
   status.textContent='3D konnte nicht geladen werden: '+(error?.message||'unbekannter Fehler')+'. Das V3-Standbild bleibt sichtbar.';
 }
 loadModel();
-// Prefer deployed assets; the viewer itself falls back to repository transport.
-function frame(t){if($('spin').checked&&model)theta+=Math.min(.035,(t-last)*.0003);last=t;update();renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+// Static review geometry needs a new frame only when the view or scene changes.
+// In particular, continuous high-poly rendering can saturate software WebGL
+// and starve Playwright screenshots of close-up views.
+for(const type of ['input','change'])document.addEventListener(type,()=>{dirty=true});
+function frame(t){
+  if($('spin').checked&&model)theta+=Math.min(.035,(t-last)*.0003);
+  last=t;
+  const view=[phi,theta,dist,target.x,target.y,target.z].join('|');
+  if(dirty||view!==lastView){
+    dirty=false;lastView=view;
+    update();renderer.render(scene,camera);
+    if(model&&!window.ratReady)window.ratReady=true;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
 </script></body></html>
