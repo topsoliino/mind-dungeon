@@ -16,3 +16,10 @@ Before modelling, reworking, rigging, animating, baking or integrating any new c
 The user explicitly confirms that GitHub access for `topsoliino/mind-dungeon` is available and expects direct implementation. For implementation or repair requests, first inspect the connected GitHub tools and actually fetch the relevant repository files. Do not claim that access is unavailable without attempting the relevant operation. If a real authorization or tool error occurs, report that specific error accurately rather than substituting a generic implementation brief.
 
 For new opponents use the existing generated reference image before modelling; stop at each completed atelier (model, motion, gameplay sprite) and await explicit user approval before the next stage.
+
+## Shared motion review (user requirement)
+
+- Use **beta/motion-atelier.html** as the single canonical Motion Atelier for all opponents; register models in **beta/motion-models.json**, never create another opponent-specific Motion Atelier.
+- Motion review must default to native offline-rendered video, never real-time high-poly WebGL. Use the shared manifest contract and **tools/bake-enemy-motion.html/.mjs** with 30 FPS MP4 and WebM, preserving original model geometry, materials, animation samples and secondary dynamics. Existing approved clips should be reused without rebaking unless the source changes.
+- Old per-model pages are legacy review/detail tools only; preserve archived versions and their CI contracts. Use explicit opt-in for interactive 3D detail review, not as the default or fallback.
+- The shared catalog supports independent model selection; verify real native playback, no GLB requests in the shared player, actual frame counts, source hashes and Pages deployment. Keep gameplay sprite integration a separate approval gate.
