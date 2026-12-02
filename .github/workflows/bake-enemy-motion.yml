@@ -4,13 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - beta/motion-models.json
-      - beta/motion-atelier.html
-      - tools/bake-enemy-motion.html
-      - tools/bake-enemy-motion.mjs
-      - .github/workflows/bake-enemy-motion.yml
-      - beta/art/rat-animation/manifest.json
-      - beta/art/rat-animation/rat-animated.glb.gz*
       - beta/art/ash-warden/ash-warden-live.json
       - beta/art/ash-warden/*-rig.glb.gz
 permissions:
