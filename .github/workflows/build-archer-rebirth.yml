@@ -42,7 +42,9 @@ jobs:
       - name: Fetch pinned anatomical geometry
         run: |
           curl -fL --retry 3 --max-time 60 https://raw.githubusercontent.com/organui/skeleton-3d/120fc17278559057b37aff516eee89d263b604c6/public/models/skeleton.glb -o /tmp/archer-anatomy.glb
-          echo 'c68b05d97d70c4d33363bf71a82dbba935a726ddd8e60ac8  /tmp/archer-anatomy.glb' | sha256sum -c
+          test "$(wc -c </tmp/archer-anatomy.glb)" -eq 5221116
+          test "$(git hash-object /tmp/archer-anatomy.glb)" = f03d480e9fe49a0b9eb896364b1b1c522d8abbb9
+          sha256sum /tmp/archer-anatomy.glb
       - name: Build packed Blender model, static GLB and control renders
         env:
           SABRE_ANATOMY_GLB: /tmp/archer-anatomy.glb
