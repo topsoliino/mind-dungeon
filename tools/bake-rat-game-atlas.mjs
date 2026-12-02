@@ -44,9 +44,13 @@ try{
    // expensive parallel jobs. Check first, last and all release samples.
    const picks=[...new Set([0,spec.frames-1,Math.floor(spec.frames/2),...c.events.map(e=>spec.sourceIndices.indexOf(e.frame)).filter(i=>i>=0)])];
    const small={...spec,sampleTimes:picks.map(i=>spec.sampleTimes[i])};
-   const r=await page.evaluate(({small})=>window.bakeAtlas(small,0,32,0,small.sampleTimes.length),{small});
-   if(r.visible!==32*picks.length||r.clipped)throw Error('Preflight invalid cells '+c.id+' '+JSON.stringify({visible:r.visible,clipped:r.clipped,expected:32*picks.length,margin:r.minMargin}));
-   console.log('Preflight passed',c.id,'poses',picks.length,'margin',r.minMargin);
+   // Sample four cardinal views; all 32 directions still undergo the
+   // per-cell validation in parallel production jobs.
+   for(const row of [0,8,16,24]){
+    const r=await page.evaluate(({small,row})=>window.bakeAtlas(small,row,1,0,small.sampleTimes.length),{small,row});
+    if(r.visible!==picks.length||r.clipped)throw Error('Preflight invalid cells '+c.id+' '+JSON.stringify({row,visible:r.visible,clipped:r.clipped,expected:picks.length,margin:r.minMargin}));
+    console.log('Preflight passed',c.id,'direction',row,'poses',picks.length,'margin',r.minMargin);
+   }
   }
   if(errors.length)throw Error(errors.join('; '));
  }else{

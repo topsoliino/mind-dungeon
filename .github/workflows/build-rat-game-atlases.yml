@@ -25,7 +25,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: chromium-playwright-1.51.1-${{ runner.os }}
-      - name: Preflight imported rig, event poses and all directions
+      - name: Preflight imported rig, event poses and four representative directions
         timeout-minutes: 25
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -96,6 +96,8 @@ jobs:
           m=json.loads(Path('rat-bake-input/manifest.json').read_text())
           assert m['sourceSha256']==hashlib.sha256(Path('beta/art/rat-animation/rat-animated.glb.gz').read_bytes()).hexdigest()
           assert m['sourceRevision']==3 and m['modelRevision']==3
+          assert m['trianglesBake']<m['trianglesOriginal']*.65 and len(m['groomAudit'])==2
+          assert hashlib.sha256(Path('rat-bake-input/model.glb.gz').read_bytes()).hexdigest()==m['bakeSha256']
           clips=[]
           for src in m['clips']:
               c=json.loads((p/(src['id']+'.json')).read_text())

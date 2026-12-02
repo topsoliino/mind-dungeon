@@ -2,7 +2,7 @@
 import * as T from '../beta/vendor/guardian-three/three.js';
 import {GLTFLoader} from '../beta/vendor/guardian-three/GLTFLoader.js';
 const cell=128,views=32,field=3.6,targetHeight=.31,ELEVATION=Math.atan(1/Math.sqrt(2));
-const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+const renderer=new T.WebGLRenderer({alpha:true,antialias:false,preserveDrawingBuffer:true});
 renderer.setPixelRatio(1);renderer.setSize(cell*2,cell*2,false);renderer.setClearColor(0,0);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
 renderer.outputColorSpace=T.SRGBColorSpace;
