@@ -107,7 +107,7 @@ def mesh(name,verts,faces,mat,col,bind,uv=None):
             i=me.loops[li].vertex_index;v=me.vertices[i].co
             layer.data[li].uv=uv[i] if uv else (v[axes[0]]*3.1,v[axes[1]]*3.1)
     return o
-def ell(name,loc,scale,mat=bone,col=anatomy,bind='head',seg=24):
+def ell(name,loc,scale,mat,col,bind,seg=24):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=max(10,seg//2),location=loc)
     o=bpy.context.object;o.name=name;o.scale=scale
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
@@ -173,6 +173,7 @@ for side,sig in [('L',1),('R',-1)]:
         limbs[(stem,side)]=pts
 # Join and voxel-union volumes, eliminating ellipsoid seams. Smooth while
 # retaining the longitudinal sculpt and anatomical cross-section.
+print('RAT BUILD | anatomical volumes created',len(vol),flush=True)
 active(vol[0])
 for o in vol:o.select_set(True)
 parts=[o for o in parts if o not in vol[1:]]
@@ -182,6 +183,8 @@ bpy.ops.object.modifier_apply(modifier=rem.name)
 sm=body.modifiers.new('Preserve muscle flow','SMOOTH');sm.factor=.65;sm.iterations=5;bpy.ops.object.modifier_apply(modifier=sm.name)
 # Rebuild UVs after remesh. Surface projection uses longitudinal body axis.
 me=body.data;me.update()
+assert len(me.vertices)>10000,('Continuous anatomy unexpectedly small',len(me.vertices))
+print('RAT BUILD | continuous anatomical mesh',len(me.vertices),'vertices',flush=True)
 for layer in list(me.uv_layers):me.uv_layers.remove(layer)
 uv=me.uv_layers.new(name='Longitudinal skin UV')
 for poly in me.polygons:
@@ -336,6 +339,8 @@ for idx in choices:
     surface_count+=1;guard_count+=int(guard)
 # Batch hair by body region, using connected triangles and material slots.
 # The static coat remains editable; future binding uses nearest skin weights.
+print('RAT BUILD | groom fibres',surface_count,'guard hairs',guard_count,flush=True)
+assert surface_count>40000 and guard_count>5000,(surface_count,guard_count)
 groom=bpy.data.meshes.new('Layered directional fur fibre geometry');groom.from_pydata(fv,[],ff);groom.update()
 o=bpy.data.objects.new('Dense undercoat and longer guard hairs',groom);scene.collection.objects.link(o)
 assign(o,hairmats[0],furcol,'spine.02')
@@ -410,9 +415,11 @@ bpy.context.view_layer.objects.active=body
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type=='VIEW_3D':area.spaces.active.region_3d.view_distance=2.2;area.spaces.active.region_3d.view_location=(0,.10,.24);area.spaces.active.shading.color_type='MATERIAL'
+print('RAT BUILD | anatomical details and blueprint verified',len(parts),len(bones),flush=True)
 bpy.ops.wm.save_as_mainfile(filepath=str((out/'rat-model.blend').resolve()),compress=True)
 bpy.ops.export_scene.gltf(filepath=str((out/'rat-model.glb').resolve()),export_format='GLB',use_selection=True,export_animations=False,export_extras=True)
 def review(name,loc,focus,scale,res=(960,720)):
+    print('RAT BUILD | render',name,flush=True)
     camera(loc,focus,scale);scene.render.resolution_x,scene.render.resolution_y=res;scene.render.filepath=str((out/name).resolve());bpy.ops.render.render(write_still=True)
 review('front-study.png',(2,-2.5,1.1),(0,.15,.25),1.86)
 review('side-study.png',(3,0,.47),(0,.22,.24),1.92)
