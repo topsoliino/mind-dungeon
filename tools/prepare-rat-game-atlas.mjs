@@ -44,10 +44,10 @@ for(const node of groomNodes){
  let fibres=0,kept=0,triBefore=0,triAfter=0,guards=0,guardsKept=0;
  const isChin=/chin/i.test(node.name),mesh=d.meshes[node.mesh];
  const accessors=mesh.primitives.map(p=>d.accessors[p.attributes.POSITION]);
- const min=[0,1,2].map(i=>Math.min(...accessors.map(a=>a.min[i]))),max=[0,1,2].map(i=>Math.max(...accessors.map(a=>a.max[i])));
+ const boundsMin=[0,1,2].map(i=>Math.min(...accessors.map(a=>a.min[i]))),boundsMax=[0,1,2].map(i=>Math.max(...accessors.map(a=>a.max[i])));
  // The groom is in the original model coordinate basis. Determine the long
  // axis from its bounds, leaving the other Y/Z axis as height.
- const long=max[2]-min[2]>max[1]-min[1]?2:1,up=long===2?1:2;
+ const long=boundsMax[2]-boundsMin[2]>boundsMax[1]-boundsMin[1]?2:1,up=long===2?1:2;
  const primitives=[];
  for(const [pi,p] of d.meshes[node.mesh].primitives.entries()){
   const a=d.accessors[p.indices],v=d.bufferViews[a.bufferView],pos=d.accessors[p.attributes.POSITION];
@@ -77,8 +77,8 @@ for(const node of groomNodes){
   // Keep the dorsal silhouette and upper shoulders; no belly/paw microfur.
   for(const [k,count] of counts){
    const guard=count===19,xyz=position(p.attributes.POSITION,k);
-   const h=(xyz[up]-min[up])/(max[up]-min[up]);
-   const lateral=Math.abs(xyz[0]-(min[0]+max[0])/2)/((max[0]-min[0])/2);
+   const h=(xyz[up]-boundsMin[up])/(boundsMax[up]-boundsMin[up]);
+   const lateral=Math.abs(xyz[0]-(boundsMin[0]+boundsMax[0])/2)/((boundsMax[0]-boundsMin[0])/2);
    const ridge=h>.58 && (lateral<.83||h>.72);
    const shoulder=h>.40&&lateral>.62;
    const ratio=isChin?0:guard?(ridge?.20:shoulder?.045:0):(ridge?.045:shoulder?.015:0);
