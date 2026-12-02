@@ -52,7 +52,7 @@ def surface(a,t,volume=.010,short=False):
 N=256
 yy,xx=np.mgrid[0:N,0:N].astype(float)/N
 grain=np.random.default_rng(515).random((N,N))-.5
-stripe=.055*sin(tau*(xx*19+.045*sin(tau*yy)))+.025*sin(tau*xx*43)+.018*grain
+stripe=.055*np.sin(tau*(xx*19+.045*np.sin(tau*yy)))+.025*np.sin(tau*xx*43)+.018*grain
 def mat(name,base,rough):
     ma=bpy.data.materials.new(name);ma.use_nodes=True
     ma.diffuse_color=(*base,1)
@@ -312,6 +312,7 @@ for ix,(style,label) in enumerate(styles):
     assert 10000<count<350000,(style,count)
     for o in objects:
         assert all(math.isfinite(x) for v in o.data.vertices for x in v.co)
+    for c in allcols:c.hide_render=c!=col;c.hide_viewport=c!=col
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:o.select_set(True)
     bpy.context.view_layer.objects.active=objects[0]
