@@ -5,7 +5,7 @@
 </style></head>
 <body><header><h1>Gameplay Sprite Atelier</h1><p>Mind Dungeon · veröffentlichte Gameplay-Sprites · 32 Richtungen · Einzelansicht oder direkter Vergleich</p></header>
 <main><section id="models" aria-label="Modellansichten"></section><aside>
-<label>Modellauswahl<select id="model"><option value="both" selected>Beide Skelette vergleichen</option><option value="sabre">Säbelskelett</option><option value="archer">Skelettbogenschütze</option></select></label>
+<label>Modellauswahl<select id="model"><option value="both" selected>Beide Skelette vergleichen</option><option value="sabre">Säbelskelett</option><option value="archer">Skelettbogenschütze</option><option value="rat">Seuchenratte V3</option><option value="all">Alle drei vergleichen</option></select></label>
 <fieldset><legend>Gemeinsame Steuerung</legend>
 <label>Richtung <output id="heading">45°</output><input id="direction" type="range" min="0" max="31" value="4"></label>
 <label>Wiedergabe<select id="speed"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></label>
@@ -14,16 +14,18 @@
 <label><input id="mixed" type="checkbox"> Verschiedene Blickrichtungen im Lasttest</label>
 <label>Darstellung<select id="size"><option value="1" selected>Spielgröße 1×</option><option value="2">Detail 2×</option><option value="3">Detail 3×</option></select></label>
 <label>Gegner pro Modell<select id="count"><option>1</option><option>8</option><option>16</option><option>32</option></select></label>
-</fieldset><p>Animation und Zeitleiste sind pro Modell separat einstellbar. Richtung, Wiedergabegeschwindigkeit und Vergrößerung gelten für beide.</p><p id="fps"></p><small>Canvas-Lasttest, keine vollständige Dungeon-Simulation. Die Assets werden erst beim Auswählen geladen.</small>
+</fieldset><p>Animation und Zeitleiste sind pro Modell separat einstellbar. Richtung, Wiedergabegeschwindigkeit und Vergrößerung gelten für alle sichtbaren Modelle.</p><p id="fps"></p><small>Canvas-Lasttest, keine vollständige Dungeon-Simulation. Die Assets werden erst beim Auswählen geladen.</small>
 <fieldset><legend>Originalateliers</legend><p><a href="./sabre-game-atelier.html">Säbelskelett</a> · <a href="./archer-game-atelier.html">Bogenschütze</a></p></fieldset>
 </aside></main>
 <script type="module">
 import {SabreGameSprites} from './sabre-game-sprites.js';
 import {ArcherGameSprites} from './archer-game-sprites.js';
+import {RatGameSprites} from './rat-game-sprites.js';
 const $=id=>document.getElementById(id);
 const definitions={
- sabre:{label:'Säbelskelett',load:()=>SabreGameSprites.load(),motion:'sabre-motion-atelier.html'},
- archer:{label:'Skelettbogenschütze',load:()=>ArcherGameSprites.load(),motion:'archer-motion-atelier.html'}
+ sabre:{label:'Säbelskelett',load:()=>SabreGameSprites.load(),motion:'motion-atelier.html?model=sabre'},
+ archer:{label:'Skelettbogenschütze',load:()=>ArcherGameSprites.load(),motion:'motion-atelier.html?model=archer'},
+ rat:{label:'Seuchenratte V3',load:()=>RatGameSprites.load(),motion:'motion-atelier.html?model=rat'}
 };
 let playing=true,last=performance.now(),stamp=last,frames=0;
 const panels=new Map();
@@ -72,7 +74,7 @@ async function load(p){
 for(const [key,def] of Object.entries(definitions))panels.set(key,makePanel(key,def));
 function switchModel(){
  const mode=$('model').value;
- for(const p of panels.values()){p.el.hidden=mode!=='both'&&mode!==p.key;if(active(p))void load(p);else p.ticket++}
+ for(const p of panels.values()){p.el.hidden=mode!=='all'&&(mode==='both'?p.key==='rat':mode!==p.key);if(active(p))void load(p);else p.ticket++}
 }
 $('model').onchange=switchModel;
 $('direction').oninput=()=>{$('heading').value=Math.round(direction()*360/32)+'°';for(const p of panels.values())if(active(p))void preload(p)};
@@ -93,7 +95,7 @@ function drawPanel(p,dt){
  for(let i=0;i<n;i++){
   const x=n===1?w/2:65+(i%cols)*(w-130)/Math.max(1,cols-1),y=n===1?h*.63:80+Math.floor(i/cols)*(h-120)/Math.max(1,rows-1),time=n===1?p.t:(p.t+i*.061)%c.duration,dir=(direction()+($('mixed').checked?i%4*4:0))%32;
   let dx=0,dy=0;
-  if($('root').checked){const [a,b]=engine.rootMotion(c.id,time),theta=dir*Math.PI*2/32,ppu=engine.manifest.displaySize/engine.manifest.field*scale;dx=(a*Math.cos(theta)+b*Math.sin(theta))*ppu;dy=(p.key==='archer'?-1:1)*(b*Math.cos(theta)-a*Math.sin(theta))*ppu/Math.sqrt(3)}
+  if($('root').checked){const [a,b]=engine.rootMotion(c.id,time),theta=dir*Math.PI*2/32,ppu=engine.manifest.displaySize/engine.manifest.field*scale;dx=(a*Math.cos(theta)+b*Math.sin(theta))*ppu;dy=(p.key==='sabre'?1:-1)*(b*Math.cos(theta)-a*Math.sin(theta))*ppu/Math.sqrt(3)}
   ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(x+dx,y+dy,15*scale,5*scale,0,0,Math.PI*2);ctx.fill();
   engine.prefetch?.(c.id,dir,time);
   if(engine.draw(ctx,c.id,time,dir,x+dx,y+dy,engine.manifest.displaySize*scale))p.drawn++;
@@ -107,6 +109,7 @@ function loop(now){
  if(now-stamp>=1000){$('fps').textContent='Canvas-FPS gesamt: '+(frames*1000/(now-stamp)).toFixed(1);stamp=now;frames=0}
  requestAnimationFrame(loop);
 }
-window.gameplayAtelier={state:()=>Object.fromEntries([...panels].map(([key,p])=>[key,{visible:active(p),loaded:!!p.engine,clip:p.clip.value,drawn:p.drawn,time:p.t}]))};
+window.gameplayAtelier={engine:key=>panels.get(key)?.engine,state:()=>Object.fromEntries([...panels].map(([key,p])=>[key,{visible:active(p),loaded:!!p.engine,clip:p.clip.value,drawn:p.drawn,time:p.t}]))};
+const initial=new URLSearchParams(location.search).get('model');if([...$('model').options].some(o=>o.value===initial))$('model').value=initial;
 switchModel();requestAnimationFrame(loop);
 </script></body></html>
