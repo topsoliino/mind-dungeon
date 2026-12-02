@@ -199,5 +199,9 @@
   ],
   "width": 640,
   "height": 640,
-  "sourceSha256": "327cacf2210ae35627023f4e11a8202731563a9a181208ac9203f8be176a971d"
+  "sourceSha256": "327cacf2210ae35627023f4e11a8202731563a9a181208ac9203f8be176a971d",
+  "formats": [
+    "mp4",
+    "webm"
+  ]
 }
