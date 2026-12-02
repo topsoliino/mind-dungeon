@@ -1,0 +1,27 @@
+# Archer V4 model -> V1 motion review
+
+Model V4 approved by user. Do not edit the source .blend or live archer. Source static GLB SHA-256: 21c14bef25d37023fc55d1f57b42cbf3d13de6786b755e97471de401a93777f6. Animation copy: tools/animate-archer-rebirth.py; output beta/art/archer-animation/. Motion Atelier: beta/archer-motion-atelier.html.
+
+## Rig and authoring
+79 model blueprint bones + eight bow flex sections + two forearm roll helpers + one movable actual quiver arrow + four non-deforming authoring markers = 94 bones (90 deforming). Original bones and armour rigidly weighted; cloth and attached ornament blended over existing robe/cape chains. Six skinned mesh layers. Analytic IK with explicit hand and bow axes; the bow stays parented to the approved left-hand socket. Right-hand extraction uses the actual quiver transform and thumb/index pinch landmark. One original arrow and its fletching are temporarily moved from the quiver, then scaled to a near-zero invisible size at release. No flight. The nock is separate from the grip. Partial draw for quick shots, deeper draw for kneeling shots. Eight-segment flex approximates stave curvature; two string bones follow both tips and the moving nocking point. Not a physical bow FEM model. Cloth uses damped spring bones, capsule proxies and floor constraints; no full cloth/self-collision simulation. Death is deterministic group separation with approximate ground support, not a rigid-body dynamics solve.
+
+## 30 Hz clips and events
+| Clip ID | Duration | Contract |
+|---|---:|---|
+| idle | 3.2 s | relaxed bow carry, gentle secondary motion, loop |
+| walk | 1.2 s | gait loop |
+| run | 0.8 s | athletic gait loop |
+| quick_shot | 1.3 s | moving extraction at frame 10, nock 19, release 25; partial draw .58 |
+| kneel | 1.2 s | right knee down, left foot planted, bow ready; knee event 25 |
+| rapid_fire | 3.1 s | kneeling three-shot sequence, releases at 21/50/79; .80 draw |
+| back_roll | 1.2 s | rearward somersault; 1.55 m root motion |
+| roll_shot | 2.5 s | same roll followed by immediate quick-shot; release 61 |
+| angled_shot | 1.4 s | kneeling aim 45 degrees sideward, 22 degrees bow cant; release 29 |
+| hit | .7 s | recoil and recover |
+| hit_ground | 1.7 s | knockdown and settle |
+| death | 2.6 s | collapse, disarticulate from frame 29 |
+
+Frame offsets are zero-based in the manifest and converted to Blender's one-based marker frames. Gameplay must later spawn exactly one projectile per release event; the angled shot exports aimYawDeg and bowCantDeg, not a simulated curved trajectory. Horizontal root motion is exported for later collision-driven integration. The arrow remains on the original quiver in non-firing states; no visible flying arrow. Firing clips may replenish the visual quiver between shots. Kneeling ready pose is a transition with a held end state, not a new loop.
+
+## Review and validation
+Build workflow verifies exact source hash, skin/joint/animation counts, release markers, arrow held/hidden state and grip error; records right-hand/string gap, string length range and right knee height in clip audits. Native isometric MP4s use full exported model and are baked in four parallel groups at 720x720, 30 fps. Actual H.264 frames and browser playback are validated before isolated publication. Visual grip, quiver withdrawal, bow-body clearance, knee contact, roll floor clearance and transitions still require human review. The rig markers are not a complete interactive IK/FK control system; the deformation is baked. Review source does not prove complete contact or collision. Stop after the Motion Atelier and require explicit user approval before any directional gameplay baking or dungeon changes.
