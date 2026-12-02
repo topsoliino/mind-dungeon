@@ -155,7 +155,8 @@ for c in old['clips']:
     finish=max(qangle(samples[n][-1],neutral_q[n]) for n in names)
     assert start<.1 and (kind=='death' or finish<.1),(kind,start,finish)
     if c['loop']:
-        assert max(qangle(samples[n][0],samples[n][-1]) for n in names)<.1
+        assert max(qangle(samples[n][0],samples[n][-1]) for n in names)<.1, ('Loop closure',kind)
+        print('LOOP CLOSED',kind,flush=True)
     avg=lambda k,rows:sum(r[k] for r in rows)/len(rows)
     if kind not in ('death','tail_sweep'):
         assert min(r['rearwardRatio'] for r in shapes)>.70,(kind,shapes)
