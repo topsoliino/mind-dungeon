@@ -13,7 +13,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 parts=[]
-REVISION=1
+REVISION=2
 def collection(name):
     c=bpy.data.collections.new(name);scene.collection.children.link(c);return c
 skincol=collection('01 | Continuous anatomy')
@@ -74,7 +74,7 @@ def material(name,light,dark,metal=0.,rough=.72,kind='bone'):
     return m
 
 # Fur substrate and skin use separate microstructure, colours and roughness.
-coat=material('Slate-grey dense undercoat','6d7375','262b30',rough=.93,kind='leather')
+coat=material('Dark charcoal-grey dense undercoat','424950','181d23',rough=.93,kind='leather')
 skin=material('Mottled exposed rat skin','8c6358','352d30',rough=.79,kind='leather')
 earskin=material('Thin wrinkled ear tissue','9b7061','473336',rough=.76,kind='leather')
 pawskin=material('Weathered paw pads and digits','76605a','342c2c',rough=.82,kind='leather')
@@ -90,7 +90,14 @@ def simple(name,c,rough):
 eye=simple('Non-emissive amber iris',(.29,.095,.028),.23)
 pupil=simple('Black cornea',(.012,.009,.007),.12)
 lid=simple('Dark eyelid',(.09,.055,.047),.76)
-hairmats=[simple('Coat fibre '+n,rgb(c),.88) for n,c in [('deep charcoal','24292d'),('slate','414950'),('weathered grey','5e6467'),('ash tips','77736d'),('dirt brown','49403a'),('guard hair','8c8274')]]
+# Hex values are display-referred sRGB; Blender's shader socket requires
+# scene-linear values. V1 fed sRGB directly and rendered almost silver.
+def linear_rgb(h):
+    return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in rgb(h))
+hair_palette=['20252a','30373e','424a51','585b5c','393638','686967']
+hairmats=[simple('Coat fibre '+n,linear_rgb(c),.87) for n,c in zip(['deep charcoal','slate','weathered grey','ash tips','dirt brown','guard hair'],hair_palette)]
+whiskermat=simple('Muted grey-brown whisker',linear_rgb('70675c'),.80)
+eyelidmat=material('Fitted dark eyelid skin','413b3c','201b1e',rough=.67,kind='leather')
 def assign(o,mat,col,bind):
     for c in list(o.users_collection):c.objects.unlink(o)
     col.objects.link(o);o.data.materials.append(mat);o['rig_target']=bind;o['review_layer']=col.name
@@ -151,22 +158,22 @@ def taper(name,pts,rs,mat,col,bind,sides=16,aspect=1.):
 vol=[]
 vol.append(loft('Thorax and arched back',[
  (-.37,.223,.035,.044),(-.28,.263,.102,.113),(-.16,.306,.129,.143),
- (-.015,.335,.142,.182),(.115,.352,.159,.186),(.235,.325,.167,.158),
- (.32,.269,.132,.122),(.405,.211,.047,.061),(.426,.197,.007,.01)
+ (-.015,.318,.142,.153),(.115,.332,.157,.157),(.235,.310,.158,.147),
+ (.32,.260,.128,.116),(.405,.211,.047,.061),(.426,.197,.007,.01)
 ],coat,skincol,'spine.02'))
 vol.append(loft('Wedge-shaped cranium and muzzle',[
- (-.568,.146,.008,.009),(-.545,.151,.032,.025),(-.50,.163,.047,.035),
- (-.443,.181,.065,.047),(-.385,.216,.088,.079),(-.326,.238,.098,.098),
- (-.268,.250,.081,.084),(-.23,.252,.035,.04)
+ (-.568,.153,.009,.010),(-.545,.157,.028,.021),(-.50,.172,.040,.032),
+ (-.443,.192,.060,.054),(-.385,.221,.087,.078),(-.326,.239,.094,.093),
+ (-.268,.247,.080,.082),(-.23,.250,.035,.04)
 ],coat,skincol,'head'))
 # Natural quadruped landmarks: fore humerus angled backwards, forearm
 # forward to paw; tucked femur and long hock in rear limb.
 limbs={}
 for side,sig in [('L',1),('R',-1)]:
-    fore=[(sig*.102,-.207,.305),(sig*.147,-.147,.204),(sig*.161,-.238,.066),(sig*.165,-.294,.037)]
-    rear=[(sig*.12,.207,.335),(sig*.175,.09,.19),(sig*.167,.29,.098),(sig*.181,.194,.035)]
+    fore=[(sig*.103,-.211,.300),(sig*.130,-.152,.202),(sig*.143,-.248,.064),(sig*.150,-.298,.033)]
+    rear=[(sig*.112,.205,.306),(sig*.145,.111,.193),(sig*.151,.282,.095),(sig*.156,.190,.032)]
     # Include full muscle bellies and tendons in a unified surface.
-    for stem,pts,radii in [('fore',fore,[.069,.055,.029,.022]),('hind',rear,[.105,.075,.035,.026])]:
+    for stem,pts,radii in [('fore',fore,[.061,.043,.024,.019]),('hind',rear,[.087,.058,.027,.022])]:
         a,b,c,d=map(V,pts)
         vol.append(taper(stem+' muscular chain '+side,[a,a.lerp(b,.35),b,b.lerp(c,.43),c,c.lerp(d,.6),d],[radii[0]*.85,radii[0],radii[1],radii[1]*.73,radii[2],radii[2]*.94,radii[3]],coat,skincol,stem+'.upper.'+side,24,.86))
         vol.append(ell(stem+' joint mass '+side,b,(radii[1],radii[1]*.92,radii[1]*1.05),coat,skincol,stem+'.upper.'+side,32))
@@ -194,37 +201,53 @@ for poly in me.polygons:
         uv.data[li].uv=(a,(p.y+.60)*1.45)
     poly.use_smooth=True
 body.data.materials.clear();body.data.materials.append(coat);body.data.materials.append(skin)
-# Distinct irregular exposed-skin regions, not separate balls or floating wounds.
-patches=[(V((.141,.088,.399)),.067),(V((-.15,.222,.319)),.051),(V((.133,-.177,.286)),.040),(V((-.105,-.30,.247)),.031)]
+# No artificial bald body patches. Shorten the groom gradually toward
+# wrists and muzzle; only the actual nose and eye aperture remain bare.
+from mathutils.bvhtree import BVHTree
+eye_y=-.404;eye_z=.238
 def bald(p):
-    for c,r in patches:
-        d=(p-c).length
-        if d<r*(.78+.16*sin(p.y*123+p.z*81)+.10*cos(p.x*103)):return True
-    return (p.z<.095 and abs(p.x)>.09) or (p.y<-.50)
-for poly in me.polygons:
-    poly.material_index=int(bald(poly.center))
+    return (p.z<.042 and abs(p.x)>.095) or (p.y<-.555)
+for poly in me.polygons:poly.material_index=int(bald(poly.center))
+# Evaluate the sculpted head itself for orbital placement. Gently depress
+# its lateral surface under each globe, creating a recessed eye pocket.
+before_bvh=BVHTree.FromPolygons([v.co.copy() for v in me.vertices],[tuple(p.vertices) for p in me.polygons])
+def lateral(tree,sig,y,z):
+    hit,n,idx,dist=tree.ray_cast(V((sig*.45,y,z)),V((-sig,0,0)),.45)
+    if hit is None:raise RuntimeError('No head surface at '+str((sig,y,z)))
+    return sig*hit.x
+eye_seats={}
+for side,sig in [('L',1),('R',-1)]:
+    seat=lateral(before_bvh,sig,eye_y,eye_z)
+    eye_seats[side]=seat
+    for v in me.vertices:
+        p=v.co
+        if sig*p.x<seat-.027:continue
+        q=((p.y-eye_y)/.021)**2+((p.z-eye_z)/.016)**2
+        if q<1:p.x-=sig*.010*(1-q)**2
+me.update()
+head_bvh=BVHTree.FromPolygons([v.co.copy() for v in me.vertices],[tuple(p.vertices) for p in me.polygons])
 # Hands/feet with actual separate tapering digits, pads, tendons, keratin claws.
 digits=0
 for (stem,side),pts in limbs.items():
     sig=1 if side=='L' else -1
     d=V(pts[-1]);isfore=stem=='fore';bind=stem+'.paw.'+side
-    ell(stem+' palm '+side,(d.x,d.y-.017,.031),(.043 if isfore else .050,.055,.022),pawskin,detailcol,bind,28)
-    ell(stem+' central pad '+side,(d.x,d.y-.012,.016),(.025,.027,.009),skin,detailcol,bind,20)
+    ell(stem+' palm '+side,(d.x,d.y-.017,.031),(.035 if isfore else .040,.044,.019),pawskin,detailcol,bind,28)
+    ell(stem+' central pad '+side,(d.x,d.y-.012,.016),(.022,.024,.008),skin,detailcol,bind,20)
     n=4 if isfore else 5
     for i in range(n):
-        spread=(i-(n-1)/2)*.020
-        length=(.055 if isfore else .067)*(1-.095*abs(i-(n-1)/2))
-        a=V((d.x+spread*.64,d.y-.037,.034));b=V((d.x+spread,d.y-.067,.023));c=V((d.x+spread*1.14,d.y-.037-length,.017))
+        spread=(i-(n-1)/2)*.016
+        length=(.046 if isfore else .055)*(1-.095*abs(i-(n-1)/2))
+        a=V((d.x+spread*.64,d.y-.029,.030));b=V((d.x+spread,d.y-.029-length*.55,.020));c=V((d.x+spread*1.14,d.y-.029-length,.015))
         tag=stem+'.digit.%d.'%i+side
-        taper('Articulated toe '+tag,[a,b,c],[.012,.010,.007],pawskin,detailcol,tag,14,.82)
-        ell('Toe pad '+tag,(b.x,b.y,.013),(.010,.014,.007),skin,detailcol,tag,16)
-        taper('Curved horn claw '+tag,[c,c+V((0,-.013,.003)),c+V((0,-.023,-.001)),c+V((0,-.027,-.009))],[.008,.006,.003,.0008],claw,detailcol,tag,14,.83)
+        taper('Articulated toe '+tag,[a,b,c],[.010,.008,.006],pawskin,detailcol,tag,14,.82)
+        ell('Toe pad '+tag,(b.x,b.y,.013),(.008,.011,.006),skin,detailcol,tag,16)
+        taper('Curved horn claw '+tag,[c,c+V((0,-.013,.003)),c+V((0,-.023,-.001)),c+V((0,-.027,-.009))],[.0065,.005,.0027,.0007],claw,detailcol,tag,14,.83)
         digits+=1
 # Ears: double-layered asymmetric shells with rounded physical rim,
 # inner concha and folds; no solid flattened spheres.
 for side,sig in [('L',1),('R',-1)]:
-    center=V((sig*.090,-.314,.306));bind='ear.'+side
-    u=V((sig*.81,.38,.07)).normalized();v=V((sig*.16,.31,.94)).normalized()
+    center=V((sig*.083,-.314,.294));bind='ear.'+side
+    u=V((sig*.81,.38,.07)).normalized();v=V((sig*.20,.44,.87)).normalized()
     normal=u.cross(v).normalized()
     if normal.y>0:normal=-normal
     nrings=15;nt=64;vs=[];faces=[];uv=[]
@@ -235,7 +258,7 @@ for side,sig in [('L',1),('R',-1)]:
                 a=j*2*pi/nt
                 # Slight torn contour and natural ear asymmetry.
                 notch=1-(.13 if side=='L' else .06)*math.exp(-((a-1.10)/.18)**2)
-                width=.061*(1+.09*sin(a*3))*notch;height=.079*notch
+                width=.054*(1+.09*sin(a*3))*notch;height=.062*notch
                 depth=.023*(q*q)-.012+(layer-.5)*.004
                 p=center+u*(width*q*cos(a))+v*(height*q*sin(a))+normal*depth
                 vs.append(p);uv.append((.5+.49*q*cos(a),.5+.49*q*sin(a)))
@@ -256,24 +279,56 @@ for side,sig in [('L',1),('R',-1)]:
     for k in range(4):
         path=[center+u*(.012*(k-1.5)+.011*t)+v*(-.037+.069*t)+normal*(-.008+.017*t*t) for t in (0,.25,.5,.75,1)]
         taper('Concha cartilage ridge '+side+str(k),path,[.0028,.0027,.0019,.0014,.0005],skin,facecol,bind,7)
-# Lateral, recessed almond eyes; dark lid ring and tiny reflective cornea.
+# Eye geometry is seated inside the head, not a sphere placed on top.
+# Closed globe with iris/pupil surface material bands, sculpt-following lid
+# annulus, no separate protruding socket ball.
+eye_audit={}
 for side,sig in [('L',1),('R',-1)]:
-    c=V((sig*.074,-.414,.240))
-    ell('Eye socket '+side,c,(.018,.027,.019),lid,facecol,'head',32)
-    ell('Amber globe '+side,c+V((sig*.009,-.002,0)),(.014,.019,.015),eye,facecol,'head',32)
-    ell('Dark pupil '+side,c+V((sig*.019,-.004,.0005)),(.005,.010,.010),pupil,facecol,'head',24)
-    for upper in (True,False):
-        coords=[c+V((sig*(.012+.006*sin(a)),-.022*cos(a),(.014 if upper else -.013)*sin(a))) for a in np.linspace(0,pi,19)]
-        taper('Sculpted eyelid '+side+str(upper),coords,[.0025]*len(coords),skin,facecol,'head',8)
-ell('Tapered wet nose',(0,-.568,.153),(.029,.020,.020),nosemat,facecol,'head',40)
+    seat=eye_seats[side];cx=seat-.009
+    rx,ry,rz=.015,.017,.013
+    o=ell('Recessed globe '+side,(sig*cx,eye_y,eye_z),(rx,ry,rz),pupil,facecol,'head',48)
+    o.data.materials.append(eye)
+    # Amber annulus painted into the globe surface, black pupil and sclera.
+    for poly in o.data.polygons:
+        p=poly.center
+        radial=math.hypot(p.y/.0085,p.z/.0085)
+        poly.material_index=int(sig*p.x>0 and .48<radial<1.)
+    vs=[];faces=[];uv=[];nt=64;nrings=7
+    for k in range(nrings):
+        q=k/(nrings-1)
+        for j in range(nt):
+            ang=2*pi*j/nt
+            # Almond opening with slightly hooded upper eyelid.
+            sn=sin(ang);cs=cos(ang)
+            iy=.011*cs;iz=(.0074 if sn>0 else .0082)*sn
+            oy=.022*cs;oz=.017*sn
+            y=eye_y+(1-q)*iy+q*oy
+            z=eye_z+(1-q)*iz+q*oz
+            ix=cx+rx*sqrt(max(0,1-(iy/ry)**2-(iz/rz)**2))+.0006
+            ox=lateral(head_bvh,sig,y,z)-.0006
+            t=q*q*(3-2*q)
+            xx=ix*(1-t)+ox*t+.0018*sin(pi*q)
+            vs.append((sig*xx,y,z));uv.append((j/nt,q))
+    for k in range(nrings-1):
+        for j in range(nt):
+            a=k*nt+j;b=k*nt+(j+1)%nt
+            faces.append((a,b,b+nt,a+nt))
+    o=mesh('Surface fitted orbital eyelids '+side,vs,faces,eyelidmat,facecol,'head',uv)
+    # Thin physical lid thickness; inner aperture stays open.
+    mod=o.modifiers.new('Skin thickness','SOLIDIFY');mod.thickness=.0011
+    eye_audit[side]={'originalSurfaceX':seat,'globeCenterX':cx,'globeRadiusX':rx,'centerInsetM':seat-cx,'maxCapAboveOriginalM':cx+rx-seat,'openingWidthM':.022,'openingHeightM':.0156}
+    assert eye_audit[side]['centerInsetM']>.008 and eye_audit[side]['maxCapAboveOriginalM']<.007
+# Smaller tapered nose and nostrils embedded in the muzzle instead of a
+# prominent pink bulb.
+ell('Tapered wet nose',(0,-.565,.155),(.023,.014,.015),nosemat,facecol,'head',40)
 for sig in (-1,1):
-    ell('Nostril '+str(sig),(sig*.014,-.584,.153),(.008,.003,.005),mouthmat,facecol,'head',20)
+    ell('Nostril '+str(sig),(sig*.010,-.576,.155),(.0055,.0025,.0035),mouthmat,facecol,'head',20)
 # Slightly parted mouth, separate lower jaw and paired curved rat incisors.
-jaw=loft('Separate muscular lower jaw',[(-.538,.101,.012,.008),(-.503,.105,.032,.018),(-.443,.123,.051,.026),(-.389,.155,.052,.028),(-.343,.177,.024,.016)],coat,facecol,'jaw',48,10)
-ell('Recessed oral opening',(0,-.487,.126),(.038,.062,.015),mouthmat,facecol,'jaw',32)
+jaw=loft('Separate muscular lower jaw',[(-.538,.119,.012,.008),(-.503,.121,.030,.015),(-.443,.137,.046,.023),(-.389,.159,.047,.025),(-.343,.180,.024,.016)],coat,facecol,'jaw',48,10)
+ell('Recessed oral opening',(0,-.487,.139),(.032,.054,.009),mouthmat,facecol,'jaw',32)
 for sig in (-1,1):
-    taper('Upper curved incisor '+str(sig),[(sig*.012,-.532,.136),(sig*.012,-.544,.121),(sig*.010,-.544,.100)],[.010,.009,.006],tooth,facecol,'head',16,.70)
-    taper('Lower curved incisor '+str(sig),[(sig*.011,-.507,.100),(sig*.012,-.527,.110),(sig*.012,-.530,.122)],[.008,.007,.005],tooth,facecol,'jaw',16,.74)
+    taper('Upper curved incisor '+str(sig),[(sig*.010,-.532,.144),(sig*.010,-.541,.132),(sig*.009,-.541,.119)],[.007,.006,.004],tooth,facecol,'head',16,.70)
+    taper('Lower curved incisor '+str(sig),[(sig*.009,-.507,.119),(sig*.010,-.524,.128),(sig*.010,-.527,.135)],[.006,.005,.0035],tooth,facecol,'jaw',16,.74)
 # Tapered flexible tail, ring geometry modelled in continuous surface.
 tailpts=[];tailrad=[];segments=240
 for i in range(segments+1):
@@ -299,7 +354,7 @@ for k in range(0,65,2):
 # Batched tapered 3D fibres, not billboard hair cards or flat texture-only fur.
 me.calc_loop_triangles()
 tris=me.loop_triangles;weights=np.array([max(0,t.area) for t in tris],float);weights/=weights.sum()
-choices=nr.choice(len(tris),size=69000,p=weights)
+choices=nr.choice(len(tris),size=90000,p=weights)
 fv=[];ff=[];fi=[];fc=[];surface_count=0;guard_count=0
 def fibre(p,n,d,L,r,mat,guard=False):
     a=V(p);n=V(n).normalized();d=V(d).normalized()
@@ -322,8 +377,9 @@ for idx in choices:
     u,v=rng.random(),rng.random()
     if u+v>1:u,v=1-u,1-v
     p=a.co*(1-u-v)+b.co*u+c.co*v;n=(a.normal*(1-u-v)+b.normal*u+c.normal*v).normalized()
-    if bald(p) and rng.random()<.95:continue
-    if p.y<-.43 and rng.random()<.44:continue
+    if bald(p):continue
+    # Keep aperture clear, but groom over the outer eyelid margin.
+    if abs(p.x)>.035 and ((p.y-eye_y)/.013)**2+((p.z-eye_z)/.010)**2<1:continue
     # Short muzzle, long back and shoulders, damp coherent clumps.
     back=max(0,min(1,(p.z-.25)/.25));muzzle=max(0,min(1,(-p.y-.34)/.19))
     flow=V((.15*sin(p.y*48+p.z*31),1.,-.28+.14*sin(p.x*55)))
@@ -331,12 +387,13 @@ for idx in choices:
     if flow.length<.05:flow=V((0,1,0))
     clump=sin(p.x*42+p.y*63)*cos(p.z*58-p.y*29)
     guard=rng.random()<.17
-    L=(.011+.030*back+.012*rng.random())*(1-.73*muzzle)*(1+.23*clump)*(1.65 if guard else 1)
-    r=(.00065+.00040*rng.random())*(1-.40*muzzle)*(0.72 if guard else 1)
+    leg=max(0,min(1,(p.z-.045)/.14));L=(.010+.025*back+.010*rng.random())*(1-.80*muzzle)*(.32+.68*leg)*(1+.26*clump)*(1.60 if guard else 1)
+    r=(.00049+.00034*rng.random())*(1-.45*muzzle)*(.72+.28*leg)*(0.68 if guard else 1)
     direction=(flow+n*(.28+.32*back)+V((rng.uniform(-.24,.24),rng.uniform(-.10,.10),rng.uniform(-.20,.20)))).normalized()
-    mat=rng.choices(range(6),[27,34,21,6,9,3])[0]
+    mat=rng.choices(range(6),[34,35,18,4,7,2])[0]
     fibre(p+n*.0004,n,direction,L,r,mat,guard)
     surface_count+=1;guard_count+=int(guard)
+# The separate jaw needs its own groom, otherwise the chin is visibly bald.
 # Batch hair by body region, using connected triangles and material slots.
 # The static coat remains editable; future binding uses nearest skin weights.
 print('RAT BUILD | groom fibres',surface_count,'guard hairs',guard_count,flush=True)
@@ -347,29 +404,49 @@ assign(o,hairmats[0],furcol,'spine.02')
 for m in hairmats[1:]:o.data.materials.append(m)
 for poly,mi in zip(o.data.polygons,fi):poly.material_index=mi;poly.use_smooth=True
 o['groom_binding']='nearest continuous skin weights; future animation stage'
+# Separate short chin coat attached to jaw for subsequent motion binding.
+fv=[];ff=[];fi=[]
+jm=jaw.data;jm.calc_loop_triangles()
+jt=jm.loop_triangles;jw=np.array([max(0,t.area) for t in jt],float);jw/=jw.sum()
+jaw_count=0
+for idx in nr.choice(len(jt),size=5500,p=jw):
+    a,b,c=[jm.vertices[i] for i in jt[int(idx)].vertices]
+    u,v=rng.random(),rng.random()
+    if u+v>1:u,v=1-u,1-v
+    p=a.co*(1-u-v)+b.co*u+c.co*v;n=(a.normal*(1-u-v)+b.normal*u+c.normal*v).normalized()
+    if n.z>.45 or p.y<-.535:continue
+    flow=V((0,1,-.28));flow=(flow-n*flow.dot(n)).normalized()
+    if flow.length<.05:flow=V((0,1,0))
+    fibre(p+n*.0004,n,(flow+n*.42).normalized(),.005+.008*rng.random(),.00032+.00022*rng.random(),rng.choices(range(6),[34,35,18,4,7,2])[0])
+    jaw_count+=1
+jg=bpy.data.meshes.new('Chin coat geometry');jg.from_pydata(fv,[],ff);jg.update()
+jo=bpy.data.objects.new('Short jaw and chin coat',jg);scene.collection.objects.link(jo)
+assign(jo,hairmats[0],furcol,'jaw')
+for m in hairmats[1:]:jo.data.materials.append(m)
+for poly,mi in zip(jo.data.polygons,fi):poly.material_index=mi;poly.use_smooth=True
 # Whiskers curve from cheek follicle pads, fan in distinct lengths and directions.
 whiskers=0
 for sig in (-1,1):
     for i in range(22):
         a=V((sig*(.030+.014*rng.random()),-.52+.065*rng.random(),.144+.035*rng.random()))
-        length=.083+.072*rng.random()
+        length=.070+.065*rng.random()
         d=V((sig*(.73+.22*rng.random()),-.42+.38*rng.random(),rng.uniform(-.25,.25))).normalized()
         ts=[float(t) for t in np.linspace(0,1,10)]
         pts=[a+d*(length*t)+V((0,.020*t*t,-.027*t*t)) for t in ts]
-        taper('Tapered tactile whisker '+str(sig)+' '+str(i),pts,[.0011*(1-t)**.75+.00010 for t in ts],hairmats[5 if i%4==0 else 3],detailcol,'head',7)
+        taper('Tapered tactile whisker '+str(sig)+' '+str(i),pts,[.00065*(1-t)**.75+.00007 for t in ts],whiskermat,detailcol,'head',7)
         whiskers+=1
 # Blueprint for later quadruped IK, spinal articulation, ears, jaw and tail.
 bones={}
 def plan(n,a,b,parent=None):bones[n]=(V(a),V(b),parent)
 plan('root',(0,0,0),(0,0,.10))
-plan('pelvis',(0,.22,.30),(0,.12,.34),'root')
-plan('spine.01',(0,.12,.34),(0,-.015,.33),'pelvis')
-plan('spine.02',(0,-.015,.33),(0,-.17,.30),'spine.01')
+plan('pelvis',(0,.22,.29),(0,.12,.32),'root')
+plan('spine.01',(0,.12,.32),(0,-.015,.31),'pelvis')
+plan('spine.02',(0,-.015,.31),(0,-.17,.30),'spine.01')
 plan('neck',(0,-.17,.30),(0,-.30,.25),'spine.02')
 plan('head',(0,-.30,.25),(0,-.55,.15),'neck')
 plan('jaw',(0,-.34,.18),(0,-.52,.11),'head')
 for side,sig in [('L',1),('R',-1)]:
-    plan('ear.'+side,(sig*.09,-.314,.30),(sig*.13,-.30,.39),'head')
+    plan('ear.'+side,(sig*.083,-.314,.294),(sig*.11,-.29,.35),'head')
     for stem in ('fore','hind'):
         a,b,c,d=limbs[(stem,side)]
         parent='spine.02' if stem=='fore' else 'pelvis'
@@ -377,11 +454,11 @@ for side,sig in [('L',1),('R',-1)]:
         plan(stem+'.lower.'+side,b,c,stem+'.upper.'+side)
         plan(stem+'.paw.'+side,c,d,stem+'.lower.'+side)
         for i in range(4 if stem=='fore' else 5):
-            n=4 if stem=='fore' else 5;x=d[0]+(i-(n-1)/2)*.020
+            n=4 if stem=='fore' else 5;x=d[0]+(i-(n-1)/2)*.016
             plan(stem+'.digit.%d.'%i+side,(x,d[1]-.04,.035),(x,d[1]-.10,.018),stem+'.paw.'+side)
 for i in range(12):
     plan('tail.%02d'%i,tailpts[round(i*segments/12)],tailpts[round((i+1)*segments/12)],'pelvis' if i==0 else 'tail.%02d'%(i-1))
-arm=bpy.data.armatures.new('Quadruped deformation blueprint');rig=bpy.data.objects.new('Rat V1 | unbound rig blueprint',arm);rigcol.objects.link(rig)
+arm=bpy.data.armatures.new('Quadruped deformation blueprint');rig=bpy.data.objects.new('Rat V2 | unbound rig blueprint',arm);rigcol.objects.link(rig)
 active(rig);bpy.ops.object.mode_set(mode='EDIT')
 for n,(a,b,parent) in bones.items():
     q=arm.edit_bones.new(n);q.head=a;q.tail=b
@@ -390,7 +467,7 @@ bpy.ops.object.mode_set(mode='OBJECT');rig.hide_set(True);rig.hide_render=True;r
 # Recalculate mesh normals for all custom surfaces, including closed tail/ears.
 import bmesh
 for o in parts:
-    if o==body or o.data==groom:continue
+    if o==body or o.data==groom or o.data==jg:continue
     if o.type!='MESH':continue
     bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(o.data);bm.free()
     o.data.update()
@@ -426,11 +503,13 @@ review('front-study.png',(2,-2.5,1.1),(0,.15,.25),1.86)
 review('side-study.png',(3,0,.47),(0,.22,.24),1.92)
 review('back-study.png',(-2,3,1.35),(0,.20,.24),1.90)
 review('head-study.png',(1.2,-1.8,.65),(0,-.405,.22),.48,(768,768))
+review('eye-study.png',(2,-.55,.45),(.05,-.404,.238),.23,(768,768))
+review('coat-study.png',(2,1.0,.95),(0,.08,.32),.58,(768,768))
 review('paw-study.png',(1.6,-1.8,.38),(.16,-.17,.085),.49,(768,768))
 review('tail-study.png',(1.1,2.2,.65),(-.14,.66,.09),.87,(768,768))
 for o in parts:o.hide_render=o.users_collection[0]==furcol
 review('anatomy-study.png',(3,0,.58),(0,.11,.25),1.85)
 for o in parts:o.hide_render=False
-manifest={'stage':'model-review','asset':'dungeon-rat','revision':REVISION,'animated':False,'reference':'seuchige_ratte_im_düsteren_kerker.png','referenceSha256':scene['reference_sha256'],'anatomySource':'Original procedural anatomical sculpt; no external model','heightWorld':.55,'bodyLengthWorld':.994,'tailLengthApproxWorld':sum((a-b).length for a,b in zip(tailpts,tailpts[1:])),'meshParts':len(parts),'bodyVertices':len(body.data.vertices),'furFibres':surface_count,'guardHairs':guard_count,'digitCount':digits,'whiskers':whiskers,'tailAnnuli':72,'plannedBones':len(bones),'materials':len([m for m in bpy.data.materials if m.use_nodes]),'palette':'charcoal slate-grey, warm mottled exposed skin, dark amber eyes; no emissive effects','furBinding':'deferred; future nearest surface skin weight transfer'}
+manifest={'stage':'model-review','asset':'dungeon-rat','revision':REVISION,'animated':False,'reference':'seuchige_ratte_im_düsteren_kerker.png','referenceSha256':scene['reference_sha256'],'anatomySource':'Original procedural anatomical sculpt; no external model','heightWorld':.51,'bodyLengthWorld':.994,'tailLengthApproxWorld':sum((a-b).length for a,b in zip(tailpts,tailpts[1:])),'meshParts':len(parts),'bodyVertices':len(body.data.vertices),'furFibres':surface_count,'jawFurFibres':jaw_count,'guardHairs':guard_count,'bodyBaldPatches':0,'eyeSeating':eye_audit,'hairPaletteSRGB':hair_palette,'digitCount':digits,'whiskers':whiskers,'tailAnnuli':72,'plannedBones':len(bones),'materials':len([m for m in bpy.data.materials if m.use_nodes]),'palette':'dark charcoal slate-grey, sRGB converted to linear, no body bald patches, recessed non-emissive amber eyes','furBinding':'deferred; future nearest surface skin weight transfer'}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
 print('RAT MODEL',json.dumps(manifest),flush=True)
