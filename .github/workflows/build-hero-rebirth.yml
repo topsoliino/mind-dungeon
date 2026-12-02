@@ -1,16 +1,16 @@
-name: Build hero V1 reference model atelier
+name: Build hero V2 hand correction
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - tools/build-hero-rebirth.py
+      - tools/revise-hero-hands.py
       - beta/hero-atelier.html
       - .github/workflows/build-hero-rebirth.yml
 permissions:
   contents: write
 concurrency:
-  group: hero-model-v1
+  group: hero-model-v2
   cancel-in-progress: true
 jobs:
   model:
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile tools/build-hero-rebirth.py
+      - run: python3 -m py_compile tools/revise-hero-hands.py
       - uses: actions/cache@v4
         with:
           path: ~/.cache/mind-dungeon/blender-4.3.2
@@ -39,18 +39,21 @@ jobs:
         with:
           path: /tmp/mind-dungeon-hero-source
           key: hero-makehuman-a8bc2d54ff0ac92e78ff71431b1023eda42bf482
-      - name: Model and render six anatomy and clothing studies
-        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-hero-rebirth.py
+      - name: Repair hand anatomy and render bilateral hand studies
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/revise-hero-hands.py
       - name: Verify static model, source provenance, textures and review renders
         run: |
           python3 - <<'PY'
           import json,hashlib,gzip,struct
           from pathlib import Path
-          p=Path('beta/art/hero-rebirth')
+          p=Path('beta/art/hero-rebirth-v2')
           m=json.loads((p/'manifest.json').read_text())
-          assert m['revision']==1 and m['asset']=='player-hero' and not m['animated']
+          assert m['revision']==2 and m['asset']=='player-hero' and not m['animated']
           assert m['sourceLicense']=='CC0-1.0' and m['sourceCommit']=='a8bc2d54ff0ac92e78ff71431b1023eda42bf482'
           assert len(m['sourceSha256'])==7 and len(m['jointLandmarks'])>50
+          assert m['previousRevision']==1 and m['topologyAndUvPreserved'] and m['unchangedOtherMeshes']>=7
+          assert all(v['maxRigidEdgeRelativeError']<.0002 and len(v['digitSegments'])==5 for v in m['handAudit'].values())
+          assert m['maxTransitionEdgeStretch']<3.0
           assert m['bodyVertices']>12000 and m['bodyFaces']==13378 and m['garmentVertices']>100
           b=(p/'hero-model.glb').read_bytes()
           assert b[:4]==b'glTF' and hashlib.sha256(b).hexdigest()==m['glbSha256']
@@ -62,7 +65,7 @@ jobs:
           assert sum(x.startswith('Seated anatomical eye') for x in names)==2
           assert sum(x.startswith('Layered linen ankle wrap') for x in names)==2
           assert len(d['images'])>=6
-          for name in ['front','side','back','iso','head','cloth']:
+          for name in ['front','side','back','iso','head','cloth','hand-l','hand-r','hand-l-palm','hand-r-palm']:
               assert (p/(name+'-study.png')).stat().st_size>10000,name
           for f in p.iterdir():
               if f.is_file():assert 0<f.stat().st_size<95_000_000,f
@@ -70,8 +73,8 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: hero-v1-model-review
-          path: beta/art/hero-rebirth/
+          name: hero-v2-model-review
+          path: beta/art/hero-rebirth-v2/
           if-no-files-found: error
       - uses: actions/cache@v4
         with:
@@ -95,7 +98,7 @@ jobs:
             await page.goto('http://127.0.0.1:8765/beta/hero-atelier.html');
             await page.waitForFunction(()=>window.heroReady===true,null,{timeout:150000});
             assert.equal(await page.locator('#layers input').count(),4);
-            for(const view of ['front','side','back','iso','head','cloth','hands','feet']){
+            for(const view of ['front','side','back','iso','head','cloth','hands','hand-right','feet']){
               await page.locator('[data-view="'+view+'"]').click();
               await page.waitForTimeout(350);
               await page.screenshot({path:'hero-review-'+view+'.png',timeout:90000});
@@ -112,7 +115,7 @@ jobs:
           JS
       - uses: actions/upload-artifact@v4
         with:
-          name: hero-v1-browser-review
+          name: hero-v2-browser-review
           path: hero-review-*.png
       - name: Publish isolated model assets, never modify live player
         run: |
@@ -120,18 +123,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           base=$(git rev-parse HEAD)
-          cp -a beta/art/hero-rebirth /tmp/hero-review-assets
+          cp -a beta/art/hero-rebirth-v2 /tmp/hero-review-assets
           for n in 1 2 3 4; do
             git fetch origin main
-            if ! git diff --quiet "$base" origin/main -- tools/build-hero-rebirth.py beta/hero-atelier.html .github/workflows/build-hero-rebirth.yml beta/art/hero-rebirth; then
+            if ! git diff --quiet "$base" origin/main -- tools/build-hero-rebirth.py tools/revise-hero-hands.py beta/hero-atelier.html beta/art/hero-rebirth .github/workflows/build-hero-rebirth.yml beta/art/hero-rebirth-v2; then
               echo 'Source changed; refuse stale model publication'; exit 1
             fi
             git reset --hard origin/main
-            mkdir -p beta/art/hero-rebirth
-            cp -a /tmp/hero-review-assets/. beta/art/hero-rebirth/
-            git add beta/art/hero-rebirth/
+            mkdir -p beta/art/hero-rebirth-v2
+            cp -a /tmp/hero-review-assets/. beta/art/hero-rebirth-v2/
+            git add beta/art/hero-rebirth-v2/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish hero V1 static model and review renders"
+            git commit -m "Publish hero V2 hand correction and bilateral hand studies"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
