@@ -16,7 +16,7 @@ bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 V=Vector
 parts=[]
-REVISION=2
+REVISION=3
 HEAD_DROP=.032
 def collection(name):
     c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
@@ -650,28 +650,56 @@ def closed_boot(side):
     foot=[o for o in parts if o.users_collection[0]==anatomy and o.get('rig_target') in ('foot.'+side,'toe.'+side)]
     points=[o.matrix_world@v.co for o in foot for v in o.data.vertices]
     assert len(points)>100
-    ymin=min(v.y for v in points)-.014;ymax=max(v.y for v in points)+.014
-    count=37;rows=[]
+    ymin=min(v.y for v in points)-.006;ymax=max(v.y for v in points)+.006
+    count=49;rows=[];step=(ymax-ymin)/(count-1)
+    # Tight local envelope rather than a broad generic shoe last.
+    # Both neighbouring samples cover every anatomical vertex.
     for i in range(count):
         u=i/(count-1);y=ymin+(ymax-ymin)*u
-        near=[v for v in points if abs(v.y-y)<.018]
-        width=.030+.027*sin(pi*u)**.38
-        top=.044+.082*math.exp(-((u-.77)/.25)**2)
-        if near:
-            width=max(width,max(abs(v.x-x0) for v in near)+.012)
-            top=max(top,max(v.z for v in near)+.021)
-        rows.append((y,width,top))
-    for _ in range(3):
-        rows=[(y,max(w,.25*rows[max(0,i-1)][1]+.5*w+.25*rows[min(count-1,i+1)][1]),max(h,.25*rows[max(0,i-1)][2]+.5*h+.25*rows[min(count-1,i+1)][2])) for i,(y,w,h) in enumerate(rows)]
+        near=[v for v in points if abs(v.y-y)<=step*1.15]
+        width=.013+.020*sin(pi*u)**.5
+        if near:width=max(width,max(abs(v.x-x0) for v in near)+.0055)
+        rows.append((y,width,.021))
+    for _ in range(2):
+        rows=[(y,max(w,.25*rows[max(0,i-1)][1]+.5*w+.25*rows[min(count-1,i+1)][1]),h) for i,(y,w,h) in enumerate(rows)]
+    # Account for the rounded cross-section, not merely its bounding box.
+    # Use the narrowest adjacent section for a conservative clearance.
+    for i,(y,w,_) in enumerate(rows):
+        u=i/(count-1)
+        near=[v for v in points if abs(v.y-y)<=step*1.15]
+        narrow=min(rows[k][1] for k in range(max(0,i-1),min(count,i+2)))
+        top=.023+.046*math.exp(-((u-.77)/.22)**2)
+        for v in near:
+            r=min(.999,abs(v.x-x0)/max(narrow,abs(v.x-x0)+.004))
+            factor=max(.02,(1-r*r)**.125)
+            top=max(top,.009+(v.z-.009+.005)/factor)
+        rows[i]=(y,w,top)
+    for _ in range(2):
+        rows=[(y,w,max(h,.25*rows[max(0,i-1)][2]+.5*h+.25*rows[min(count-1,i+1)][2])) for i,(y,w,h) in enumerate(rows)]
+    # Resolve any residual interpolation error locally, retaining the slim
+    # outline instead of globally inflating the entire toe box.
+    for v in points:
+        q=(v.y-ymin)/(ymax-ymin)*(count-1);i=min(count-2,max(0,int(q)));t=q-i
+        w=rows[i][1]*(1-t)+rows[i+1][1]*t
+        if abs(v.x-x0)+.003>w:
+            for k in (i,i+1):
+                y,r,h=rows[k];rows[k]=(y,max(r,abs(v.x-x0)+.004),h)
+        w=rows[i][1]*(1-t)+rows[i+1][1]*t
+        factor=max(.02,(1-(abs(v.x-x0)/w)**2)**.125)
+        req=.009+(v.z-.009+.004)/factor
+        h=rows[i][2]*(1-t)+rows[i+1][2]*t
+        if h<req:
+            for k in (i,i+1):
+                y,r,z=rows[k];rows[k]=(y,r,max(z,req))
     cols=33;verts=[];uv=[]
     for i,(y,w,h) in enumerate(rows):
         for j in range(cols):
             a=pi*j/(cols-1)
             xx=w*cos(a)
-            zz=.014+(h-.014)*max(0,sin(a))**.35
+            zz=.009+(h-.009)*max(0,sin(a))**.25
             verts.append((x0+xx,y,zz));uv.append((j/(cols-1),i/(count-1)*2))
     faces=[(i*cols+j,(i+1)*cols+j,(i+1)*cols+j+1,i*cols+j+1) for i in range(count-1) for j in range(cols-1)]
-    faces += [tuple(reversed(range(cols))),tuple((count-1)*cols+j for j in range(cols))]
+    faces += [tuple(range(cols)),tuple((count-1)*cols+j for j in reversed(range(cols)))]
     faces += [(i*cols,(i+1)*cols,(i+1)*cols+cols-1,i*cols+cols-1) for i in range(count-1)]
     upper=mesh('Closed walnut leather boot '+side,verts,faces,bootleather,armor,'foot.'+side,uv)
     upper['encloses_anatomical_foot']=True
@@ -680,27 +708,24 @@ def closed_boot(side):
         w=rows[i][1]*(1-t)+rows[i+1][1]*t
         h=rows[i][2]*(1-t)+rows[i+1][2]*t
         r=min(1.,abs(v.x-x0)/w)
-        ceiling=.014+(h-.014)*(max(0,1-r*r)**.175)
+        ceiling=.009+(h-.009)*(max(0,1-r*r)**.125)
         assert abs(v.x-x0)<w and v.z<=ceiling+.002,('Boot envelope',side,tuple(v),w,ceiling)
-    perimeter=[V((x0+w,y,.014)) for y,w,h in rows]+[V((x0-w,y,.014)) for y,w,h in reversed(rows)]
-    sv=[(v.x,v.y,z) for z in (.003,.018) for v in perimeter];n=len(perimeter)
+    perimeter=[V((x0+w,y,.009)) for y,w,h in rows]+[V((x0-w,y,.009)) for y,w,h in reversed(rows)]
+    sv=[(v.x,v.y,z) for z in (.003,.012) for v in perimeter];n=len(perimeter)
     sf=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
     sole=mesh('Closed boot layered dark sole '+side,sv,sf,bootsole,armor,'foot.'+side)
-    bevel=sole.modifiers.new('Worn sole edge','BEVEL');bevel.width=.002;bevel.segments=2
-    tube('Boot raised welt '+side,perimeter+[perimeter[0]],.0018,bootleather,armor,'foot.'+side,8)
+    bevel=sole.modifiers.new('Worn sole edge','BEVEL');bevel.width=.001;bevel.segments=2
+    tube('Boot raised welt '+side,perimeter+[perimeter[0]],.0010,bootleather,armor,'foot.'+side,8)
     for i in range(0,n,3):
         a=perimeter[i];b=perimeter[(i+1)%n]
         tube('Boot welt stitch '+side,[a+V((0,0,.002)),a.lerp(b,.55)+V((0,0,.002))],.00065,embroidery,armor,'foot.'+side,5)
-    for i in (16,21,26):
+    for i in (24,30,36):
         pts=[V(verts[i*cols+j])+V((0,0,.0014)) for j in range(4,cols-4)]
         tube('Boot contoured vamp seam '+side,pts,.0012,bootleather,armor,'foot.'+side,7)
+    boot_measurements[side]={'length':round(ymax-ymin,5),'width':round(2*max(w for y,w,h in rows),5),'height':round(max(h for y,w,h in rows),5)}
     return upper
+boot_measurements={}
 for side in ('R','L'):closed_boot(side)
-
-h,t,p=bones['neck'];bones['neck']=(h,(t[0],t[1],t[2]-HEAD_DROP),p)
-for key in ('head','jaw'):
-    h,t,p=bones[key]
-    bones[key]=(V(h)-V((0,0,HEAD_DROP)),V(t)-V((0,0,HEAD_DROP)),p)
 
 # V4: correct the entire facial profile with one continuous deformation, then
 # fuse cranial/facial bones into a single sculpt. Keep the jaw as a named vertex
@@ -716,6 +741,52 @@ for o in cranial+[mandible]:
         t=max(0.,min(1.,(-y-.015)/.10));t=t*t*(3-2*t)
         v.co.y=y+.018*t
     o.data.update()
+# Reconstruct the atlanto-occipital joint from the original atlas landmarks.
+# The separate fitted head and neck bounding boxes do not preserve contact;
+# match the source articular surface pairs, not the low point of the jaw.
+from mathutils.kdtree import KDTree
+occ=oriented['occipital-bone'];c1=oriented['atlas-c1']
+kd=KDTree(len(c1))
+for i,v in enumerate(c1):kd.insert(v,i)
+kd.balance()
+contacts=[]
+for v in occ:
+    p,index,d=kd.find(v)
+    contacts.append((d,v,c1[index]))
+contacts.sort(key=lambda c:c[0])
+# Both condyles contribute; use a stable median of closest original pairs.
+mid=(min(v.x for v in c1)+max(v.x for v in c1))*.5
+pairs=[]
+for side in (-1,1):
+    ranked=[p for p in contacts if side*(p[2].x-mid)>=0]
+    pairs.extend(ranked[:max(8,min(32,len(ranked)//8))])
+assert len(pairs)>=16
+def compressed_head(v):
+    q=fits['head'](v)
+    t=max(0.,min(1.,(-q.y-.015)/.10));q.y+=.018*t*t*(3-2*t)
+    return q
+head_pts=[compressed_head(v) for _,v,p in pairs]
+neck_pts=[fits['neck'](p) for _,v,p in pairs]
+deltas=[b-a for a,b in zip(head_pts,neck_pts)]
+delta=V(tuple(float(np.median([d[i] for d in deltas])) for i in range(3)))
+# Seat the two joint surfaces with a 1.5mm overlap rather than a visible gap.
+delta.z-=.0015
+assert delta.length<.15,('Unreasonable skull seating offset',tuple(delta))
+for o in cranial+[mandible]:
+    for v in o.data.vertices:v.co+=delta
+    o.data.update()
+joint_center=sum(neck_pts,V((0,0,0)))/len(neck_pts)
+head_base=sum(head_pts,V((0,0,0)))/len(head_pts)+delta
+joint_error=(head_base-joint_center).length
+# Move the future joint pivots with the geometry, and anchor the head bone
+# at the measured articulation instead of the prior arbitrary neck height.
+h,t,p=bones['head'];shift=delta-V((0,0,HEAD_DROP))
+bones['head']=(joint_center,V(t)+shift,p)
+h,t,p=bones['neck'];bones['neck']=(h,joint_center,p)
+h,t,p=bones['jaw'];bones['jaw']=(V(h)+shift,V(t)+shift,p)
+contact_audit={'deltaFromV2':list(delta),'jointCenter':list(joint_center),'meanLandmarkGapM':round(joint_error,6),'sourcePairs':len(pairs)}
+assert joint_error<.025,contact_audit
+print('ATLANTO-OCCIPITAL SEATING',json.dumps(contact_audit),flush=True)
 sources=[o['source_structure'] for o in cranial]+['mandible']
 bpy.ops.object.select_all(action='DESELECT')
 for o in cranial:o.select_set(True)
@@ -807,7 +878,7 @@ def review(name,loc,focus,scale,res=(768,960)):
 review('front-study.png',(2.6,-6,2.45),(0,-.05,.98),2.72)
 review('side-study.png',(6,0,1.14),(0,0,.98),2.58)
 review('back-study.png',(-2,6,2.2),(0,.03,.98),2.65)
-review('head-study.png',(1.5,-4,2.3),(0,.0,1.64),.65,(768,768))
+review('head-study.png',(1.5,-4,2.3),(0,.0,1.62),.65,(768,768))
 review('boots-study.png',(2,-4,.65),(0,-.04,.12),.65,(768,768))
 review('mantle-detail.png',(-3,5,1.7),(0,.17,.80),1.25,(768,960))
 review('bow-study.png',(2,-5,1.4),(.45,-.03,.94),1.92,(640,1000))
@@ -816,11 +887,12 @@ for o in parts:
     o.hide_render=o.users_collection[0]!=anatomy
 review('anatomy-study.png',(3,-5,2.1),(0,.02,1.34),1.06,(800,800))
 review('anatomy-side.png',(5,0,1.42),(0,.02,1.34),1.06,(800,800))
+review('neck-joint-study.png',(5,0,1.66),(joint_center.x,joint_center.y,joint_center.z+.075),.42,(768,768))
 for o in parts:o.hide_render=o!=cranium
-review('skull-front.png',(0,-4,1.75),(0,0,1.708),.33,(800,800))
-review('skull-side.png',(4,0,1.74),(0,0,1.708),.33,(800,800))
-review('skull-three-quarter.png',(2,-4,2.1),(0,0,1.708),.33,(800,800))
+review('skull-front.png',(0,-4,1.75),(delta.x,delta.y,1.708+delta.z),.33,(800,800))
+review('skull-side.png',(4,0,1.74),(delta.x,delta.y,1.708+delta.z),.33,(800,800))
+review('skull-three-quarter.png',(2,-4,2.1),(delta.x,delta.y,1.708+delta.z),.33,(800,800))
 for o in parts:o.hide_render=False
 
 print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
-(out/'manifest.json').write_text(json.dumps({'stage':'model-review','asset':'skeleton-archer','headwear':False,'weapon':'birch longbow','bowLengthWorld':1.63,'clothPalette':'slate blue','reference':'skelett_bogenschütze_im_ruinenkorridor.png','revision':REVISION,'headDropWorld':HEAD_DROP,'closedBoots':2,'mantleOrnament':'woven indigo border, muted gold lozenges and silver-grey stitches','ribPairs':len(rib_names)//2,'heightWorld':1.9,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','skullObjects':1,'skullSourceStructures':len(sources),'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
+(out/'manifest.json').write_text(json.dumps({'stage':'model-review','asset':'skeleton-archer','headwear':False,'weapon':'birch longbow','bowLengthWorld':1.63,'clothPalette':'slate blue','reference':'skelett_bogenschütze_im_ruinenkorridor.png','revision':REVISION,'headDropWorld':HEAD_DROP,'jointSeating':contact_audit,'bootMeasurements':boot_measurements,'closedBoots':2,'mantleOrnament':'woven indigo border, muted gold lozenges and silver-grey stitches','ribPairs':len(rib_names)//2,'heightWorld':1.9,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','skullObjects':1,'skullSourceStructures':len(sources),'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
