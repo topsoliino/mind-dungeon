@@ -6,8 +6,34 @@
   "bowLengthWorld": 1.63,
   "clothPalette": "slate blue",
   "reference": "skelett_bogensch\u00fctze_im_ruinenkorridor.png",
-  "revision": 2,
+  "revision": 3,
   "headDropWorld": 0.032,
+  "jointSeating": {
+    "deltaFromV2": [
+      -0.0005705831572413445,
+      0.010795237496495247,
+      -0.02626030519604683
+    ],
+    "jointCenter": [
+      -0.0003658272325992584,
+      0.021192215383052826,
+      1.6304022073745728
+    ],
+    "meanLandmarkGapM": 0.001496,
+    "sourcePairs": 64
+  },
+  "bootMeasurements": {
+    "R": {
+      "length": 0.279,
+      "width": 0.105,
+      "height": 0.13438
+    },
+    "L": {
+      "length": 0.279,
+      "width": 0.105,
+      "height": 0.13505
+    }
+  },
   "closedBoots": 2,
   "mantleOrnament": "woven indigo border, muted gold lozenges and silver-grey stitches",
   "ribPairs": 12,
@@ -16,12 +42,12 @@
   "anatomyLicense": "CC-BY-SA-2.1-JP",
   "skullObjects": 1,
   "skullSourceStructures": 22,
-  "meshParts": 1432,
+  "meshParts": 1448,
   "plannedBones": 79,
   "animated": false,
   "materials": 263,
-  "glbSha256": "fbc3716a1b734e9900cd18bd1b02a0eb56d20c681de70f38d9c056b5b37c8327",
-  "glbMeshes": 1432,
+  "glbSha256": "c91bd04cc346e337550f7cced895c89e9ade40732c1ddffc356e242f94e025ed",
+  "glbMeshes": 1448,
   "glbMaterials": 18,
   "glbImages": 54
 }
