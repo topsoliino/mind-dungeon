@@ -13,7 +13,7 @@ const files=spec.kind==='packed'?[spec.glb]:settings.chunks.map(n=>def.base+'/'+
 const hash=createHash('sha256');for(const f of files)hash.update(await fs.readFile('beta/art/'+f));
 const sourceSha256=hash.digest('hex'),root='motion-output/'+id+'/motion',dir=root+'/iso';
 await fs.mkdir(dir,{recursive:true});
-const manifest={asset:id,revision:settings.revision||settings.motionContract||1,animationRevision:settings.revision||settings.motionContract||1,modelRevision:settings.modelRevision,sourceSha256,fps:30,width:720,height:720,views:['iso'],formats:['mp4','webm'],clips};
+const manifest={asset:id,revision:settings.revision||settings.motionContract||1,animationRevision:settings.revision||settings.motionContract||1,modelRevision:settings.modelRevision,versionLabel:settings.versionLabel,sourceSha256,fps:30,width:720,height:720,views:['iso'],formats:['mp4','webm'],clips};
 await fs.writeFile(root+'/manifest.json',JSON.stringify(manifest,null,2));
 const chosen=ids.length?clips.filter(c=>ids.includes(c.id)):clips;
 if(!chosen.length||(ids.length&&chosen.length!==ids.length))throw Error('Unknown clips');
