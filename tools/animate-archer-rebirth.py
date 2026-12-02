@@ -15,7 +15,9 @@ model_sha=hashlib.sha256(src.read_bytes()).hexdigest()
 out=ROOT/'beta/art/archer-animation';out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('ARCHER_CACHE_DIR',str(ROOT/'.archer-cache')));cache.mkdir(parents=True,exist_ok=True)
 FPS=30
-REVISION=1
+REVISION=2
+CHANGED={'quick_shot','kneel','rapid_fire','roll_shot','angled_shot'}
+V1_REF='23eb35fbbee8a8d22ab0917a869c3fa59839b61c'
 def smooth(t):
     t=max(0.,min(1.,t));return t*t*(3-2*t)
 def lerp(a,b,u):return a+(b-a)*u
@@ -240,22 +242,31 @@ def kneel_pose(p,k):
     p['bowS']=unit(p['bowS'].lerp(V((0,0,1)),k));p['bowN']=unit(p['bowN'].lerp(V((0,1,0)),k))
     p['right']=p['right'].lerp(V((-.14,-.10,.95)),k)
     p['nockOffset']=.045*k
+    p['shootExtend']=.52*k;p['shootAlign']=k;p['headYaw']=0.
+    p['twist']=lerp(p['twist'],-1.17,k)
 def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0):
-    # Reach -> extraction -> nock -> draw -> release -> recover. 
-    # Smooth ease between landmarks, sharp release and short string rebound.
+    # The approved character reference calls for a long bow-side silhouette,
+    # a shoulder-height draw and a rearward draw elbow held through release.
     u=smooth((f-start)/max(1,take-start))
-    raisebow=sample([(start,0),(take,.32),(nock,.88),(release-2,1),(release+2,1),(end,0)],f)
-    if kn:raisebow=max(.83,raisebow)
+    ready=.52 if kn else 0.
+    align=sample([(start,ready),(take,.42 if not kn else .78),(nock,1),(release+2,1),(end,ready)],f)
+    if kn:align=max(.80,align)
+    raisebow=sample([(start,.83 if kn else 0),(take,.55 if kn else .32),(nock,1),(release+2,1),(end,.83 if kn else 0)],f)
     yaw=math.radians(angle)*sample([(start,0),(nock,1),(release+2,1),(end,0)],f)
     F=Q((0,0,1),yaw)@V((0,-1,0));B=-F
     stave=Q(F,math.radians(cant)*raisebow)@V((0,0,1))
     p['aim']=yaw;p['cant']=math.radians(cant)*raisebow
     p['bowS']=unit(p['bowS'].lerp(stave,raisebow));p['bowN']=unit(p['bowN'].lerp(B,raisebow))
-    target=V((.15,0,1.32-.35*kn))+F*.50
-    p['grip']=p['grip'].lerp(target,raisebow)
-    p['twist']=lerp(p['twist'],-.60+yaw,raisebow);p['lean']=lerp(p['lean'],.08,raisebow)
-    p['draw']=sample([(start,0),(nock,0),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(min(end,release+8),0),(end,0)],f)
+    p['grip']=p['grip'].lerp(V((.15,0,1.32-.35*kn))+F*.50,raisebow)
+    p['twist']=lerp(p['twist'],-1.17+yaw,align);p['hip_yaw']=lerp(p['hip_yaw'],-.18+yaw*.25,align)
+    p['lean']=lerp(p['lean'],.035,align);p['headYaw']=yaw
+    p['shootAlign']=align
+    # Lower the reach while the arrow approaches the string; complete
+    # extension together with the draw, then hold the silhouette steady.
+    p['shootExtend']=sample([(start,ready),(take,.12 if not kn else .30),(nock,.28),(release-3,1),(release+2,1),(end,ready)],f)
+    p['draw']=sample([(start,0),(nock,0),(release-3,strength),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(min(end,release+8),0),(end,0)],f)
     p['nockOffset']=.045*raisebow
+    p['holdDraw']=strength;p['releaseFollow']=smooth((f-release)/2)
     if f<take:
         p['right_mode']='reach';p['arrow_u']=u
     elif f<nock:
@@ -322,7 +333,9 @@ def body(kind,f,end):
         setworld(n,head(n),q);update()
     for n,w in [('neck',.66),('head',.38)]:
         follow=1 if kind in ('hit_ground','death') else w
-        setworld(n,head(n),orient(rot(p['lean']*follow,0,p['twist']*.65+p['aim']*.25)));update()
+        # Head tracks the target, independent of the side-on shoulder line.
+        hy=lerp(p['twist']*.65+p['aim']*.25,p.get('headYaw',0.),p.get('shootAlign',0.))
+        setworld(n,head(n),orient(rot(p['lean']*follow,0,hy)));update()
     rig.pose.bones['jaw'].rotation_quaternion=Q((1,0,0),p['jaw'])
     # Feet use analytic two-bone IK and actual sole support. For kneeling,
     # progressively place the rear knee close to the floor.
@@ -351,6 +364,25 @@ def body(kind,f,end):
         setworld(scap,head(scap),chestq@rot(.02,0,sig*.06));update()
         a=head(up)
         pole=transform((sig*.51,.17,1.11-p['drop']*.65))
+        aimF=tumble@(Q((0,0,1),p['aim'])@V((0,-1,0)))
+        aimB=-aimF
+        aimSide=tumble@(Q((0,0,1),p['aim'])@V((-1,0,0)))
+        ext=p.get('shootExtend',0.)
+        align=p.get('shootAlign',0.)
+        if side=='L' and align>0:
+            # World-space target from the actual shoulder, not a fixed
+            # coordinate that leaves a permanently bent elbow.
+            reach=lengths[up]+lengths[fore]-.0013
+            # Blend the wrist from the original carry into the aimed line.
+            near=reach*(.42+.58*ext)
+            aimed=a+aimF*near
+            target=V(target).lerp(aimed,align)
+            pole=a+V((0,0,-.45))+aimSide*.05
+        elif side=='R' and p['right_mode'] in ('nock','release'):
+            # Preserve a rearward elbow arc through the tension and release.
+            # The hand is constrained by the animated string landmark.
+            rearPole=a+aimB*.65+aimSide*.21+V((0,0,.055))
+            pole=pole.lerp(rearPole,align)
         e,w=solve(a,target,lengths[up],lengths[fore],pole)
         segment(up,a,e,chestq);update();segment(fore,e,w,chestq);update()
         setworld(hand,w,hq);update()
@@ -362,8 +394,10 @@ def body(kind,f,end):
     # The draw value changes the string nock distance. Reconstruct the
     # endpoints and adjust tip span from the constant half-string length.
     draw=p['draw'];amount=max(0.,draw)
-    brace=BRACE+.32*draw
-    tipN=BRACE+.12*amount
+    # Longer visual draw follows the extended character limb. Flex is an
+    # art-directed deformation, not a physical bow simulation.
+    brace=BRACE+.66*draw
+    tipN=BRACE+.32*amount
     half=abs((heads['bowstring.upper']-heads['bowstring.nock']).dot(S))
     tipS=sqrt(max(.20,half*half-(brace-tipN)**2))
     bowS=bq@S;bowN=bq@N
@@ -408,7 +442,10 @@ def body(kind,f,end):
         rq=rqaim;target=nock-rq@(PINCH-heads['hand.R'])
     elif mode=='release':
         rq=blendq(rqaim,rq0,u)
-        follow=nock+bowN*.11
+        # String snaps forward, but the draw hand must not snap forward
+        # with it. Hold the pre-release anchor, then follow through.
+        anchor=grip+bowN*(BRACE+.66*p.get('holdDraw',0.))+bowS*p.get('nockOffset',0.)
+        follow=anchor+bowN*.045*p.get('releaseFollow',0.)
         target=(follow-rqaim@(PINCH-heads['hand.R'])).lerp(free,u)
     arm('R',target,rq)
     actual=worldpoint('hand.R',PINCH)
@@ -422,7 +459,11 @@ def body(kind,f,end):
         arrow_tail=actual;adir=aim_dir;scale=.00001
     aq=unit(ARROW_TIP-ARROW_TAIL).rotation_difference(adir)
     setworld('arrow.active',arrow_tail,aq,(scale,scale,scale));update()
-    p['audit']={'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
+    upper=unit(head('forearm.L')-head('upper_arm.L'));lower=unit(head('hand.L')-head('forearm.L'))
+    elbowAngle=180-math.degrees(math.acos(max(-1.,min(1.,upper.dot(lower)))))
+    rearAxis=tumble@(Q((0,0,1),p['aim'])@V((0,1,0)))
+    elbowRear=(head('forearm.R')-head('chest')).dot(rearAxis)
+    p['audit']={'bowElbowAngleDeg':elbowAngle,'drawElbowRearM':elbowRear,'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
     return p
 # Damped world-space spring bones with capsule and floor constraints. Long
 # robe layers, embroidery and hems share their existing two-segment weights.
@@ -479,9 +520,28 @@ def scatter(f,data):
         pts=[target+aim@(tails[n]-heads[n]),target]
         target.z+=max(0,.035-min(v.z for v in pts))
         setworld(n,target,aim);update()
-manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V1','fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
+manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V2 – gestreckter Bogenarm','preservedClips':[],'changedClips':sorted(CHANGED),'fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
 actions=[]
+# Import exact, already reviewed V1 action curves for every unaffected clip,
+# including cloth and weapon motion. Pin the original publication in Git.
+import subprocess,tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    old=Path(tmp)/'v1.blend'
+    with old.open('wb') as stream:
+        subprocess.run(['git','show',V1_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
+    old_manifest=json.loads(subprocess.check_output(['git','show',V1_REF+':beta/art/archer-animation/manifest.json']))
+    assert old_manifest['revision']==1 and old_manifest['modelSha256']==model_sha
+    preserved=[c[0] for c in CLIPS if c[0] not in CHANGED]
+    with bpy.data.libraries.load(str(old),link=False) as (source,dest):
+        assert set(preserved)<=set(source.actions);dest.actions=preserved
+    original_actions={a.name:a for a in dest.actions if a}
+    assert set(original_actions)==set(preserved)
+old_clips={c['id']:c for c in old_manifest['clips']}
 for kind,label,end,loop,events in CLIPS:
+    if kind not in CHANGED:
+        action=original_actions[kind];action.use_fake_user=True
+        actions.append(action);manifest['clips'].append(old_clips[kind]);manifest['preservedClips'].append(kind)
+        print('PRESERVED EXACT V1 ACTION',kind,flush=True);continue
     started=time.monotonic();action=bpy.data.actions.new(kind);action.use_fake_user=True
     rig.animation_data.action=None
     samples={n:[] for n in deform};audits=[];first={};previous={};cloth=Cloth();death_data=None
@@ -527,6 +587,14 @@ for kind,label,end,loop,events in CLIPS:
     actions.append(action)
     visible=[i for i,a in enumerate(audits) if a['arrowVisible']]
     clip={'id':kind,'label':label,'duration':end/FPS,'loop':loop,'frames':end+1,'events':events,'rootMotion':[[i/FPS,*a['root']] for i,a in enumerate(audits)],'audit':{'maxGripErrorM':max(a['gripError'] for a in audits),'maxNockHandErrorM':max(a['nockHandError'] for a in audits),'stringLengthRangeM':[min(a['stringLength'] for a in audits),max(a['stringLength'] for a in audits)],'minimumRightKneeZ':min(a['kneeZ'] for a in audits),'heldArrowFrames':visible}}
+    release_checks=[]
+    for e in events:
+        if e['name']!='release':continue
+        f=e['frame'];held=audits[f-2:f];window=audits[f-2:f+1]
+        check={'frame':f,'minBowElbowAngleDeg':min(a['bowElbowAngleDeg'] for a in window),'minDrawElbowRearM':min(a['drawElbowRearM'] for a in window),'maxPreReleaseNockErrorM':max(a['nockHandError'] for a in held)}
+        print('RELEASE POSE AUDIT',kind,json.dumps(check),flush=True)
+        release_checks.append(check)
+    clip['audit']['releasePoseChecks']=release_checks
     manifest['clips'].append(clip)
     print('BAKED',kind,end+1,'frames',round(time.monotonic()-started,2),clip['audit'],flush=True)
 for action in actions:
