@@ -1,0 +1,1 @@
+{"style":"crop","headSocket":"joint-head","space":"Blender world metres","simulationImplemented":false,"collisionTargets":["head","neck","shoulders","upper-back","armor"],"groups":[],"suggestedSolver":"damped spring chains, pinned roots, capsule collisions, offline bake"}

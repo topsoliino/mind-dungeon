@@ -1,0 +1,90 @@
+{
+  "revision": 1,
+  "variant": "female",
+  "baseSha256": "a5ed839a256fc77f4aa795ff20f3595e73c257ef7ca24f38657d836dc5f9f296",
+  "color": "black",
+  "staticModel": true,
+  "physicsImplemented": false,
+  "headCenter": [
+    0.0,
+    -0.03618258237838745,
+    1.5914734601974487
+  ],
+  "styles": [
+    {
+      "id": "bob",
+      "label": "Kinnlanger Bob",
+      "file": "bob.glb",
+      "sha256": "16e1901553b355a1940cb32657b3dbcdc9b380a5054d92c2d9dd4b5e45020ca8",
+      "meshes": 6,
+      "faces": 72700,
+      "guideFile": "bob-guides.json",
+      "secondaryGuides": 150,
+      "renders": [
+        "bob-front.png",
+        "bob-back.png",
+        "bob-iso.png"
+      ]
+    },
+    {
+      "id": "shoulder",
+      "label": "Schulterlange Stufen",
+      "file": "shoulder.glb",
+      "sha256": "5ca5205cc9d7df587ba5f9b6a6585e970f4eea960e3a1973227ba4e493739d45",
+      "meshes": 6,
+      "faces": 76630,
+      "guideFile": "shoulder-guides.json",
+      "secondaryGuides": 165,
+      "renders": [
+        "shoulder-front.png",
+        "shoulder-back.png",
+        "shoulder-iso.png"
+      ]
+    },
+    {
+      "id": "crown-bun",
+      "label": "Geflochtener Kronendutt",
+      "file": "crown-bun.glb",
+      "sha256": "5a6ff73d509efe11668999569295e87a3a301b106308cdb8fe42b592a2448d21",
+      "meshes": 4,
+      "faces": 82114,
+      "guideFile": "crown-bun-guides.json",
+      "secondaryGuides": 12,
+      "renders": [
+        "crown-bun-front.png",
+        "crown-bun-back.png",
+        "crown-bun-iso.png"
+      ]
+    },
+    {
+      "id": "braid",
+      "label": "Langer Flechtzopf",
+      "file": "braid.glb",
+      "sha256": "f418acebecc258084fb4077d861dbd86b0ad2d6d3f767d4eed2617a95846c82e",
+      "meshes": 5,
+      "faces": 54080,
+      "guideFile": "braid-guides.json",
+      "secondaryGuides": 27,
+      "renders": [
+        "braid-front.png",
+        "braid-back.png",
+        "braid-iso.png"
+      ]
+    },
+    {
+      "id": "long",
+      "label": "Lange offene Wellen",
+      "file": "long.glb",
+      "sha256": "8fcf467bb6244f45da4c6bce12537b658284a8fbcaa177c2fb5574e41c8cb520",
+      "meshes": 6,
+      "faces": 81870,
+      "guideFile": "long-guides.json",
+      "secondaryGuides": 185,
+      "renders": [
+        "long-front.png",
+        "long-back.png",
+        "long-iso.png"
+      ]
+    }
+  ]
+}
