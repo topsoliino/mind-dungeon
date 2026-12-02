@@ -53,7 +53,42 @@ code=Path(__file__).read_text()
 rig_key=hashlib.sha256((model_sha+bpy.app.version_string+code.split('# RIG_READY')[0]).encode()).hexdigest()[:24]
 rig_path=cache/('rig-'+rig_key+'.blend')
 meta_path=cache/('rig-'+rig_key+'.json')
-if rig_path.exists() and meta_path.exists():
+if REVISION==2:
+    # V1 already contains the exact bound meshes, deform hierarchy and
+    # original actions. Open that immutable published master directly:
+    # library appends can rename datablocks on collision and lose the
+    # identity of the action being preserved.
+    import subprocess,tempfile
+    old_manifest=json.loads(subprocess.check_output(['git','show',V1_REF+':beta/art/archer-animation/manifest.json']))
+    assert old_manifest['revision']==1 and old_manifest['modelSha256']==model_sha
+    with tempfile.TemporaryDirectory() as tmp:
+        old=Path(tmp)/'v1.blend'
+        with old.open('wb') as stream:
+            subprocess.run(['git','show',V1_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
+        pinned_rig_sha=hashlib.sha256(old.read_bytes()).hexdigest()
+        bpy.ops.wm.open_mainfile(filepath=str(old))
+    rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
+    bind_meta=old_manifest['arrow']
+    assert len(rig.data.bones)==old_manifest['rigBones']
+    # NLA track IDs are the exported clip contract, not the datablock names
+    # that Blender may uniquify on append. Capture the existing action objects.
+    tracks={tr.name:tr.strips[0].action for tr in rig.animation_data.nla_tracks if len(tr.strips)==1}
+    expected={c['id'] for c in old_manifest['clips']}
+    assert set(tracks)==expected,('V1 track IDs',sorted(tracks),sorted(expected))
+    assert len(set(tracks.values()))==len(expected)
+    original_actions={n:a for n,a in tracks.items() if n not in CHANGED}
+    rig.animation_data.action=None
+    for tr in list(rig.animation_data.nla_tracks):rig.animation_data.nla_tracks.remove(tr)
+    # Detach and delete obsolete actions only. The remaining seven original
+    # action data blocks retain their exact keyframes, interpolation and markers.
+    for action in list(bpy.data.actions):
+        if action not in original_actions.values():bpy.data.actions.remove(action,do_unlink=True)
+    for n,action in original_actions.items():
+        action.name=n;action.use_fake_user=True
+        assert action.name==n,(n,action.name)
+    rig_key=hashlib.sha256((model_sha+pinned_rig_sha+bpy.app.version_string).encode()).hexdigest()[:24]
+    print('OPENED EXACT V1 RIG',pinned_rig_sha,'PRESERVED',sorted(original_actions),flush=True)
+elif rig_path.exists() and meta_path.exists():
     print('CACHE HIT rig',rig_key,flush=True)
     bpy.ops.wm.open_mainfile(filepath=str(rig_path));rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
     bind_meta=json.loads(meta_path.read_text())
@@ -522,20 +557,9 @@ def scatter(f,data):
         setworld(n,target,aim);update()
 manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V2 – gestreckter Bogenarm','preservedClips':[],'changedClips':sorted(CHANGED),'fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
 actions=[]
-# Import exact, already reviewed V1 action curves for every unaffected clip,
-# including cloth and weapon motion. Pin the original publication in Git.
-import subprocess,tempfile
-with tempfile.TemporaryDirectory() as tmp:
-    old=Path(tmp)/'v1.blend'
-    with old.open('wb') as stream:
-        subprocess.run(['git','show',V1_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
-    old_manifest=json.loads(subprocess.check_output(['git','show',V1_REF+':beta/art/archer-animation/manifest.json']))
-    assert old_manifest['revision']==1 and old_manifest['modelSha256']==model_sha
-    preserved=[c[0] for c in CLIPS if c[0] not in CHANGED]
-    with bpy.data.libraries.load(str(old),link=False) as (source,dest):
-        assert set(preserved)<=set(source.actions);dest.actions=preserved
-    original_actions={a.name:a for a in dest.actions if a}
-    assert set(original_actions)==set(preserved)
+# The exact original actions were retained while opening the pinned V1 rig.
+preserved=[c[0] for c in CLIPS if c[0] not in CHANGED]
+assert set(original_actions)==set(preserved),(sorted(original_actions),preserved)
 old_clips={c['id']:c for c in old_manifest['clips']}
 for kind,label,end,loop,events in CLIPS:
     if kind not in CHANGED:
