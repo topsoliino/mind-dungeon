@@ -295,17 +295,29 @@ def pose(kind,u,t,spring):
         setlocal(n,localrot(n,x=b,z=a));invalidate()
     for i,n in enumerate(fur_parents):
         fn='fur.'+n;phase=2*pi*u-i*.11
-        force=(.0045 if run else .002 if gait else .0012)*sin(phase)+.0045*attack*sin(3*pi*u-i*.13)
+        # Measured acceleration of the actual animated parent, plus an
+        # authored air-drag/impact term. Integrate in parent-local coordinates.
+        # Acceleration includes actual pose, yaw, vertical lift and impacts.
+        pos=get(n).translation.copy()
+        acc=spring.acceleration(fn,pos,dt)
+        local_acc=get(n).to_quaternion().inverted()@acc
+        speed_hint=(.0038 if run else .0018 if gait else .0007)*sin(phase)
+        impact=.003*attack*sin(3*pi*u-i*.13)
+        force=V((-.00012*local_acc.x,-.00012*local_acc.y,-.00012*local_acc.z))
+        force+=rest[n].to_quaternion().inverted()@V((.28*speed_hint,speed_hint+impact,-.6*impact))
         if kind=='death':force*=1-smooth(u)
-        a,_=spring.step(fn,force,dt,24,.78)
-        b,_=spring.step(fn+'.z',-.6*force,dt,22,.80)
-        # Bounded translational flex in the parent's rest axes; root weight
-        # remains exactly zero for the secondary transform.
-        loc=rest[n].to_quaternion().inverted()@V((.28*a,a,b))
+        loc=V([spring.step(fn+'.'+str(j),clamp(force[j],-.008,.008),dt,24-j,0.8)[0] for j in range(3)])
+        if loc.length>.009:loc*=.009/loc.length
         setlocal(fn,None,loc)
     return bases
 class Springs:
-    def __init__(self):self.data={}
+    def __init__(self):self.data={};self.history={}
+    def acceleration(self,n,pos,dt):
+        previous,velocity=self.history.get(n,(pos.copy(),V((0,0,0))))
+        v=(pos-previous)/dt;acc=(v-velocity)/dt
+        self.history[n]=(pos.copy(),v)
+        if acc.length>60:acc*=60/acc.length
+        return acc
     def step(self,n,goal,dt,w,damping):
         x,v=self.data.get(n,(0.,0.))
         for _ in range(4):
@@ -328,7 +340,7 @@ CLIPS=[
 ]
 scene.render.fps=30;scene.render.fps_base=1
 rig.animation_data_create()
-manifest={'asset':'dungeon-rat','stage':'animation-review','modelRevision':3,'revision':1,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'fps':30,'bones':len(names),'baseBones':51,'tailBones':12,'secondaryFurBones':len(fur_parents),'boundMeshes':len(parts),'fur':{'body':groom_audit,'jaw':chin_audit,'method':'surface-nearest root skin weights, fixed roots, damped spring-bone tip deformation baked at 30Hz; not individual strand collision simulation'},'clips':[]}
+manifest={'asset':'dungeon-rat','stage':'animation-review','modelRevision':3,'revision':1,'modelSha256':hashlib.sha256(src.read_bytes()).hexdigest(),'fps':30,'bones':len(names),'baseBones':51,'tailBones':12,'secondaryFurBones':len(fur_parents),'boundMeshes':len(parts),'fur':{'body':groom_audit,'jaw':chin_audit,'method':'surface-nearest root skin weights, fixed roots, acceleration-driven damped spring-bone tip deformation baked at 30Hz; not individual strand collision simulation'},'clips':[]}
 actions=[]
 for kind,label,end,loop,dx,forward,events in CLIPS:
     spring=Springs();samples={n:[] for n in names};previous={}
