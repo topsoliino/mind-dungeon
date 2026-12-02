@@ -58,7 +58,7 @@ $('compare').onchange=e=>{$('stage').classList.toggle('compare',e.target.checked
 async function getJSON(url){try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)});return r.ok?await r.json():null}catch(e){return null}}
 async function findReference(ticket){
  const rev=manifest.animationRevision||0;
- if(!['sabre','archer'].includes(def.id))return;
+ if(!['sabre','archer','rat'].includes(def.id))return;
  for(let previous=rev-1;previous>=(def.id==='sabre'?3:1);previous--){
   for(const url of localOnly?[base]:[...new Set([base,raw+def.base+'/'])]){
    const m=await getJSON(url+'motion-v'+previous+'/manifest.json');
