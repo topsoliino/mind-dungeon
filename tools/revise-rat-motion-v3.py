@@ -50,7 +50,6 @@ def pelvis_delta(action,frame):
     pose=root_pose@root_rest.inverted()@pelvis_rest@bone_basis(action,'pelvis',frame)
     return pose@pelvis_rest.inverted()
 def neutral(kind,u,delta=None):
-    gait=kind in ('walk','run','backward','strafe')
     # A heavier tail hangs towards a low, gently curved distal section.
     # Tangents are generated from a descending arc, not from an arbitrary
     # blend with the original tightly curled rest shape.
@@ -155,8 +154,9 @@ for c in old['clips']:
     start=max(qangle(samples[n][0],neutral_q[n]) for n in names)
     finish=max(qangle(samples[n][-1],neutral_q[n]) for n in names)
     assert start<.1 and (kind=='death' or finish<.1),(kind,start,finish)
+    if c['loop']:
+        assert max(qangle(samples[n][0],samples[n][-1]) for n in names)<.1
     avg=lambda k,rows:sum(r[k] for r in rows)/len(rows)
-    mid=round(end*.60)
     if kind not in ('death','tail_sweep'):
         assert min(r['rearwardRatio'] for r in shapes)>.70,(kind,shapes)
         assert min(r['chordRatio'] for r in shapes)>.76,(kind,shapes)
