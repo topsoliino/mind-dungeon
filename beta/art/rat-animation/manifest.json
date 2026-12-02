@@ -2,7 +2,7 @@
   "asset": "dungeon-rat",
   "stage": "animation-review",
   "modelRevision": 3,
-  "revision": 1,
+  "revision": 2,
   "modelSha256": "93fddc5353eeb59f300de6f42dcc65cc35a4a3cbf5d772852bb1f490a51bfadc",
   "fps": 30,
   "bones": 69,
@@ -27,7 +27,49 @@
       "rootSecondaryWeight": 0,
       "tipSecondaryWeightMax": 0.625
     },
-    "method": "surface-nearest root skin weights, fixed roots, acceleration-driven damped spring-bone tip deformation baked at 30Hz; not individual strand collision simulation"
+    "method": "surface-nearest root skin weights, fixed roots, acceleration-driven damped spring-bone tip deformation baked at 30Hz; not individual strand collision simulation",
+    "materialRevision": {
+      "Coat fibre ash tips": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Coat fibre deep charcoal": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Coat fibre dirt brown": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Coat fibre guard hair": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Coat fibre slate": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Coat fibre weathered grey": {
+        "specularIORLevel": 0.10000000149011612,
+        "roughness": 0.9800000190734863,
+        "normalStrength": null
+      },
+      "Dark weathered charcoal undercoat": {
+        "specularIORLevel": 0.14000000059604645,
+        "roughness": 0.5,
+        "normalStrength": 0.26
+      },
+      "Muted grey-brown whisker": {
+        "specularIORLevel": 0.14000000059604645,
+        "roughness": 0.9399999976158142,
+        "normalStrength": null
+      }
+    }
   },
   "clips": [
     {
@@ -523,7 +565,17 @@
           0.0,
           0.0
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.24321928574993532,
+        "rearwardRatioV2": 0.904556886757812,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "bite",
@@ -664,7 +716,17 @@
           0.0,
           -0.14
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.10251691852040605,
+        "rearwardRatioV2": 0.9045568867578112,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "jump",
@@ -870,7 +932,17 @@
           0.0,
           -0.62
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1635101847308593,
+        "rearwardRatioV2": 0.905587380804441,
+        "minChordRatio": 0.9720676137926356,
+        "peakJointBendDeg": 12.72371010291205,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "jump_bite",
@@ -1096,7 +1168,17 @@
           0.0,
           -0.83
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1653975193841895,
+        "rearwardRatioV2": 0.9055895349816643,
+        "minChordRatio": 0.9720638304600506,
+        "peakJointBendDeg": 12.724315428427241,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "walk",
@@ -1312,7 +1394,17 @@
           0.0,
           -0.34
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9145007725238314,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.463325362504591,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "run",
@@ -1438,7 +1530,17 @@
           0.0,
           -0.45
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.27107556339951006,
+        "rearwardRatioV2": 0.9252733491577297,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 13.507826918686913,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "hit",
@@ -1574,7 +1676,17 @@
           0.0,
           0.09
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.10290619661873328,
+        "rearwardRatioV2": 0.9045568867578112,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "death",
@@ -1930,7 +2042,17 @@
           0.0,
           0.0
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 15.562487614857437,
+        "rearwardRatioV1": 0.19088338207729635,
+        "rearwardRatioV2": 0.2848176122016458,
+        "minChordRatio": 0.6384279381536685,
+        "peakJointBendDeg": 20.52401153130922,
+        "specialMidPosePreserved": true
+      }
     },
     {
       "id": "tail_sweep",
@@ -2206,7 +2328,17 @@
           0.0,
           0.0
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.31368353746409944,
+        "rearwardRatioV2": 0.4952365143682116,
+        "minChordRatio": 0.19596775696215143,
+        "peakJointBendDeg": 42.36974321419137,
+        "specialMidPosePreserved": true
+      }
     },
     {
       "id": "backward",
@@ -2422,7 +2554,17 @@
           0.0,
           0.28
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9137889352309575,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.378061549774383,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "strafe",
@@ -2638,7 +2780,17 @@
           0.3,
           0.0
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9149111064547715,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.515878545525961,
+        "specialMidPosePreserved": false
+      }
     },
     {
       "id": "back_jump",
@@ -2829,13 +2981,155 @@
           0.0,
           0.51
         ]
-      ]
+      ],
+      "tailAudit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1613339175800758,
+        "rearwardRatioV2": 0.9055848636891815,
+        "minChordRatio": 0.9720622903892194,
+        "peakJointBendDeg": 12.722035852791748,
+        "specialMidPosePreserved": false
+      }
     }
   ],
-  "glbSha256": "66311e248849e8443f2a88ea8f9c6a8f42939a7abc7e3096c34cd8df82645e7e",
-  "compressedBytes": 51088828,
+  "glbSha256": "d5c5094c269c9e01bba9c4cba58ef69116878f0897b20de9455a3ed3260d7cd9",
+  "compressedBytes": 51057753,
   "chunks": [
     "rat-animated.glb.gz"
   ],
-  "blendPublished": true
+  "blendPublished": true,
+  "versionLabel": "V2 \u2013 mattes Fell, freier Schwanz",
+  "previousRevision": 1,
+  "previousBlendSha256": "bb89cbed62da4b5be0ba15b384b7387b7e17c0546b9dbb04c0f9d8a4645c5397",
+  "tail": {
+    "method": "pelvis-relative cumulative rest curvature correction; shared neutral boundaries, smooth special pose envelopes",
+    "neutralEndpoint": true,
+    "runtimeCrossfadeSeconds": 0.18,
+    "deathRetainsFinalPose": true,
+    "tailSweepRetainsMidPose": true,
+    "audits": {
+      "idle": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.24321928574993532,
+        "rearwardRatioV2": 0.904556886757812,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      },
+      "bite": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.10251691852040605,
+        "rearwardRatioV2": 0.9045568867578112,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      },
+      "jump": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1635101847308593,
+        "rearwardRatioV2": 0.905587380804441,
+        "minChordRatio": 0.9720676137926356,
+        "peakJointBendDeg": 12.72371010291205,
+        "specialMidPosePreserved": false
+      },
+      "jump_bite": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1653975193841895,
+        "rearwardRatioV2": 0.9055895349816643,
+        "minChordRatio": 0.9720638304600506,
+        "peakJointBendDeg": 12.724315428427241,
+        "specialMidPosePreserved": false
+      },
+      "walk": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9145007725238314,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.463325362504591,
+        "specialMidPosePreserved": false
+      },
+      "run": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.27107556339951006,
+        "rearwardRatioV2": 0.9252733491577297,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 13.507826918686913,
+        "specialMidPosePreserved": false
+      },
+      "hit": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.10290619661873328,
+        "rearwardRatioV2": 0.9045568867578112,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 11.752018363282062,
+        "specialMidPosePreserved": false
+      },
+      "death": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 15.562487614857437,
+        "rearwardRatioV1": 0.19088338207729635,
+        "rearwardRatioV2": 0.2848176122016458,
+        "minChordRatio": 0.6384279381536685,
+        "peakJointBendDeg": 20.52401153130922,
+        "specialMidPosePreserved": true
+      },
+      "tail_sweep": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.31368353746409944,
+        "rearwardRatioV2": 0.4952365143682116,
+        "minChordRatio": 0.19596775696215143,
+        "peakJointBendDeg": 42.36974321419137,
+        "specialMidPosePreserved": true
+      },
+      "backward": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9137889352309575,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.378061549774383,
+        "specialMidPosePreserved": false
+      },
+      "strafe": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.2536402710000298,
+        "rearwardRatioV2": 0.9149111064547715,
+        "minChordRatio": 0.9761718944496955,
+        "peakJointBendDeg": 12.515878545525961,
+        "specialMidPosePreserved": false
+      },
+      "back_jump": {
+        "nonTailCurvesUnchanged": true,
+        "startNeutralErrorDeg": 0.0,
+        "endNeutralErrorDeg": 0.0,
+        "rearwardRatioV1": 0.1613339175800758,
+        "rearwardRatioV2": 0.9055848636891815,
+        "minChordRatio": 0.9720622903892194,
+        "peakJointBendDeg": 12.722035852791748,
+        "specialMidPosePreserved": false
+      }
+    }
+  }
 }
