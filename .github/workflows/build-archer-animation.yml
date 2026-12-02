@@ -41,21 +41,21 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: .archer-cache
-          key: archer-motion-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: archer-motion-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            archer-motion-v1-${{ runner.os }}-
+            archer-motion-v2-${{ runner.os }}-
       - name: Bind approved model and bake twelve actions
         timeout-minutes: 35
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          git fetch --depth=1 origin 23eb35fbbee8a8d22ab0917a869c3fa59839b61c
+          git fetch --depth=1 origin d8ffc41dbea1038fc4e564b0e2fcef7c27614399
           blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/animate-archer-rebirth.py
       - uses: actions/cache/save@v4
         if: always()
         with:
           path: .archer-cache
-          key: archer-motion-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: archer-motion-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify actual GLB skins, animations, shot markers and source
         run: |
           python3 - <<'PY'
@@ -64,8 +64,8 @@ jobs:
           p=Path('beta/art/archer-animation')
           m=json.loads((p/'manifest.json').read_text())
           assert m['modelRevision']==4
-          assert m['revision']==2
-          assert len(m['preservedClips'])==7
+          assert m['revision']==3
+          assert set(m['preservedClips'])=={'idle','kneel','back_roll','death'}
           assert m['modelSha256']==hashlib.sha256(Path('beta/art/archer-rebirth/archer-skeleton.blend').read_bytes()).hexdigest()
           b=gzip.decompress((p/'archer-animated.glb.gz').read_bytes())
           n,k=struct.unpack_from('<II',b,12)
@@ -89,10 +89,18 @@ jobs:
                   assert check['minBowElbowAngleDeg']>=165, (name,check)
                   assert check['minDrawElbowRearM']>0, (name,check)
                   assert check['maxPreReleaseNockErrorM']<.025,(name,check)
+                  assert check['aimHoldFrames']>=11,(name,check)
+                  print('Shot chest clearance',name,check['minDrawHandChestClearanceRatio'])
               for e in events:
                   assert e['frame']-1 in clips[name]['audit']['heldArrowFrames']
                   assert e['frame'] not in clips[name]['audit']['heldArrowFrames']
           assert next(e for e in clips['angled_shot']['events'] if e['name']=='release')['aimYawDeg']==45
+          for name in ('walk','run'):
+              g=clips[name]['audit']['gait']
+              assert g['rightArmLeftLegCorrelation']>.70 and g['leftArmRightLegCorrelation']>.70,(name,g)
+              assert min(g['minRightElbowDeg'],g['minLeftElbowDeg'])>155,(name,g)
+          fall=clips['hit_ground']['audit']['floorEndPose']
+          assert fall['torsoVerticalM']<.15 and max(fall['headZ'],fall['chestZ'],fall['pelvisZ'])<.30,fall
           for a in d['animations']:
               assert len(a['channels'])>=60,a['name']
           for name in ('archer-animated.blend','archer-animated.glb.gz','manifest.json','ANATOMY-LICENSE.txt'):
@@ -157,7 +165,7 @@ jobs:
           changed=()
           for clip in ${{ matrix.clips }}; do
             case "$clip" in
-              quick_shot|kneel|rapid_fire|roll_shot|angled_shot) changed+=("$clip");;
+              walk|run|quick_shot|rapid_fire|roll_shot|angled_shot|hit|hit_ground) changed+=("$clip");;
               *) cp "beta/art/archer-animation/motion/iso/$clip.mp4" motion/iso/
                  cmp "beta/art/archer-animation/motion/iso/$clip.mp4" "motion/iso/$clip.mp4";;
             esac
@@ -183,20 +191,20 @@ jobs:
           pattern: archer-motion-batch-*
           merge-multiple: true
           path: beta/art/archer-animation/motion/iso
-      - name: Archive the exact V1 review before replacing videos
+      - name: Archive the exact V2 review before replacing videos
         run: |
-          git fetch --depth=1 origin 23eb35fbbee8a8d22ab0917a869c3fa59839b61c
-          mkdir -p beta/art/archer-animation/motion-v1
-          git archive 23eb35fbbee8a8d22ab0917a869c3fa59839b61c beta/art/archer-animation/motion | tar -x -C /tmp
-          cp -a /tmp/beta/art/archer-animation/motion/. beta/art/archer-animation/motion-v1/
+          git fetch --depth=1 origin d8ffc41dbea1038fc4e564b0e2fcef7c27614399
+          mkdir -p beta/art/archer-animation/motion-v2
+          git archive d8ffc41dbea1038fc4e564b0e2fcef7c27614399 beta/art/archer-animation/motion | tar -x -C /tmp
+          cp -a /tmp/beta/art/archer-animation/motion/. beta/art/archer-animation/motion-v2/
           python3 - <<'PY'
           import json
           from pathlib import Path
           p=Path('beta/art/archer-animation')
           m=json.loads((p/'manifest.json').read_text())
-          assert json.loads((p/'motion-v1/manifest.json').read_text())['animationRevision']==1
+          assert json.loads((p/'motion-v2/manifest.json').read_text())['animationRevision']==2
           for clip in m['preservedClips']:
-              assert (p/'motion-v1/iso'/(clip+'.mp4')).read_bytes()==(p/'motion/iso'/(clip+'.mp4')).read_bytes(),clip
+              assert (p/'motion-v2/iso'/(clip+'.mp4')).read_bytes()==(p/'motion/iso'/(clip+'.mp4')).read_bytes(),clip
           PY
       - name: Validate video dimensions, duration and frame count
         run: |
@@ -225,8 +233,8 @@ jobs:
           for f in beta/art/archer-animation/motion/iso/*.mp4; do
             clip=$(basename "$f" .mp4)
             case "$clip" in
-              quick_shot|kneel|rapid_fire|roll_shot|angled_shot) ;;
-              *) cp "beta/art/archer-animation/motion-v1/iso/$clip.webm" "${f%.mp4}.webm"; continue;;
+              walk|run|quick_shot|rapid_fire|roll_shot|angled_shot|hit|hit_ground) ;;
+              *) cp "beta/art/archer-animation/motion-v2/iso/$clip.webm" "${f%.mp4}.webm"; continue;;
             esac
             node_modules/@ffmpeg-installer/linux-x64/ffmpeg -hide_banner -loglevel error -y -i "$f" -an -c:v libvpx -crf 12 -b:v 0 -deadline good -cpu-used 4 -pix_fmt yuv420p "${f%.mp4}.webm"
           done
@@ -296,7 +304,7 @@ jobs:
             cp -a /tmp/archer-motion/. beta/art/archer-animation/
             git add beta/art/archer-animation/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish archer V2 shooting pose revision and preserve exact V1 archive"
+            git commit -m "Publish archer V3 gait, aiming and grounded hit revision; preserve four accepted clips"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
