@@ -15,9 +15,9 @@ model_sha=hashlib.sha256(src.read_bytes()).hexdigest()
 out=ROOT/'beta/art/archer-animation';out.mkdir(parents=True,exist_ok=True)
 cache=Path(os.environ.get('ARCHER_CACHE_DIR',str(ROOT/'.archer-cache')));cache.mkdir(parents=True,exist_ok=True)
 FPS=30
-REVISION=2
-CHANGED={'quick_shot','kneel','rapid_fire','roll_shot','angled_shot'}
-V1_REF='23eb35fbbee8a8d22ab0917a869c3fa59839b61c'
+REVISION=3
+CHANGED={'walk','run','quick_shot','rapid_fire','roll_shot','angled_shot','hit','hit_ground'}
+PREVIOUS_REF='d8ffc41dbea1038fc4e564b0e2fcef7c27614399'
 def smooth(t):
     t=max(0.,min(1.,t));return t*t*(3-2*t)
 def lerp(a,b,u):return a+(b-a)*u
@@ -53,18 +53,18 @@ code=Path(__file__).read_text()
 rig_key=hashlib.sha256((model_sha+bpy.app.version_string+code.split('# RIG_READY')[0]).encode()).hexdigest()[:24]
 rig_path=cache/('rig-'+rig_key+'.blend')
 meta_path=cache/('rig-'+rig_key+'.json')
-if REVISION==2:
+if REVISION>=2:
     # V1 already contains the exact bound meshes, deform hierarchy and
     # original actions. Open that immutable published master directly:
     # library appends can rename datablocks on collision and lose the
     # identity of the action being preserved.
     import subprocess,tempfile
-    old_manifest=json.loads(subprocess.check_output(['git','show',V1_REF+':beta/art/archer-animation/manifest.json']))
-    assert old_manifest['revision']==1 and old_manifest['modelSha256']==model_sha
+    old_manifest=json.loads(subprocess.check_output(['git','show',PREVIOUS_REF+':beta/art/archer-animation/manifest.json']))
+    assert old_manifest['revision']==2 and old_manifest['modelSha256']==model_sha
     with tempfile.TemporaryDirectory() as tmp:
         old=Path(tmp)/'v1.blend'
         with old.open('wb') as stream:
-            subprocess.run(['git','show',V1_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
+            subprocess.run(['git','show',PREVIOUS_REF+':beta/art/archer-animation/archer-animated.blend'],stdout=stream,check=True)
         pinned_rig_sha=hashlib.sha256(old.read_bytes()).hexdigest()
         bpy.ops.wm.open_mainfile(filepath=str(old))
     rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
@@ -74,7 +74,7 @@ if REVISION==2:
     # that Blender may uniquify on append. Capture the existing action objects.
     tracks={tr.name:tr.strips[0].action for tr in rig.animation_data.nla_tracks if len(tr.strips)==1}
     expected={c['id'] for c in old_manifest['clips']}
-    assert set(tracks)==expected,('V1 track IDs',sorted(tracks),sorted(expected))
+    assert set(tracks)==expected,('V2 track IDs',sorted(tracks),sorted(expected))
     assert len(set(tracks.values()))==len(expected)
     original_actions={n:a for n,a in tracks.items() if n not in CHANGED}
     rig.animation_data.action=None
@@ -87,7 +87,7 @@ if REVISION==2:
         action.name=n;action.use_fake_user=True
         assert action.name==n,(n,action.name)
     rig_key=hashlib.sha256((model_sha+pinned_rig_sha+bpy.app.version_string).encode()).hexdigest()[:24]
-    print('OPENED EXACT V1 RIG',pinned_rig_sha,'PRESERVED',sorted(original_actions),flush=True)
+    print('OPENED EXACT V2 RIG',pinned_rig_sha,'PRESERVED',sorted(original_actions),flush=True)
 elif rig_path.exists() and meta_path.exists():
     print('CACHE HIT rig',rig_key,flush=True)
     bpy.ops.wm.open_mainfile(filepath=str(rig_path));rig=next(o for o in bpy.context.scene.objects if o.type=='ARMATURE')
@@ -245,14 +245,14 @@ CLIPS=[
  ('idle','Idle',96,True,[]),
  ('walk','Laufen',36,True,[ev('right_contact',0),ev('left_contact',18)]),
  ('run','Rennen',24,True,[ev('right_contact',0),ev('left_contact',12)]),
- ('quick_shot','Schnellschuss aus dem Lauf',39,False,[ev('quiver_take',10),ev('nock',19),ev('release',25,aimYawDeg=0,drawFraction=.58),ev('recover',39)]),
+ ('quick_shot','Schnellschuss aus dem Lauf',57,False,[ev('quiver_take',10),ev('nock',20),ev('aim_hold',29),ev('release',43,aimYawDeg=0,drawFraction=.58),ev('recover',57)]),
  ('kneel','Scharfschützenpose einnehmen',36,False,[ev('knee_contact',25),ev('aim_ready',34)]),
- ('rapid_fire','Scharfschützenpose: Dreiersalve',93,False,[ev(n,f,**extra) for k in range(3) for n,f,extra in [('quiver_take',k*29+6,{}),('nock',k*29+14,{}),('release',k*29+21,{'aimYawDeg':0,'drawFraction':.80,'shotIndex':k+1})]]),
+ ('rapid_fire','Scharfschützenpose: Dreiersalve',135,False,[ev(n,f,**extra) for k in range(3) for n,f,extra in [('quiver_take',k*44+7,{}),('nock',k*44+16,{}),('aim_hold',k*44+24,{}),('release',k*44+35,{'aimYawDeg':0,'drawFraction':.80,'shotIndex':k+1})]]),
  ('back_roll','Rückwärtsrolle',36,False,[ev('roll_start',6),ev('ground_contact',18),ev('recover',34)]),
- ('roll_shot','Rückwärtsrolle + Schnellschuss',75,False,[ev('roll_start',6),ev('ground_contact',18),ev('quiver_take',46),ev('nock',55),ev('release',61,aimYawDeg=0,drawFraction=.58)]),
- ('angled_shot','Geneigter 45°-Schuss aus dem Knien',42,False,[ev('quiver_take',10),ev('nock',20),ev('release',29,aimYawDeg=45,bowCantDeg=22,drawFraction=.85)]),
+ ('roll_shot','Rückwärtsrolle + Schnellschuss',93,False,[ev('roll_start',6),ev('ground_contact',18),ev('quiver_take',46),ev('nock',56),ev('aim_hold',65),ev('release',79,aimYawDeg=0,drawFraction=.58)]),
+ ('angled_shot','Geneigter 45°-Schuss aus dem Knien',62,False,[ev('quiver_take',10),ev('nock',21),ev('aim_hold',31),ev('release',48,aimYawDeg=45,bowCantDeg=22,drawFraction=.85)]),
  ('hit','Trefferreaktion',21,False,[ev('impact',3)]),
- ('hit_ground','Treffer + zu Boden fallen',51,False,[ev('impact',3),ev('ground_contact',31)]),
+ ('hit_ground','Treffer + zu Boden fallen',60,False,[ev('impact',3),ev('ground_contact',30),ev('settled',51)]),
  ('death','Tod + Zerfall',78,False,[ev('impact',3),ev('separate',29),ev('settled',74)])
 ]
 def idle_pose(t=0):
@@ -265,10 +265,16 @@ def locomotion(p,t,d,run,weight=1):
     for side in ('R','L'):
         y,z,pitch=gait(t,d,run,side);sig=-1 if side=='R' else 1
         p['feet'][side]=p['feet'][side].lerp(V((sig*.155,y,z)),u);p['pitch'][side]=pitch*u
-    # Bow side has a controlled pendulum; free arm swings from shoulder.
-    sw=sin(phase);p['grip']=p['grip'].lerp(V((.40,.07+.105*sw,.90+.025*cos(phase))),u)
-    p['bowS']=unit((0,-1,.10+.13*sw));p['bowN']=unit((0,.10+.13*sw,1))
-    p['right']=p['right'].lerp(V((-.37,.19*sw,.92+.08*max(0,-sw))),u)
+    # Use the actual opposite-foot displacement, not two arms driven by
+    # the same oscillator. Shoulders lead, nearly straight elbows follow.
+    p['gaitArms']={}
+    for side,opposite in [('R','L'),('L','R')]:
+        y,_,_=gait(t,d,run,opposite)
+        # Negative Y is forward. Opposite foot forward => this arm forward.
+        sw=max(-1.,min(1.,y/(.38 if run else .28)))
+        p['gaitArms'][side]=(u*sw,u,run)
+    p['twist']=u*.10*(p['gaitArms']['L'][0]-p['gaitArms']['R'][0])
+    p['hip_yaw']=-p['twist']*.65
 def kneel_pose(p,k):
     p['kneel']=k;p['drop']=lerp(p['drop'],.415,k);p['lean']=lerp(p['lean'],.13,k);p['twist']=-.58*k;p['hip_yaw']=-.16*k
     p['feet']['R']=p['feet']['R'].lerp(V((-.16,.36,.025)),k);p['pitch']['R']=.70*k
@@ -279,7 +285,10 @@ def kneel_pose(p,k):
     p['nockOffset']=.045*k
     p['shootExtend']=.52*k;p['shootAlign']=k;p['headYaw']=0.
     p['twist']=lerp(p['twist'],-1.17,k)
-def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0):
+def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0,hold=None):
+    hold=hold if hold is not None else release-12
+    p['gaitArms']={}
+    p['aimHolding']=hold<=f<release
     # The approved character reference calls for a long bow-side silhouette,
     # a shoulder-height draw and a rearward draw elbow held through release.
     u=smooth((f-start)/max(1,take-start))
@@ -298,8 +307,8 @@ def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0):
     p['shootAlign']=align
     # Lower the reach while the arrow approaches the string; complete
     # extension together with the draw, then hold the silhouette steady.
-    p['shootExtend']=sample([(start,ready),(take,.12 if not kn else .30),(nock,.28),(release-3,1),(release+2,1),(end,ready)],f)
-    p['draw']=sample([(start,0),(nock,0),(release-3,strength),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(min(end,release+8),0),(end,0)],f)
+    p['shootExtend']=sample([(start,ready),(take,.12 if not kn else .30),(nock,.28),(hold,1),(release+2,1),(end,ready)],f)
+    p['draw']=sample([(start,0),(nock,0),(hold,strength),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(min(end,release+8),0),(end,0)],f)
     p['nockOffset']=.045*raisebow
     p['holdDraw']=strength;p['releaseFollow']=smooth((f-release)/2)
     if f<take:
@@ -328,22 +337,41 @@ def profile(kind,f,end):
         phase=2*pi*f/end;p['drop']+=.008*sin(phase);p['lean']+=.012*sin(phase);p['grip'].z+=.009*sin(phase);p['right'].y+=.012*sin(phase)
     elif kind in ('walk','run'):locomotion(p,t,end/FPS,kind=='run')
     elif kind=='quick_shot':
-        locomotion(p,t,1.20,False,1-.48*sin(pi*f/end)**2)
-        p['pos'].y=-.82*f/end;firing(p,f,0,10,19,25,39,.58)
+        # A moving entry followed by a brief planted aiming beat.
+        move=sample([(0,1),(16,.85),(29,0),(43,0),(57,.85)],f)
+        locomotion(p,t,1.20,False,move)
+        p['pos'].y=sample([(0,0),(19,-.60),(29,-.82),(43,-.82),(57,-1.12)],f)
+        firing(p,f,0,10,20,43,57,.58,hold=29)
     elif kind=='kneel':kneel_pose(p,smooth(f/30))
     elif kind=='rapid_fire':
-        kneel_pose(p,1);k=min(2,int(f//29));start=k*29
-        firing(p,f,start,start+6,start+14,start+21,start+29,.80,kn=1)
+        kneel_pose(p,1);k=min(2,int(f//44));start=k*44
+        firing(p,f,start,start+7,start+16,start+35,start+44,.80,kn=1,hold=start+24)
     elif kind=='angled_shot':
-        kneel_pose(p,1);firing(p,f,0,10,20,29,42,.85,45,22,1)
+        kneel_pose(p,1);firing(p,f,0,10,21,48,62,.85,45,22,1,hold=31)
     elif kind in ('back_roll','roll_shot'):
         if f<=36:rolling(p,f)
         else:
-            p['pos'].y=1.55;firing(p,f,36,46,55,61,75,.58)
+            p['pos'].y=1.55;firing(p,f,36,46,56,79,93,.58,hold=65)
     elif kind=='hit':
-        p['lean']=sample([(0,.025),(3,-.24),(7,-.31),(13,.11),(21,.025)],f)
-        p['drop']=sample([(0,.025),(5,.10),(10,.13),(21,.025)],f);p['twist']=sample([(0,0),(5,.24),(11,-.10),(21,0)],f)
-        p['grip'].y+=.14*sin(pi*f/end);p['right'].x-=.11*sin(pi*f/end);p['jaw']=.15*sin(pi*f/end)
+        # Sharp first-frame recoil, asymmetrical shoulder snap, then settle.
+        p['lean']=sample([(0,.025),(2,-.12),(4,-.49),(7,-.34),(12,.14),(16,-.05),(21,.025)],f)
+        p['drop']=sample([(0,.025),(4,.16),(9,.19),(15,.045),(21,.025)],f)
+        p['twist']=sample([(0,0),(4,.48),(8,.25),(13,-.17),(21,0)],f)
+        p['hip_yaw']=p['twist']*.30
+        p['pos'].y=sample([(0,0),(3,.035),(8,.19),(14,.22),(21,.22)],f)
+        impact=sample([(0,0),(4,1),(10,.6),(21,0)],f)
+        p['grip']+=V((.09,.22,.07))*impact;p['right']+=V((-.17,.13,.16))*impact;p['jaw']=.32*impact
+    elif kind=='hit_ground':
+        # A whole-body fall: recoil, knees buckle, hips descend, torso
+        # rotates as a rigid chain, back strikes the floor, then settles.
+        p['drop']=sample([(0,.025),(4,.14),(12,.34),(21,.58),(30,.77),(34,.745),(43,.78),(60,.78)],f)
+        p['roll']=sample([(0,0),(4,-.12),(12,-.50),(21,-1.05),(30,-pi/2),(34,-1.49),(43,-pi/2),(60,-pi/2)],f)
+        p['lean']=sample([(0,.025),(4,-.24),(12,-.13),(22,.06),(30,0),(34,.045),(43,0),(60,0)],f)
+        p['twist']=sample([(0,0),(5,.34),(15,.18),(30,0),(60,0)],f)
+        p['pos'].y=sample([(0,0),(5,.10),(15,.38),(30,.66),(60,.69)],f)
+        p['fallBlend']=smooth((f-9)/21);p['jaw']=.30*sample([(0,0),(4,1),(25,.8),(43,.2)],f)
+        p['feet']['R']=V((-.16,-.18,.0));p['feet']['L']=V((.16,-.28,0.))
+        p['grip']=V((.49,.08,.91-p['drop']*.60));p['right']=V((-.47,.12,.92-p['drop']*.60))
     elif kind in ('hit_ground','death'):
         f=min(f,29 if kind=='death' else end)
         p['drop']=sample([(0,.025),(4,.15),(13,.40),(28,.78),(34,.74),(51,.79)],f)
@@ -385,12 +413,19 @@ def body(kind,f,end):
             e=k+unit(transform((-.16,.38,.14))-k)*lengths[sh]
             knee=knee.lerp(k,p['kneel']);knee=a+unit(knee-a)*lengths[th]
             ankle=knee+unit(ankle.lerp(e,p['kneel'])-knee)*lengths[sh]
+        if p.get('fallBlend',0.)>0:
+            k=p['fallBlend'];sig=-1 if side=='R' else 1
+            floorGoal=pos+V((sig*.17,-.76 if side=='R' else -.79,.105))
+            floorPole=pos+V((sig*.18,-.34,.40))
+            knee,ankle=solve(a,goal.lerp(floorGoal,k),lengths[th],lengths[sh],pole.lerp(floorPole,k))
         limb(th,a,knee,tumble,tumble@V((1,0,0)));update()
         limb(sh,knee,ankle,tumble,tumble@V((1,0,0)));update()
         setworld(ft,ankle,orient(rot(pitch,0,-.04 if side=='R' else .04)));update()
     # Left hand is always rigidly coupled to the same approved bow socket.
     # Aim using two orthogonal axes; no independent bow teleport or mirroring.
     bq=tumble@bow_orientation(p['bowS'],p['bowN'])
+    if p.get('fallBlend',0.)>0:
+        bq=blendq(bq,bow_orientation(V((0,-1,0)),V((0,0,1))),p['fallBlend'])
     desired_grip=transform(p['grip'])
     desired_wrist=desired_grip-bq@(G-heads['hand.L'])
     def arm(side,target,hq):
@@ -410,7 +445,13 @@ def body(kind,f,end):
             reach=lengths[up]+lengths[fore]-.0013
             # Blend the wrist from the original carry into the aimed line.
             near=reach*(.42+.58*ext)
-            aimed=a+aimF*near
+            # Keep the entire nock line outside the anterior chest plane.
+            # The bow remains rigidly held and points in the authored direction.
+            chestForward=posed_q('chest')@V((0,-1,0))
+            frontSide=unit(chestForward-aimF*chestForward.dot(aimF),aimSide)
+            lateral=.185-(a-head('chest')).dot(frontSide)-(bq@(G-heads['hand.L'])).dot(frontSide)
+            lateral=max(-near*.55,min(near*.64,lateral))
+            aimed=a+aimF*sqrt(max(.001,near*near-lateral*lateral))+frontSide*lateral
             target=V(target).lerp(aimed,align)
             pole=a+V((0,0,-.45))+aimSide*.05
         elif side=='R' and p['right_mode'] in ('nock','release'):
@@ -418,12 +459,30 @@ def body(kind,f,end):
             # The hand is constrained by the animated string landmark.
             rearPole=a+aimB*.65+aimSide*.21+V((0,0,.055))
             pole=pole.lerp(rearPole,align)
-        e,w=solve(a,target,lengths[up],lengths[fore],pole)
-        segment(up,a,e,chestq);update();segment(fore,e,w,chestq);update()
+        if p.get('fallBlend',0.)>0:
+            k=p['fallBlend'];target=V(target).lerp(pos+V((sig*.58,.35,.13)),k)
+            pole=pole.lerp(pos+V((sig*.51,.20,.26)),k)
+        if side in p.get('gaitArms',{}):
+            sw,k,running=p['gaitArms'][side]
+            # Shoulder-led motion. Both arms stay long, with only a mild
+            # elbow bend rather than an artificial 90-degree swing.
+            angle=(.66 if running else .39)*sw
+            d=unit((sig*.13,sin(angle),-cos(angle)))
+            bend=(.17 if running else .105)+.08*max(0.,-sw)
+            fd=unit((sig*.115,sin(angle-bend),-cos(angle-bend)))
+            e=a+d*lengths[up];w=e+fd*lengths[fore]
+            segment(up,a,e,Quaternion());update();segment(fore,e,w,Quaternion());update()
+            # Preserve approved palm-to-body orientation and bow socket.
+            hq=posed_q(fore)@rot(.018,0,0)
+        else:
+            e,w=solve(a,target,lengths[up],lengths[fore],pole)
+            segment(up,a,e,chestq);update();segment(fore,e,w,chestq);update()
         setworld(hand,w,hq);update()
         return w
     arm('L',desired_wrist,bq)
     grip=worldpoint('hand.L',G)
+    # The bow orientation follows the actual swinging wrist.
+    bq=posed_q('hand.L')
     assert (grip-head('bow')).length<.001,('Bow grip',grip,head('bow'))
     # Bend segmented limbs while maintaining a constant string length.
     # The draw value changes the string nock distance. Reconstruct the
@@ -465,14 +524,30 @@ def body(kind,f,end):
     rqaim=bq
     rqreach=tumble@rot(-2.10,.14,-.20)
     extraction=stock_tail-stock_dir*.24
+    chestQ=posed_q('chest');front=chestQ@V((0,-1,0));right=chestQ@V((-1,0,0));C=head('chest')
+    shoulder=head('upper_arm.R')
+    # Soft exterior corridor, using a chest-local elliptical volume. Keep
+    # the extraction and recovery wrist outside the ribs; do not move the
+    # nock independently from the bow while the arrow is attached.
+    def outside(v):
+        local=chestQ.inverted()@(V(v)-C)
+        if -.22<local.z<.27:
+            r=sqrt((local.x/.225)**2+(local.y/.195)**2)
+            if r<1:
+                if r<.001:local.y=-.195
+                else:local.x/=r;local.y/=r
+                return C+chestQ@local
+        return V(v)
     if mode=='reach':
-        rq=blendq(rq0,rqreach,u);pinch=(free+rq0@(PINCH-heads['hand.R'])).lerp(stock_tail,u)
-        target=pinch-rq@(PINCH-heads['hand.R'])
+        rq=blendq(rq0,rqreach,u)
+        origin=free+rq0@(PINCH-heads['hand.R'])
+        pinch=sample([(0,origin),(.45,shoulder+right*.23+V((0,0,.03))),(.80,stock_tail+right*.11+V((0,0,.11))),(1,stock_tail)],u)
+        target=outside(pinch-rq@(PINCH-heads['hand.R']))
     elif mode=='extract':
         rq=blendq(rqreach,rqaim,u)
         # Pass above shoulder on withdrawal, not straight through skull.
-        pinch=sample([(0,stock_tail),(.35,extraction),(.64,stock_tail.lerp(nock,.52)+V((-.17,0,.14))),(1,nock)],u)
-        target=pinch-rq@(PINCH-heads['hand.R'])
+        pinch=sample([(0,stock_tail),(.32,extraction),(.63,shoulder+right*.18+front*.18+V((0,0,.15))),(.83,nock+front*.09+V((0,0,.045))),(1,nock)],u)
+        target=outside(pinch-rq@(PINCH-heads['hand.R']))
     elif mode=='nock':
         rq=rqaim;target=nock-rq@(PINCH-heads['hand.R'])
     elif mode=='release':
@@ -481,7 +556,7 @@ def body(kind,f,end):
         # with it. Hold the pre-release anchor, then follow through.
         anchor=grip+bowN*(BRACE+.66*p.get('holdDraw',0.))+bowS*p.get('nockOffset',0.)
         follow=anchor+bowN*.045*p.get('releaseFollow',0.)
-        target=(follow-rqaim@(PINCH-heads['hand.R'])).lerp(free,u)
+        target=outside((follow-rqaim@(PINCH-heads['hand.R'])).lerp(free,u))
     arm('R',target,rq)
     actual=worldpoint('hand.R',PINCH)
     # If the arm reach is clamped, keep the arrow on the actual fingers
@@ -498,7 +573,11 @@ def body(kind,f,end):
     elbowAngle=180-math.degrees(math.acos(max(-1.,min(1.,upper.dot(lower)))))
     rearAxis=tumble@(Q((0,0,1),p['aim'])@V((0,1,0)))
     elbowRear=(head('forearm.R')-head('chest')).dot(rearAxis)
-    p['audit']={'bowElbowAngleDeg':elbowAngle,'drawElbowRearM':elbowRear,'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
+    rightUp=unit(head('forearm.R')-head('upper_arm.R'));rightLow=unit(head('hand.R')-head('forearm.R'))
+    rightElbow=180-math.degrees(math.acos(max(-1.,min(1.,rightUp.dot(rightLow)))))
+    localPinch=chestQ.inverted()@(actual-C)
+    chestClearance=sqrt((localPinch.x/.225)**2+(localPinch.y/.195)**2) if -.22<localPinch.z<.27 else 2.
+    p['audit']={'aimHolding':p.get('aimHolding',False),'draw':draw,'chestClearanceRatio':chestClearance,'leftArmSwingY':head('hand.L').y-head('upper_arm.L').y,'rightArmSwingY':head('hand.R').y-head('upper_arm.R').y,'leftFootY':head('foot.L').y-pos.y,'rightFootY':head('foot.R').y-pos.y,'rightElbowAngleDeg':rightElbow,'pelvisZ':head('pelvis').z,'chestZ':head('chest').z,'headZ':head('head').z,'torsoVerticalM':abs(head('head').z-head('pelvis').z),'bowElbowAngleDeg':elbowAngle,'drawElbowRearM':elbowRear,'gripError':(head('bow')-grip).length,'nockHandError':(actual-nock).length if mode=='nock' else 0.,'stringLength':(nock-lo).length+(nock-hi).length,'arrowVisible':state=='held','arrowHidden':state=='hidden','root':list(pos),'kneeZ':head('shin.R').z}
     return p
 # Damped world-space spring bones with capsule and floor constraints. Long
 # robe layers, embroidery and hems share their existing two-segment weights.
@@ -555,7 +634,7 @@ def scatter(f,data):
         pts=[target+aim@(tails[n]-heads[n]),target]
         target.z+=max(0,.035-min(v.z for v in pts))
         setworld(n,target,aim);update()
-manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V2 – gestreckter Bogenarm','preservedClips':[],'changedClips':sorted(CHANGED),'fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
+manifest={'stage':'animation-review','modelRevision':4,'revision':REVISION,'versionLabel':'V3 – Bewegung, Zielhaltung und Bodensturz','preservedClips':[],'changedClips':sorted(CHANGED),'fps':FPS,'modelSha256':model_sha,'modelGLBSha256':source_manifest['glbSha256'],'rigBones':len(rest),'skinnedMeshes':len(merged),'cloth':'damped spring-bone solver, capsule and ground proxies, five substeps; not full cloth FEM','bow':'eight flex segments, dynamic two-part string, exact grip socket','arrow':bind_meta,'clips':[]}
 actions=[]
 # The exact original actions were retained while opening the pinned V1 rig.
 preserved=[c[0] for c in CLIPS if c[0] not in CHANGED]
@@ -565,7 +644,7 @@ for kind,label,end,loop,events in CLIPS:
     if kind not in CHANGED:
         action=original_actions[kind];action.use_fake_user=True
         actions.append(action);manifest['clips'].append(old_clips[kind]);manifest['preservedClips'].append(kind)
-        print('PRESERVED EXACT V1 ACTION',kind,flush=True);continue
+        print('PRESERVED EXACT V2 ACTION',kind,flush=True);continue
     started=time.monotonic();action=bpy.data.actions.new(kind);action.use_fake_user=True
     rig.animation_data.action=None
     samples={n:[] for n in deform};audits=[];first={};previous={};cloth=Cloth();death_data=None
@@ -614,11 +693,19 @@ for kind,label,end,loop,events in CLIPS:
     release_checks=[]
     for e in events:
         if e['name']!='release':continue
-        f=e['frame'];held=audits[f-2:f];window=audits[f-2:f+1]
-        check={'frame':f,'minBowElbowAngleDeg':min(a['bowElbowAngleDeg'] for a in window),'minDrawElbowRearM':min(a['drawElbowRearM'] for a in window),'maxPreReleaseNockErrorM':max(a['nockHandError'] for a in held)}
+        f=e['frame'];hold_start=f-1
+        while hold_start>0 and audits[hold_start-1]['aimHolding']:hold_start-=1
+        held=audits[hold_start:f];window=held+audits[f:f+1]
+        check={'frame':f,'minBowElbowAngleDeg':min(a['bowElbowAngleDeg'] for a in window),'minDrawElbowRearM':min(a['drawElbowRearM'] for a in window),'maxPreReleaseNockErrorM':max(a['nockHandError'] for a in held),'aimHoldFrames':len(held),'minDrawHandChestClearanceRatio':min(a['chestClearanceRatio'] for a in held)}
         print('RELEASE POSE AUDIT',kind,json.dumps(check),flush=True)
         release_checks.append(check)
     clip['audit']['releasePoseChecks']=release_checks
+    if kind in ('walk','run'):
+        def corr(a,b):
+            x=[r[a] for r in audits[:-1]];y=[r[b] for r in audits[:-1]];mx=sum(x)/len(x);my=sum(y)/len(y)
+            return sum((u-mx)*(v-my) for u,v in zip(x,y))/max(1e-8,sqrt(sum((u-mx)**2 for u in x)*sum((v-my)**2 for v in y)))
+        clip['audit']['gait']={'rightArmLeftLegCorrelation':corr('rightArmSwingY','leftFootY'),'leftArmRightLegCorrelation':corr('leftArmSwingY','rightFootY'),'minRightElbowDeg':min(a['rightElbowAngleDeg'] for a in audits),'minLeftElbowDeg':min(a['bowElbowAngleDeg'] for a in audits)}
+    if kind=='hit_ground':clip['audit']['floorEndPose']={k:audits[-1][k] for k in ('pelvisZ','chestZ','headZ','torsoVerticalM')}
     manifest['clips'].append(clip)
     print('BAKED',kind,end+1,'frames',round(time.monotonic()-started,2),clip['audit'],flush=True)
 for action in actions:
