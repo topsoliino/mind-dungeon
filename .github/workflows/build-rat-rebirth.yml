@@ -15,7 +15,7 @@ concurrency:
 jobs:
   model:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Validate source
@@ -55,15 +55,17 @@ jobs:
           assert k==0x4e4f534a
           d=json.loads(b[20:20+n])
           m=json.loads((p/'manifest.json').read_text())
-          assert m['revision']==2 and m['asset']=='dungeon-rat'
+          assert m['revision']==3 and m['asset']=='dungeon-rat'
           assert not m['animated'] and not d.get('animations') and not d.get('skins')
-          assert m['referenceSha256']=='231d9f6d7aae80b785f43a4db4c54e132987c3369cb1f5008ea703a6848b80c6'
+          assert m['referenceSha256']=='a208d8bf98f349a91851140f8661b90e28e831eb09a4deda7384e23fabf05568'
           assert m['digitCount']==18 and m['whiskers']==44 and m['tailAnnuli']==72
           assert m['plannedBones']>=50 and m['bodyVertices']>10000 and m['furFibres']>80000 and m['guardHairs']>10000
           assert m['bodyBaldPatches']==0 and m['jawFurFibres']>1500
           assert set(m['eyeSeating'])=={'L','R'}
-          assert all(.008<=v['centerInsetM']<=.012 and 0<v['maxCapAboveOriginalM']<.007 for v in m['eyeSeating'].values())
-          assert m['hairPaletteSRGB'][0]=='20252a'
+          assert all(.014<v['socketDepthM']<.034 and v['surfaceInsetM']>.005 and v['externalGlobeObjects']==0 for v in m['eyeSeating'].values())
+          assert m['bodyLengthWorld']>1.20 and m['trunkExtensionM']==.22 and m['foreUpperRadiusM']<.05 and m['hindUpperRadiusM']<.08
+          assert set(m['wristFurCounts'])=={'fore.L','fore.R','hind.L','hind.R'} and min(m['wristFurCounts'].values())>1000
+          assert m['hairPaletteSRGB'][0]=='24272a'
           names=[v.get('name','') for v in d['nodes']]
           assert sum(v.startswith('Concave pinna ') for v in names)==2
           assert sum(v.startswith('Articulated toe ') for v in names)==18
@@ -71,11 +73,12 @@ jobs:
           assert sum(v.startswith('Tapered tactile whisker ') for v in names)==44
           assert 'Continuous sculpted rat body' in names and 'Dense undercoat and longer guard hairs' in names
           assert 'Short jaw and chin coat' in names
-          assert sum(v.startswith('Recessed globe ') for v in names)==2
-          assert sum(v.startswith('Surface fitted orbital eyelids ') for v in names)==2
-          assert not any(v.startswith('Eye socket ') for v in names)
+          assert sum(v.startswith('Embedded ocular surface ') for v in names)==2
+          assert sum(v.startswith('Continuous orbital skin and eyelids ') for v in names)==2
+          assert not any(v.startswith(('Eye socket ','Recessed globe ','Amber globe ','Dark pupil ')) for v in names)
+          assert sum('anatomical paw ' in v for v in names)==4
           assert len(d.get('materials',[]))>=12 and len(d.get('images',[]))>=20
-          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','eye-study.png','coat-study.png','paw-study.png','tail-study.png','anatomy-study.png'):
+          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','eye-study.png','coat-study.png','paw-study.png','hind-paw-study.png','tail-study.png','anatomy-study.png','cranial-study.png'):
               assert (p/f).stat().st_size>10000,f
           (p/'rat-model.glb.gz').write_bytes(gzip.compress(b,compresslevel=5,mtime=0))
           m['glbSha256']=hashlib.sha256(b).hexdigest()
@@ -119,6 +122,10 @@ jobs:
             await page.screenshot({path:'rat-atelier.png',timeout:90000});
             await page.locator('[data-view="eye"]').click();
             await page.screenshot({path:'rat-atelier-eye.png',timeout:90000});
+            await page.locator('[data-view="paws"]').click();
+            await page.screenshot({path:'rat-atelier-forepaw.png',timeout:90000});
+            await page.locator('[data-view="hind-paws"]').click();
+            await page.screenshot({path:'rat-atelier-hindpaw.png',timeout:90000});
             await page.locator('[data-view="iso"]').click();
             await page.locator('#layers input').nth(1).uncheck();
             await page.screenshot({path:'rat-atelier-anatomy.png',timeout:90000});
@@ -146,7 +153,7 @@ jobs:
             cp -a /tmp/rat-model/. beta/art/rat-rebirth/
             git add beta/art/rat-rebirth/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish independent rat V2 reference model atelier assets"
+            git commit -m "Publish independent rat V3 reference model atelier assets"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
