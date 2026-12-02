@@ -119,10 +119,10 @@ def tube(name,points,radii,mat,col,bind,sides=12,aspect=1.):
         a=d.cross(V((0,1,0)))
         if a.length<.05:a=d.cross(V((1,0,0)))
         a.normalize();b=d.cross(a).normalized()
-        r=radii[i] if isinstance(radii,(list,tuple)) else radii
+        r=float(radii[i] if isinstance(radii,(list,tuple,np.ndarray)) else radii)
         for j in range(sides):
             ang=2*pi*j/sides
-            verts.append(p+r*(a*cos(ang)+b*sin(ang)*aspect));uv.append((j/sides,i/max(1,len(pts)-1)))
+            verts.append(p+(a*cos(ang)+b*sin(ang)*float(aspect))*r);uv.append((j/sides,i/max(1,len(pts)-1)))
     faces=[(i*sides+j,i*sides+(j+1)%sides,(i+1)*sides+(j+1)%sides,(i+1)*sides+j) for i in range(len(pts)-1) for j in range(sides)]
     faces += [tuple(reversed(range(sides))),tuple((len(pts)-1)*sides+j for j in range(sides))]
     return mesh(name,verts,faces,mat,col,bind,uv)
@@ -354,8 +354,9 @@ for sig in (-1,1):
         a=V((sig*(.030+.014*rng.random()),-.52+.065*rng.random(),.144+.035*rng.random()))
         length=.083+.072*rng.random()
         d=V((sig*(.73+.22*rng.random()),-.42+.38*rng.random(),rng.uniform(-.25,.25))).normalized()
-        pts=[a+d*length*t+V((0,.020*t*t,-.027*t*t)) for t in np.linspace(0,1,10)]
-        taper('Tapered tactile whisker '+str(sig)+' '+str(i),pts,[.0011*(1-t)**.75+.00010 for t in np.linspace(0,1,10)],hairmats[5 if i%4==0 else 3],detailcol,'head',7)
+        ts=[float(t) for t in np.linspace(0,1,10)]
+        pts=[a+d*(length*t)+V((0,.020*t*t,-.027*t*t)) for t in ts]
+        taper('Tapered tactile whisker '+str(sig)+' '+str(i),pts,[.0011*(1-t)**.75+.00010 for t in ts],hairmats[5 if i%4==0 else 3],detailcol,'head',7)
         whiskers+=1
 # Blueprint for later quadruped IK, spinal articulation, ears, jaw and tail.
 bones={}
