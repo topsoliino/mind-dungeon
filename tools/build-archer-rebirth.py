@@ -16,7 +16,7 @@ bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene
 V=Vector
 parts=[]
-REVISION=3
+REVISION=4
 HEAD_DROP=.032
 def collection(name):
     c=bpy.data.collections.new(name); scene.collection.children.link(c); return c
@@ -456,8 +456,9 @@ ell('Worn leather utility pouch',(-.181,-.060,.94),(.062,.044,.091),leather,equi
 ribbon('Utility pouch flap',[(-.225,-.100,1.00),(-.18,-.112,.993),(-.135,-.100,.998)],.043,leather,equipment,'pelvis')
 ell('Pouch iron closure',(-.18,-.119,.98),(.009,.004,.009),iron,equipment,'pelvis',14)
 # Continuous tapered, rounded D-section birch longbow; 1.63m tip separation.
-grip=V((.433,-.047,.930));axis=V((.095,.015,.995)).normalized()
-front=V((0,-1,0));front=(front-axis*front.dot(axis)).normalized()
+grip=V((.433,-.047,.930));axis=V((0,-1,0))
+# Horizontal carry: string plane above the stave.
+front=V((0,0,-1))
 lateral=axis.cross(front).normalized()
 def bow_center(t):
     return grip+axis*(.815*t)-front*(.175*abs(t)**2.1)
@@ -493,7 +494,7 @@ bones['bow.limb.upper']=(grip,bow_center(1),'bow')
 bones['bow.limb.lower']=(grip,bow_center(-1),'bow')
 bones['bowstring.upper']=(nockhi,stringmid,'bow')
 bones['bowstring.lower']=(nocklo,stringmid,'bow')
-bones['bowstring.nock']=(stringmid,stringmid+V((0,.06,0)),'bow')
+bones['bowstring.nock']=(stringmid,stringmid+V((0,0,.06)),'bow')
 # Hollow back quiver with diagonal harness and ten individual fletched arrows.
 qb=V((.13,.205,.99));qt=V((-.24,.245,1.57));qa=(qt-qb).normalized()
 qx=qa.cross(V((0,1,0))).normalized();qy=qa.cross(qx).normalized()
@@ -609,13 +610,35 @@ def limb_fit(keys,a,b,width_factor=1):
         transverse=q@V(((v.x-mid.x)*scale*width_factor,(v.y-mid.y)*scale*width_factor,0))
         return a.lerp(b,t)+transverse
     return f
+hand_frames={}
 for side in ('R','L'):
     sig=-1 if side=='R' else 1
     for g,bn in [('arm','upper_arm'),('forearm','forearm'),('thigh','thigh'),('shin','shin')]:
         k=g+side;a,b,_=bones[bn+'.'+side];fits[k]=limb_fit(groups[k],a,b)
-    # Whole hands preserve carpals and finger geometry, feet preserve tarsal anatomy.
-    x=sig*.421
-    fits['hand'+side]=fitting(groups['hand'+side],(x-.043,-.080,.816),(x+.043,.015,.997))
+    # Anatomical palmar orientation from carpals and metacarpals.
+    from mathutils import Matrix
+    prefix='left-' if side=='L' else 'right-'
+    def hc(name):return sum(oriented[prefix+name],V((0,0,0)))/len(oriented[prefix+name])
+    wrist0=(hc('scaphoid')+hc('lunate'))*.5
+    palm0=sum([hc(n+'-metacarpal-bone') for n in ('second','third','fourth','fifth')],V((0,0,0)))/4
+    srcD=(palm0-wrist0).normalized()
+    across=hc('second-metacarpal-bone')-hc('fifth-metacarpal-bone')
+    across=(across-srcD*across.dot(srcD)).normalized()
+    srcP=srcD.cross(across).normalized()
+    if srcP.dot(hc('pisiform')-hc('triquetral'))<0:srcP=-srcP
+    srcW=srcD.cross(srcP).normalized()
+    wrist=V(bones['hand.'+side][0])
+    D=V((sig*.12,0,-1)).normalized()
+    P=V((-sig,0,0));P=(P-D*P.dot(D)).normalized()
+    W=D.cross(P).normalized()
+    R=Matrix((D,P,W)).transposed()@Matrix((srcD,srcP,srcW))
+    extent=max((v-wrist0).dot(srcD) for k in groups['hand'+side] for v in oriented[k])
+    scale=.158/max(extent,.0001)
+    def handfit(v,R=R,scale=scale,wrist=wrist,wrist0=wrist0,D=D):
+        return wrist+D*.005+R@((v-wrist0)*scale)
+    fits['hand'+side]=handfit
+    hand_frames[side]={'D':D,'P':P,'W':W,'wrist':wrist}
+    bones['hand.'+side]=(wrist,wrist+D*.066,'forearm.'+side)
     x=sig*.155
     fits['foot'+side]=fitting(groups['foot'+side],(x-.047,-.209,.012),(x+.047,.058,.116))
 # Remove all procedural osteology, including the cartoon emissive eyes.
@@ -644,6 +667,80 @@ for k,(o,pts) in atlas.items():
     new=mesh(name,verts,faces,cartilage if ('cartilage' in k or 'disc' in k) else bone,anatomy,bind)
     new['source_structure']=k
     bpy.data.objects.remove(o,do_unlink=True)
+# Pose individual anatomical phalanges, preserving their rigid geometry.
+hand_audit={}
+def pose_hand(side):
+    frame=hand_frames[side];D,P,W=frame['D'],frame['P'],frame['W']
+    prefix='left-' if side=='L' else 'right-'
+    lookup={o.get('source_structure'):o for o in parts if o.get('source_structure')}
+    digits=('thumb','index-finger','middle-finger','ring-finger','little-finger')
+    metanames=('first','second','third','fourth','fifth')
+    mcp=[];finger_ends=[]
+    def verts(o):return [o.matrix_world@v.co for v in o.data.vertices]
+    def centroid(o):
+        a=verts(o);return sum(a,V((0,0,0)))/len(a)
+    thumb_cross=W if (centroid(lookup[prefix+'second-metacarpal-bone'])-centroid(lookup[prefix+'first-metacarpal-bone'])).dot(W)>0 else -W
+    for digit,dname in enumerate(digits):
+        segments=('proximal','distal') if digit==0 else ('proximal','middle','distal')
+        objs=[lookup[prefix+dname+'-'+seg+'-phalanx'] for seg in segments]
+        meta=lookup[prefix+metanames[digit]+'-metacarpal-bone']
+        centers=[centroid(o) for o in objs]
+        previous=centroid(meta);parent='hand.'+side;last=None
+        for j,o in enumerate(objs):
+            vs=verts(o);c=centers[j]
+            xyz=np.array([tuple(v-c) for v in vs])
+            _,_,vh=np.linalg.svd(xyz,full_matrices=False)
+            old=V(vh[0]).normalized()
+            direction=(centers[j+1]-c) if j+1<len(objs) else c-previous
+            if old.dot(direction)<0:old=-old
+            projs=[(v-c).dot(old) for v in vs]
+            lo,hi=float(np.quantile(projs,.025)),float(np.quantile(projs,.975))
+            base=c+old*lo;length=hi-lo
+            if last is None:
+                last=base
+                if digit:mcp.append(base.copy())
+            if side=='L':
+                if digit==0:
+                    aim=(D*.40+P*.84+thumb_cross*.36).normalized() if j==0 else (D*.12+P*.50+thumb_cross*.85).normalized()
+                else:
+                    ang=math.radians((32,105,159)[j]+(digit-2)*3)
+                    aim=(D*cos(ang)+P*sin(ang)).normalized()
+            else:
+                if digit==0:aim=(old+P*.16).normalized()
+                else:
+                    ang=math.radians((8,19,29)[j]+(digit-2)*2)
+                    aim=(D*cos(ang)+P*sin(ang)).normalized()
+            rot=old.rotation_difference(aim)
+            inverse=o.matrix_world.inverted()
+            for v,world in zip(o.data.vertices,vs):v.co=inverse@(last+rot@(world-base))
+            o.data.update()
+            key='finger.%d.%d.%s'%(digit,j,side)
+            end=last+aim*(length+.001)
+            bones[key]=(last,end,parent)
+            o['rig_target']=key
+            parent=key;last=end;previous=c
+        finger_ends.append(last.copy())
+    knuckles=sum(mcp,V((0,0,0)))/len(mcp)
+    hand_audit[side]={'palmInwardDot':float(P.dot(V((-1 if side=='L' else 1,0,0)))),'knuckles':list(knuckles),'fingertips':[list(p) for p in finger_ends]}
+    return knuckles,D,P,W
+pose_hand('R')
+knuckles,D,P,W=pose_hand('L')
+# Centre the handle within the curled fingers; nocking point is separate.
+new_grip=knuckles+D*.023+P*.024
+shift=new_grip-grip
+for o in parts:
+    if str(o.get('rig_target','')).startswith('bow'):
+        inv=o.matrix_world.inverted()
+        for v in o.data.vertices:v.co=inv@(o.matrix_world@v.co+shift)
+        o.data.update()
+for key in list(bones):
+    if key.startswith('bow'):
+        h,t,p=bones[key];bones[key]=(V(h)+shift,V(t)+shift,p)
+grip=new_grip
+stringmid+=shift;nocklo+=shift;nockhi+=shift
+bow_audit={'grip':list(grip),'stringMid':list(stringmid),'staveAxis':list(axis),'stringUp':list((stringmid-grip).normalized()),'braceHeight':float((stringmid-grip).length),'socketParent':'hand.L'}
+assert bow_audit['stringUp'][2]>.99 and all(v['palmInwardDot']>.95 for v in hand_audit.values())
+print('HAND AND BOW SOCKETS',json.dumps({'hands':hand_audit,'bow':bow_audit}),flush=True)
 # Fit a closed, anatomically sized boot to the actual imported feet.
 def closed_boot(side):
     sig=-1 if side=='R' else 1;x0=sig*.155
@@ -839,6 +936,9 @@ bpy.ops.object.mode_set(mode='EDIT')
 for name,(a,b,p) in bones.items():
     eb=arm.edit_bones.new(name);eb.head=a;eb.tail=b
     if p:eb.parent=arm.edit_bones[p]
+    if name=='bow':eb.align_roll(V((0,0,1)))
+    elif name.startswith('hand.'):
+        eb.align_roll(hand_frames[name[-1]]['P'])
 bpy.ops.object.mode_set(mode='OBJECT');rig.show_in_front=True;rig.hide_set(True);rig.hide_render=True
 missing=sorted(set(o['rig_target'] for o in parts)-set(bones))
 assert not missing,missing
@@ -881,7 +981,9 @@ review('back-study.png',(-2,6,2.2),(0,.03,.98),2.65)
 review('head-study.png',(1.5,-4,2.3),(0,.0,1.62),.65,(768,768))
 review('boots-study.png',(2,-4,.65),(0,-.04,.12),.65,(768,768))
 review('mantle-detail.png',(-3,5,1.7),(0,.17,.80),1.25,(768,960))
-review('bow-study.png',(2,-5,1.4),(.45,-.03,.94),1.92,(640,1000))
+review('bow-study.png',(4,-2,2.1),(grip.x,grip.y,grip.z),1.95,(960,640))
+review('grip-study.png',(3,-2,1.65),tuple(grip),.32,(800,800))
+review('grip-inward-study.png',(-3,-2,1.55),tuple(grip),.32,(800,800))
 review('quiver-study.png',(-3,4,2.4),(-.10,.22,1.48),.98,(768,768))
 for o in parts:
     o.hide_render=o.users_collection[0]!=anatomy
@@ -895,4 +997,4 @@ review('skull-three-quarter.png',(2,-4,2.1),(delta.x,delta.y,1.708+delta.z),.33,
 for o in parts:o.hide_render=False
 
 print('MODEL REVIEW:',len(parts),'separate mesh parts;',len(bones),'planned bones')
-(out/'manifest.json').write_text(json.dumps({'stage':'model-review','asset':'skeleton-archer','headwear':False,'weapon':'birch longbow','bowLengthWorld':1.63,'clothPalette':'slate blue','reference':'skelett_bogenschütze_im_ruinenkorridor.png','revision':REVISION,'headDropWorld':HEAD_DROP,'jointSeating':contact_audit,'bootMeasurements':boot_measurements,'closedBoots':2,'mantleOrnament':'woven indigo border, muted gold lozenges and silver-grey stitches','ribPairs':len(rib_names)//2,'heightWorld':1.9,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','skullObjects':1,'skullSourceStructures':len(sources),'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
+(out/'manifest.json').write_text(json.dumps({'stage':'model-review','asset':'skeleton-archer','headwear':False,'weapon':'birch longbow','bowLengthWorld':1.63,'clothPalette':'slate blue','reference':'skelett_bogenschütze_im_ruinenkorridor.png','revision':REVISION,'headDropWorld':HEAD_DROP,'jointSeating':contact_audit,'handPose':hand_audit,'bowSocket':bow_audit,'bootMeasurements':boot_measurements,'closedBoots':2,'mantleOrnament':'woven indigo border, muted gold lozenges and silver-grey stitches','ribPairs':len(rib_names)//2,'heightWorld':1.9,'anatomySource':'BodyParts3D / OrganUI','anatomyLicense':'CC-BY-SA-2.1-JP','skullObjects':1,'skullSourceStructures':len(sources),'meshParts':len(parts),'plannedBones':len(bones),'animated':False,'materials':len([m for m in bpy.data.materials if m.use_nodes])},indent=2))
