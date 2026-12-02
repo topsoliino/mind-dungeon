@@ -34,14 +34,48 @@ const bone=n=>{
 };
 const root=bone('root'),bow=bone('bow'),nock=bone('bowstring.nock');
 const mixer=new T.AnimationMixer(model.scene),actions=Object.fromEntries(model.animations.map(c=>[c.name,mixer.clipAction(c)]));
-let current=null,base=new T.Vector3();
+let current=null,base=new T.Vector3(),timeOrigin=0;
+const timeOrigins=new Map();
 const point=b=>{scene.updateMatrixWorld(true);return offset.worldToLocal(b.getWorldPosition(new T.Vector3()))};
-function pose(t){current.enabled=true;current.time=Math.min(t,current.getClip().duration);mixer.update(0);scene.updateMatrixWorld(true)}
+// Blender NLA strips begin on frame 1. glTF samplers may keep that
+// timestamp (1/30 s) instead of rebasing to zero. Sample on the authored
+// frame grid relative to actual keyframe start, not raw glTF time zero.
+function pose(t){current.enabled=true;current.time=Math.min(Math.max(0,t+timeOrigin),current.getClip().duration);mixer.update(0);scene.updateMatrixWorld(true)}
+function timeRange(clip){
+ const tracks=clip.tracks.filter(t=>t.times.length);
+ return [Math.min(...tracks.map(t=>t.times[0])),Math.max(...tracks.map(t=>t.times[t.times.length-1]))];
+}
+function sampleRoot(spec,origin){
+ timeOrigin=origin;pose(0);base=point(root);
+ const motion=[];
+ for(let f=0;f<spec.sourceFrames;f++){
+  const t=f/30;pose(t);const p=point(root).sub(base);
+  motion.push([t,p.x,p.z]);
+ }
+ return motion;
+}
+function rootError(spec,motion){
+ return Math.max(...motion.map((r,i)=>Math.hypot(r[1]-spec.rootMotion[i][1],r[2]+spec.rootMotion[i][2])));
+}
+function alignTime(spec){
+ const clip=current.getClip(),[start,end]=timeRange(clip);
+ if(timeOrigins.has(spec.id)){timeOrigin=timeOrigins.get(spec.id);return}
+ // Prefer the actual first sampler timestamp. An exporter can also retain
+ // a constant leading frame; only accept an alternate alignment when the
+ // entire dense source root trajectory agrees, not just its end position.
+ const candidates=[...new Set([start,Math.max(0,end-spec.duration),0].map(t=>Math.round(t*1e7)/1e7))];
+ const results=candidates.map(origin=>({origin,error:rootError(spec,sampleRoot(spec,origin))}));
+ const accepted=results.find(r=>r.error<1e-4);
+ const track=clip.tracks.find(t=>t.name===root.name+'.position');
+ if(!accepted)throw Error('Root/time alignment failed '+JSON.stringify({id:spec.id,start,end,duration:clip.duration,candidates:results,rootTrack:track?{name:track.name,times:Array.from(track.times.slice(0,5)),values:Array.from(track.values.slice(0,15)),end:Array.from(track.values.slice(-3))}:null}));
+ timeOrigin=accepted.origin;timeOrigins.set(spec.id,timeOrigin);
+ console.log('Source time alignment',JSON.stringify({id:spec.id,start,end,origin:timeOrigin,maxRootError:accepted.error}));
+}
 function select(spec){
  if(!actions[spec.id])throw Error('Unknown action '+spec.id);
  current?.stop();current=actions[spec.id];
  current.reset().setLoop(T.LoopOnce,1);current.clampWhenFinished=true;current.play();current.paused=true;
- pivot.rotation.y=0;offset.position.set(0,0,0);pose(0);base=point(root);
+ pivot.rotation.y=0;offset.position.set(0,0,0);alignTime(spec);pose(0);base=point(root);
 }
 window.clipMeta=spec=>{
  select(spec);
@@ -62,7 +96,7 @@ window.clipMeta=spec=>{
   // gameplay integration must rotate it with the actor exactly once.
   releases.push({...e,sampledFrame:e.frame-1,grip:a.sub(r).toArray(),nock:b.sub(r).toArray(),direction:[d.x,d.z]});
  }
- return {motion,releases,groundFraction,field,cell,views};
+ return {motion,releases,groundFraction,field,cell,views,timeOrigin};
 };
 window.bakeAtlas=(spec,firstRow,rows,firstCol,columns)=>{
  select(spec);
