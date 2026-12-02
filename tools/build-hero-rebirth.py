@@ -171,7 +171,7 @@ for s in ('l','r'):
     eye.data.materials.append(iris);eye.data.materials.append(pupil)
     c=center('helper-'+s+'-eye');radius=max((Vector(v[i])-c).length for i in ids('helper-'+s+'-eye'))
     for poly in eye.data.polygons:
-        p=poly.center-c
+        p=sum((eye.data.vertices[i].co for i in poly.vertices),Vector((0,0,0)))/len(poly.vertices)-c
         if p.y<-.50*radius:
             r=math.hypot(p.x,p.z)
             if r<.52*radius:poly.material_index=1
@@ -193,6 +193,8 @@ def crop(g,name,zlo,zhi,mat,col,warp,sub=1,side=0):
     for f in groups[g]:
         poly=[(Vector(v[i]),uvs[u]) for i,u in f]
         if side and sum(p.x for p,t in poly)*side<=0:continue
+        # Exclude sleeves/hands of the full-body tights proxy from shorts.
+        if zlo>.7 and any(abs(p.x)>.285 for p,t in poly):continue
         poly=cut(cut(poly,zlo,True),zhi,False)
         if len(poly)<3:continue
         row=[];tex=[]
@@ -241,7 +243,7 @@ def cord(name,points,r,mat,col):
     for a,p in zip(sp.points,points):a.co=(*p,1)
     o=bpy.data.objects.new(name,cu);col.objects.link(o);o.data.materials.append(mat);o['review_layer']=col.name
     bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o;bpy.ops.object.convert(target='MESH');return bpy.context.object
-front=min(p.co.y for p in braies.data.vertices if abs(p.co.x)<.055 and p.co.z>1.04)-.008
+front=min(p.co.y for p in braies.data.vertices if abs(p.co.x)<.09 and p.co.z>1.025)-.008
 for s in (-1,1):
     pts=[(s*(.006+.026*sin(pi*t)),front-.008*sin(pi*t),waist_z-.012-.044*t) for t in np.linspace(0,1,25)]
     cord('Linen drawstring '+str(s),pts,.0022,binding,clothcol)
