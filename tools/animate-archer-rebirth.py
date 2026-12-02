@@ -239,6 +239,7 @@ def kneel_pose(p,k):
     p['grip']=p['grip'].lerp(V((.14,-.47,.96)),k)
     p['bowS']=unit(p['bowS'].lerp(V((0,0,1)),k));p['bowN']=unit(p['bowN'].lerp(V((0,1,0)),k))
     p['right']=p['right'].lerp(V((-.14,-.10,.95)),k)
+    p['nockOffset']=.045*k
 def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0):
     # Reach -> extraction -> nock -> draw -> release -> recover. 
     # Smooth ease between landmarks, sharp release and short string rebound.
@@ -253,7 +254,8 @@ def firing(p,f,start,take,nock,release,end,strength,angle=0,cant=0,kn=0):
     target=V((.15,0,1.32-.35*kn))+F*.50
     p['grip']=p['grip'].lerp(target,raisebow)
     p['twist']=lerp(p['twist'],-.60+yaw,raisebow);p['lean']=lerp(p['lean'],.08,raisebow)
-    p['draw']=sample([(start,0),(nock,0),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(release+8,0),(end,0)],f)
+    p['draw']=sample([(start,0),(nock,0),(release-1,strength),(release,0),(release+2,-.055),(release+5,.018),(min(end,release+8),0),(end,0)],f)
+    p['nockOffset']=.045*raisebow
     if f<take:
         p['right_mode']='reach';p['arrow_u']=u
     elif f<nock:
@@ -378,7 +380,7 @@ def body(kind,f,end):
             a=bent(sign*j/4);b=bent(sign*(j+1)/4)
             segment(n,a,b,bq,True)
         update()
-    nock=grip+bowN*brace
+    nock=grip+bowN*brace+bowS*p.get('nockOffset',0.)
     lo=bent(-.981);hi=bent(.981)
     segment('bowstring.lower',lo,nock,bq,True);segment('bowstring.upper',hi,nock,bq,True)
     setworld('bowstring.nock',nock,bq);update()
@@ -388,7 +390,7 @@ def body(kind,f,end):
     stock_dir=unit(stock_tip-stock_tail);rq0=posed_q('chest')
     mode=p['right_mode'];u=p['arrow_u'];rq=rq0
     free=transform(p['right']);target=free
-    aim_dir=-bowN
+    aim_dir=unit(grip+bowS*p.get('nockOffset',0.)-nock)
     # Orient right hand to face the string; orient extraction along the
     # quiver axis first, then move toward the nocking position.
     rqaim=bq
@@ -521,7 +523,7 @@ for kind,label,end,loop,events in CLIPS:
                 fc.keyframe_points.foreach_set('co',[v for i,row in enumerate(rows) for v in (float(i+1),row[offset+k])])
                 for pt in fc.keyframe_points:pt.interpolation='LINEAR'
                 fc.update()
-    for e in events:action.pose_markers.new(e['name']).frame=e['frame']+1
+    for e in events:action.pose_markers.new(e['name']+'_'+str(e['frame'])).frame=e['frame']+1
     actions.append(action)
     visible=[i for i,a in enumerate(audits) if a['arrowVisible']]
     clip={'id':kind,'label':label,'duration':end/FPS,'loop':loop,'frames':end+1,'events':events,'rootMotion':[[i/FPS,*a['root']] for i,a in enumerate(audits)],'audit':{'maxGripErrorM':max(a['gripError'] for a in audits),'maxNockHandErrorM':max(a['nockHandError'] for a in audits),'stringLengthRangeM':[min(a['stringLength'] for a in audits),max(a['stringLength'] for a in audits)],'minimumRightKneeZ':min(a['kneeZ'] for a in audits),'heldArrowFrames':visible}}
