@@ -10,3 +10,9 @@ Before modelling, reworking, rigging, animating, baking or integrating any new c
 - For animated isometric assets, prefer verified offline sprites with consistent facing, ground anchors, bounded shared caches and gameplay-synchronized events. Adapt sampling and direction counts to the asset; do not claim a sprite stress test proves whole-game performance.
 - Read the relevant existing generator/editor/runtime contracts before changing them. Do not silently deploy unapproved assets or overwrite accepted art. Report build, browser test, deployment, and actual visual verification separately.
 - Approved sabre reference: model V4, animation V5.3 (revision 8, exact original V4 run), successful 32-direction gameplay sprite review. Do not revert to primitive or old stylized geometry to reduce runtime load.
+
+## Repository access and implementation
+
+The user explicitly confirms that GitHub access for `topsoliino/mind-dungeon` is available and expects direct implementation. For implementation or repair requests, first inspect the connected GitHub tools and actually fetch the relevant repository files. Do not claim that access is unavailable without attempting the relevant operation. If a real authorization or tool error occurs, report that specific error accurately rather than substituting a generic implementation brief.
+
+For new opponents use the existing generated reference image before modelling; stop at each completed atelier (model, motion, gameplay sprite) and await explicit user approval before the next stage.
