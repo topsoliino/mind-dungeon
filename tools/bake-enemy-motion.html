@@ -10,8 +10,12 @@ const files=spec.kind==='packed'?[spec.glb]:settings.chunks.map(n=>def.base+'/'+
 const blobs=await Promise.all(files.map(async path=>{const r=await fetch('../beta/art/'+path);if(!r.ok)throw Error('Missing '+path);return r.blob()}));
 const data=await new Response(new Blob(blobs).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const gltf=await new GLTFLoader().parseAsync(data,'');
-const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(1);renderer.setSize(size,size);renderer.setClearColor(0x171615);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=T.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+// Supersample the rat coat in offline review only. The actual player remains native video.
+const scale=id==='rat'&&settings.revision>=2?1.5:1;
+const renderer=new T.WebGLRenderer({antialias:scale>1,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+const resolved=document.createElement('canvas');resolved.width=resolved.height=size;
+const resolve=resolved.getContext('2d',{alpha:false});resolve.imageSmoothingEnabled=true;resolve.imageSmoothingQuality='high';
+renderer.setPixelRatio(1);renderer.setSize(Math.round(size*scale),Math.round(size*scale));renderer.setClearColor(0x171615);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;renderer.outputColorSpace=T.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 const scene=new T.Scene(),half=spec.field/2,camera=new T.OrthographicCamera(-half,half,half,-half,.015,100);
 scene.add(new T.HemisphereLight(0xfff0df,0x69717d,2.1));
 for(const [color,power,x,y,z] of [[0xffe6ce,3,-3,4,5],[0xc5d7ff,2.3,3,3,-4],[0xffffff,.8,4,2,3]]){const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l)}
@@ -37,6 +41,7 @@ window.bakeFrame=t=>{
  if(!current)throw Error('Select clip');
  current.enabled=true;current.time=spec.kind==='packed'?clip[0]/settings.fps+Math.min(t,(clip[1]-1)/settings.fps):Math.min(t,current.getClip().duration);
  mixer.update(0);renderer.render(scene,camera);
+ if(scale>1){resolve.drawImage(renderer.domElement,0,0,size,size);return resolved.toDataURL('image/jpeg',.97).split(',')[1]}
  return renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];
 };
 window.bakeReady={clips:spec.kind==='packed'?Object.keys(settings.clips):Object.keys(actions),size};
