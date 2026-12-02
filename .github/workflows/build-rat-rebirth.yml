@@ -55,19 +55,27 @@ jobs:
           assert k==0x4e4f534a
           d=json.loads(b[20:20+n])
           m=json.loads((p/'manifest.json').read_text())
-          assert m['revision']==1 and m['asset']=='dungeon-rat'
+          assert m['revision']==2 and m['asset']=='dungeon-rat'
           assert not m['animated'] and not d.get('animations') and not d.get('skins')
           assert m['referenceSha256']=='231d9f6d7aae80b785f43a4db4c54e132987c3369cb1f5008ea703a6848b80c6'
           assert m['digitCount']==18 and m['whiskers']==44 and m['tailAnnuli']==72
-          assert m['plannedBones']>=50 and m['bodyVertices']>10000 and m['furFibres']>40000 and m['guardHairs']>5000
+          assert m['plannedBones']>=50 and m['bodyVertices']>10000 and m['furFibres']>80000 and m['guardHairs']>10000
+          assert m['bodyBaldPatches']==0 and m['jawFurFibres']>1500
+          assert set(m['eyeSeating'])=={'L','R'}
+          assert all(.008<=v['centerInsetM']<=.012 and 0<v['maxCapAboveOriginalM']<.007 for v in m['eyeSeating'].values())
+          assert m['hairPaletteSRGB'][0]=='20252a'
           names=[v.get('name','') for v in d['nodes']]
           assert sum(v.startswith('Concave pinna ') for v in names)==2
           assert sum(v.startswith('Articulated toe ') for v in names)==18
           assert sum(v.startswith('Curved horn claw ') for v in names)==18
           assert sum(v.startswith('Tapered tactile whisker ') for v in names)==44
           assert 'Continuous sculpted rat body' in names and 'Dense undercoat and longer guard hairs' in names
+          assert 'Short jaw and chin coat' in names
+          assert sum(v.startswith('Recessed globe ') for v in names)==2
+          assert sum(v.startswith('Surface fitted orbital eyelids ') for v in names)==2
+          assert not any(v.startswith('Eye socket ') for v in names)
           assert len(d.get('materials',[]))>=12 and len(d.get('images',[]))>=20
-          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','paw-study.png','tail-study.png','anatomy-study.png'):
+          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','eye-study.png','coat-study.png','paw-study.png','tail-study.png','anatomy-study.png'):
               assert (p/f).stat().st_size>10000,f
           (p/'rat-model.glb.gz').write_bytes(gzip.compress(b,compresslevel=5,mtime=0))
           m['glbSha256']=hashlib.sha256(b).hexdigest()
@@ -109,6 +117,9 @@ jobs:
             if(layers.length!==4||!layers.some(x=>x.includes('Fell'))||!layers.some(x=>x.includes('Pfoten')))throw Error('Missing layer controls');
             await page.locator('[data-view="iso"]').click();
             await page.screenshot({path:'rat-atelier.png',timeout:90000});
+            await page.locator('[data-view="eye"]').click();
+            await page.screenshot({path:'rat-atelier-eye.png',timeout:90000});
+            await page.locator('[data-view="iso"]').click();
             await page.locator('#layers input').nth(1).uncheck();
             await page.screenshot({path:'rat-atelier-anatomy.png',timeout:90000});
             console.log('Rat model atelier loaded',layers);
@@ -135,7 +146,7 @@ jobs:
             cp -a /tmp/rat-model/. beta/art/rat-rebirth/
             git add beta/art/rat-rebirth/
             if git diff --cached --quiet; then exit 0; fi
-            git commit -m "Publish independent rat V1 reference model atelier assets"
+            git commit -m "Publish independent rat V2 reference model atelier assets"
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
