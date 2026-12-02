@@ -17,7 +17,21 @@ const response=await fetch('../archer-bake-input/model.glb.gz');if(!response.ok)
 const model=await new GLTFLoader().parseAsync(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),'');
 offset.add(model.scene);
 model.scene.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
-const bone=n=>{const b=model.scene.getObjectByName(n);if(!b)throw Error('Missing bone '+n);return b};
+// GLTFLoader sanitizes runtime names for PropertyBinding (including dots).
+// The original glTF node name is retained in userData.name. Do not rename
+// objects after loading: animation track bindings use their sanitized names.
+const originalBones=new Map();
+model.scene.traverse(o=>{
+ if(!o.isBone)return;
+ const name=o.userData.name||o.name;
+ if(originalBones.has(name))throw Error('Duplicate original bone name '+name);
+ originalBones.set(name,o);
+});
+const bone=n=>{
+ const b=originalBones.get(n);
+ if(!b)throw Error('Missing original bone '+n+'; available: '+[...originalBones.keys()].join(', '));
+ return b;
+};
 const root=bone('root'),bow=bone('bow'),nock=bone('bowstring.nock');
 const mixer=new T.AnimationMixer(model.scene),actions=Object.fromEntries(model.animations.map(c=>[c.name,mixer.clipAction(c)]));
 let current=null,base=new T.Vector3();
@@ -78,5 +92,5 @@ window.bakeAtlas=(spec,firstRow,rows,firstCol,columns)=>{
  }
  return {visible,clipped,minMargin,data:canvas.toDataURL('image/webp',.94).split(',')[1]};
 };
-window.gameBakeReady={clips:Object.keys(actions),cell,views,field,targetHeight,groundFraction};
+window.gameBakeReady={clips:Object.keys(actions),cell,views,field,targetHeight,groundFraction,bones:[root,bow,nock].map(o=>({original:o.userData.name||o.name,runtime:o.name}))};
 </script>
