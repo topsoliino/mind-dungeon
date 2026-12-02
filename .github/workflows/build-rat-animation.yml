@@ -1,0 +1,169 @@
+name: Build rat V3 animation and rig atelier
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/animate-rat-rebirth.py
+      - beta/rat-motion-atelier.html
+      - .github/workflows/build-rat-animation.yml
+permissions:
+  contents: write
+concurrency:
+  group: rat-motion-review
+  cancel-in-progress: true
+jobs:
+  rig:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source
+        run: python3 -m py_compile tools/animate-rat-rebirth.py
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mind-dungeon/blender-4.3.2
+          key: blender-official-4.3.2-linux-x64-v1
+      - name: Provision pinned Blender
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$HOME/.cache/mind-dungeon/blender-4.3.2"
+          if ! test -x "$dir/blender"; then
+            mkdir -p "$dir"
+            archive=$(mktemp --suffix=.tar.xz)
+            trap 'rm -f "$archive"' EXIT
+            curl --fail --location --retry 2 --retry-max-time 180 --connect-timeout 15 --max-time 120 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o "$archive"
+            tar -xJf "$archive" --strip-components=1 -C "$dir"
+          fi
+          "$dir/blender" --version
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Skin original rat and bake 12 actions
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/animate-rat-rebirth.py
+      - name: Verify actual exported skeleton, root motion and secondary channels
+        run: |
+          python3 - <<'PY'
+          import json,struct,gzip,hashlib,math
+          from pathlib import Path
+          p=Path('beta/art/rat-animation')
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['modelRevision']==3 and m['modelSha256']==hashlib.sha256(Path('beta/art/rat-rebirth/rat-model.blend').read_bytes()).hexdigest()
+          assert m['baseBones']==51 and m['tailBones']==12 and m['secondaryFurBones']==18 and m['bones']==69
+          assert m['fur']['body']['fibres']==116379 and m['fur']['jaw']['fibres']==2985
+          assert m['fur']['body']['rootSecondaryWeight']==0
+          assert m['fur']['body']['p95RootSampleDistanceM']<.01
+          b=gzip.decompress(b''.join((p/f).read_bytes() for f in m['chunks']))
+          assert b[:4]==b'glTF' and hashlib.sha256(b).hexdigest()==m['glbSha256']
+          n,k=struct.unpack_from('<II',b,12)
+          assert k==0x4e4f534a
+          d=json.loads(b[20:20+n])
+          clips={c['id']:c for c in m['clips']}
+          assert set(clips)=={'idle','bite','jump','jump_bite','walk','run','hit','death','tail_sweep','backward','strafe','back_jump'}
+          assert set(clips)=={a['name'] for a in d['animations']}
+          assert len(d['animations'])==12 and max(len(s['joints']) for s in d['skins'])>=69
+          names={i:n.get('name','') for i,n in enumerate(d['nodes'])}
+          assert sum(n.startswith('fur.') for n in names.values())==18
+          assert sum(n.startswith('tail.') for n in names.values())==12
+          for a in d['animations']:
+              c=clips[a['name']]
+              assert c['frames']==round(c['duration']*30)+1
+              assert len(c['rootMotion'])==c['frames'] and all(math.isfinite(x) for r in c['rootMotion'] for x in r)
+              channels=a['channels']
+              assert len(channels)>=50,a['name']
+              assert any(names[ch['target']['node']].startswith('fur.') and ch['target']['path']=='translation' for ch in channels),a['name']
+              assert any(names[ch['target']['node']].startswith('tail.') and ch['target']['path']=='rotation' for ch in channels),a['name']
+          assert clips['walk']['rootMotion'][-1][2]<0 and clips['backward']['rootMotion'][-1][2]>0
+          assert clips['strafe']['rootMotion'][-1][1]>0 and clips['back_jump']['rootMotion'][-1][2]>0
+          assert any(e['name']=='bite' for e in clips['jump_bite']['events'])
+          assert any(e['name']=='sweep_hit' for e in clips['tail_sweep']['events'])
+          assert sum('skin' in n for n in d['nodes'])>=100
+          for f in m['chunks']:assert 0<(p/f).stat().st_size<95_000_000
+          print('VERIFIED',len(clips),'clips,',m['bones'],'bones,',m['fur'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rat-rig-motion-review
+          path: beta/art/rat-animation/
+          if-no-files-found: error
+  publish:
+    needs: rig
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rat-rig-motion-review
+          path: /tmp/rat-motion
+      - name: Publish isolated animation review, not live dungeon
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          if [ "$(stat -c%s /tmp/rat-motion/rat-animated.blend)" -ge 95000000 ]; then rm /tmp/rat-motion/rat-animated.blend; fi
+          for n in 1 2 3 4; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- beta/art/rat-rebirth/rat-model.blend tools/animate-rat-rebirth.py beta/rat-motion-atelier.html .github/workflows/build-rat-animation.yml; then
+              echo 'Source changed: refuse stale publication'; exit 1
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/rat-animation
+            cp -a /tmp/rat-motion/. beta/art/rat-animation/
+            git add beta/art/rat-animation/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish rat V3 quadruped rig, twelve actions and baked coat motion"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+  browser:
+    needs: rig
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rat-rig-motion-review
+          path: beta/art/rat-animation
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.51.1-${{ runner.os }}
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Verify real skinned model and motion selection
+        timeout-minutes: 10
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/rat-motion-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          try{
+            const page=await browser.newPage({viewport:{width:950,height:700}});
+            const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:8765/beta/rat-motion-atelier.html?test=1');
+            try{await page.waitForFunction(()=>window.ratMotionReady===true,null,{timeout:240000})}
+            catch(e){console.log('STATUS',await page.locator('#status').textContent());throw e}
+            const result=await page.evaluate(()=>{
+              const a=window.ratMotionAtelier;
+              return a.manifest.clips.map(c=>{a.select(c.id);a.seek(c.duration*.52);return a.stats()})
+            });
+            assert.equal(result.length,12);
+            assert(result.every(x=>x.skinned>=100&&x.furMeshes>0&&x.time>0));
+            for(const id of ['jump_bite','tail_sweep','death']){
+              const before=await page.evaluate(id=>{const a=window.ratMotionAtelier;a.select(id);a.seek(a.manifest.clips.find(c=>c.id===id).duration*.64);return a.stats().drawn},id);
+              await page.waitForFunction(before=>window.ratMotionAtelier.stats().drawn>before,before,{timeout:120000});
+              console.log('Rendered',id);
+            }
+            assert.deepEqual(errors,[]);
+          }finally{await browser.close()}
+          JS
