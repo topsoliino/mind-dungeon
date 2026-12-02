@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m py_compile tools/revise-hero-hands.py
+      - run: python3 -m py_compile tools/build-heroine-rebirth.py
       - uses: actions/cache@v4
         with:
           path: ~/.cache/mind-dungeon/blender-4.3.2
@@ -40,7 +40,7 @@ jobs:
           path: /tmp/mind-dungeon-hero-source
           key: hero-makehuman-a8bc2d54ff0ac92e78ff71431b1023eda42bf482
       - name: Build female anatomy, linen garments and hand studies
-        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/revise-hero-hands.py
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-heroine-rebirth.py
       - name: Verify static model, source provenance, textures and review renders
         run: |
           python3 - <<'PY'
@@ -131,7 +131,7 @@ jobs:
           cp -a beta/art/heroine-rebirth /tmp/hero-review-assets
           for n in 1 2 3 4; do
             git fetch origin main
-            if ! git diff --quiet "$base" origin/main -- tools/build-hero-rebirth.py tools/revise-hero-hands.py beta/hero-atelier.html beta/art/hero-rebirth .github/workflows/build-hero-rebirth.yml beta/art/heroine-rebirth; then
+            if ! git diff --quiet "$base" origin/main -- tools/build-heroine-rebirth.py beta/hero-atelier.html .github/workflows/build-heroine-rebirth.yml beta/art/heroine-rebirth; then
               echo 'Source changed; refuse stale model publication'; exit 1
             fi
             git reset --hard origin/main
