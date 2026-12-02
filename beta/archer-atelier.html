@@ -2,11 +2,11 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mind Dungeon | Skelettbogenschütze – Modellreview</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#171615;color:#e4ddd0;font:14px system-ui,sans-serif}header{padding:18px 24px;border-bottom:1px solid #49423b}h1{font-size:20px;margin:0 0 5px}p{line-height:1.55;color:#b9ada0}main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:80vh}#stage{position:relative;min-height:640px;touch-action:none}canvas{display:block;width:100%;height:100%;position:absolute}aside{padding:20px;background:#201e1c;border-left:1px solid #49423b}button,select,a.download{background:#302b25;color:#e4ddd0;border:1px solid #65584b;border-radius:4px;padding:9px 12px;font:inherit;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a:hover{background:#4b3b2c}fieldset{border:0;border-top:1px solid #49423b;padding:12px 0;margin:12px 0}legend{color:#d8b99a}label{display:block;margin:8px 0}#status{position:absolute;top:15px;left:15px;right:15px;pointer-events:none;background:#171615ba;padding:10px;border-radius:4px;z-index:2}#status:empty{display:none}#stats{font-size:12px}input[type=range]{width:100%}.buttons{display:flex;gap:6px;flex-wrap:wrap}@media(max-width:750px){main{grid-template-columns:1fr}#stage{min-height:65vh}aside{border-left:0}}
-</style></head><body><header><h1>Skelettbogenschütze / Modellstudie 02</h1><p>Mind Dungeon · Modellfreigabe vor Rigging und Animation</p></header>
+</style></head><body><header><h1>Skelettbogenschütze / Modellstudie 03</h1><p>Mind Dungeon · Modellfreigabe vor Rigging und Animation</p></header>
 <main><div id="stage"><img id="preview" alt="Blender-Kontrollrender" src="./art/archer-rebirth/front-study.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:1;pointer-events:none"><div id="status">Initialisiere 3D-Viewer …</div></div><aside><h2>Modell untersuchen</h2><p>Ziehen: drehen · Rechtsklick/Shift: verschieben · Mausrad oder Regler: zoomen.</p>
 <fieldset><legend>Ansichten</legend><div class="buttons"><button data-view="front">Vorne</button><button data-view="back">Hinten</button><button data-view="side">Seite</button><button data-view="iso">Isometrisch</button><button data-view="head">Schädel</button><button data-view="weapon">Langbogen</button><button data-view="quiver">Köcher</button><button data-view="boots">Schuhe</button><button data-view="mantle">Mantel</button><button data-view="reset">Reset</button></div><label>Zoom <input id="zoom" type="range" min="0.35" max="6" step=".025" value="3.55"></label></fieldset>
 <fieldset><legend>Material und Licht</legend><label>Darstellung <select id="mode"><option value="pbr">PBR-Texturen</option><option value="clay">Neutrales Tonmodell</option><option value="wire">Drahtgitter</option></select></label><label>Beleuchtung <select id="lighting"><option value="studio">Neutrales Studio</option><option value="dungeon">Kerkerlicht</option></select></label><label>Belichtung <input id="exposure" type="range" min=".5" max="2.2" step=".05" value="1.25"></label><label><input id="spin" type="checkbox"> Automatisch drehen</label></fieldset>
-<fieldset><legend>Bauteile</legend><div id="layers"></div></fieldset><p id="stats"></p><fieldset><legend>Quelldateien</legend><a class="download" href="./art/archer-rebirth/archer-skeleton.blend" download>Blender-Datei</a> <a class="download" href="./art/archer-rebirth/archer-skeleton.glb" download>GLB</a><p>Kontrollrender: <a href="./art/archer-rebirth/front-study.png">3/4</a> · <a href="./art/archer-rebirth/side-study.png">Seite</a> · <a href="./art/archer-rebirth/back-study.png">Rücken</a> · <a href="./art/archer-rebirth/head-study.png">Kopf</a> · <a href="./art/archer-rebirth/anatomy-study.png">Anatomie</a> · <a href="./art/archer-rebirth/anatomy-side.png">Thorax seitlich</a></p><p>Freigelegter Schädel: <a href="./art/archer-rebirth/skull-front.png">Front</a> · <a href="./art/archer-rebirth/skull-side.png">Profil</a> · <a href="./art/archer-rebirth/skull-three-quarter.png">3/4</a></p><p>Detailrender: <a href="./art/archer-rebirth/bow-study.png">Birkenlangbogen</a> · <a href="./art/archer-rebirth/quiver-study.png">Köcher und Pfeile</a></p><p>Neue Details: <a href="./art/archer-rebirth/boots-study.png?v=2">Schuhe</a> · <a href="./art/archer-rebirth/mantle-detail.png?v=2">Mantelstickerei</a></p><p>Statische Modellstudie. Keine Änderungen am spielbaren Skelett.</p><p><a href="./art/archer-rebirth/ANATOMY-LICENSE.txt" style="color:#d8b99a">Anatomiequelle und Lizenz (CC BY-SA 2.1 JP)</a></p></fieldset></aside></main>
+<fieldset><legend>Bauteile</legend><div id="layers"></div></fieldset><p id="stats"></p><fieldset><legend>Quelldateien</legend><a class="download" href="./art/archer-rebirth/archer-skeleton.blend" download>Blender-Datei</a> <a class="download" href="./art/archer-rebirth/archer-skeleton.glb" download>GLB</a><p>Kontrollrender: <a href="./art/archer-rebirth/front-study.png">3/4</a> · <a href="./art/archer-rebirth/side-study.png">Seite</a> · <a href="./art/archer-rebirth/back-study.png">Rücken</a> · <a href="./art/archer-rebirth/head-study.png">Kopf</a> · <a href="./art/archer-rebirth/anatomy-study.png">Anatomie</a> · <a href="./art/archer-rebirth/anatomy-side.png">Thorax seitlich</a></p><p>Freigelegter Schädel: <a href="./art/archer-rebirth/skull-front.png">Front</a> · <a href="./art/archer-rebirth/skull-side.png">Profil</a> · <a href="./art/archer-rebirth/skull-three-quarter.png">3/4</a></p><p>Detailrender: <a href="./art/archer-rebirth/bow-study.png">Birkenlangbogen</a> · <a href="./art/archer-rebirth/quiver-study.png">Köcher und Pfeile</a></p><p>Neue Details: <a href="./art/archer-rebirth/neck-joint-study.png?v=3">Schädel-Wirbel-Anschluss</a> · <a href="./art/archer-rebirth/boots-study.png?v=3">Schuhe</a> · <a href="./art/archer-rebirth/mantle-detail.png?v=3">Mantelstickerei</a></p><p>Statische Modellstudie. Keine Änderungen am spielbaren Skelett.</p><p><a href="./art/archer-rebirth/ANATOMY-LICENSE.txt" style="color:#d8b99a">Anatomiequelle und Lizenz (CC BY-SA 2.1 JP)</a></p></fieldset></aside></main>
 <script>
 window.addEventListener('error',e=>{const el=document.getElementById('status');if(el&&!window.archerReady)el.textContent='3D-Fehler: '+(e.message||'Ressource konnte nicht geladen werden')});
 window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('status');if(el&&!window.archerReady)el.textContent='3D-Fehler: '+(e.reason?.message||String(e.reason))});
@@ -42,16 +42,16 @@ cv.addEventListener('pointermove',e=>{if(pointers.has(e.pointerId))pointers.set(
 for(let evt of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(evt,e=>{pointers.delete(e.pointerId);pinch=0;dragging=null;});
 function setDist(v){dist=clamp(v,.35,6);$('zoom').value=dist}
 cv.addEventListener('wheel',e=>{e.preventDefault();setDist(dist*Math.exp(e.deltaY*.001))},{passive:false});$('zoom').oninput=e=>setDist(+e.target.value);
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{target.set(0,.96,0);setDist(Math.min(5.8,3.55*Math.max(1,.75/camera.aspect)));phi=.08;theta=0;switch(b.dataset.view){case'back':theta=Math.PI;break;case'side':theta=Math.PI/2;break;case'iso':theta=Math.PI/4;phi=.62;break;case'head':target.set(0,1.688,0);setDist(.65);break;case'boots':target.set(0,.12,.04);theta=.5;setDist(.85);break;case'mantle':target.set(0,.80,-.17);theta=Math.PI+.35;setDist(2.0);break;case'quiver':target.set(-.12,1.49,-.23);theta=Math.PI+.35;setDist(1.35);break;case'weapon':target.set(.44,.94,-.04);theta=1.0;setDist(2.85);break;case'reset':theta=.25;phi=.30;break}});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{target.set(0,.96,0);setDist(Math.min(5.8,3.55*Math.max(1,.75/camera.aspect)));phi=.08;theta=0;switch(b.dataset.view){case'back':theta=Math.PI;break;case'side':theta=Math.PI/2;break;case'iso':theta=Math.PI/4;phi=.62;break;case'head':target.set(0,1.65,0);setDist(.65);break;case'boots':target.set(0,.12,.04);theta=.5;setDist(.85);break;case'mantle':target.set(0,.80,-.17);theta=Math.PI+.35;setDist(2.0);break;case'quiver':target.set(-.12,1.49,-.23);theta=Math.PI+.35;setDist(1.35);break;case'weapon':target.set(.44,.94,-.04);theta=1.0;setDist(2.85);break;case'reset':theta=.25;phi=.30;break}});
 $('exposure').oninput=e=>renderer.toneMappingExposure=+e.target.value;
 $('lighting').onchange=e=>{let dark=e.target.value==='dungeon';hemi.intensity=dark?.55:2.1;key.color.set(dark?0xffa45d:0xffe6ce);key.intensity=dark?3.5:3;rim.intensity=dark?.7:2;fill.intensity=dark?.15:.8};
 const clay=new T.MeshStandardMaterial({color:0xbab1a2,roughness:.8,side:T.DoubleSide});
 const wire=new T.MeshBasicMaterial({color:0xc9ae92,wireframe:true});
 $('mode').onchange=e=>{for(let m of meshes)m.material=e.target.value==='pbr'?m.userData.original:e.target.value==='clay'?clay:wire};
 function group(m){for(let n=m;n;n=n.parent){const l=n.userData.review_layer;if(l){if(l.startsWith('01'))return 'Anatomie';if(l.startsWith('02'))return 'Rüstung und Beschläge';if(l.startsWith('03'))return 'Stoff';if(l.startsWith('04'))return /^bow/.test(n.userData.rig_target||'')?'Langbogen':n.userData.rig_target==='quiver'?'Köcher und Pfeile':'Rüstung und Beschläge';}}let path=[];for(let n=m;n&&n!==model;n=n.parent)path.push(n.name,n.userData.rig_target||'');const name=path.join(' ').toLowerCase();if(/bow|string|nock|grip/.test(name))return 'Langbogen';if(/quiver|fletching|feather/.test(name))return 'Köcher und Pfeile';if(/cape|skirt|hood|rag|thread|heraldry/.test(name)&&!/mail/.test(name))return 'Stoff';if(/pauldron|vambrace|greave|sabatons|lames|mail|rivets?|border|circlet|crown|belt|strap|chain|medallion|disk|engraving|bindings|harness|buckle/.test(name))return 'Rüstung und Beschläge';return 'Anatomie'}
-const onLoad=g=>{model=g.scene;scene.add(model);model.traverse(m=>{if(m.isMesh){m.userData.original=m.material;m.userData.reviewGroup=group(m);meshes.push(m)}});for(let n of ['Anatomie','Rüstung und Beschläge','Stoff','Langbogen','Köcher und Pfeile']){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>meshes.filter(m=>m.userData.reviewGroup===n).forEach(m=>m.visible=i.checked);l.append(i,' '+n);$('layers').append(l)}status.textContent='';$('preview').style.display='none';window.archerReady=true;$('stats').textContent='V2 · '+meshes.length+' Meshes geladen · statisches Modell';};
+const onLoad=g=>{model=g.scene;scene.add(model);model.traverse(m=>{if(m.isMesh){m.userData.original=m.material;m.userData.reviewGroup=group(m);meshes.push(m)}});for(let n of ['Anatomie','Rüstung und Beschläge','Stoff','Langbogen','Köcher und Pfeile']){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=true;i.onchange=()=>meshes.filter(m=>m.userData.reviewGroup===n).forEach(m=>m.visible=i.checked);l.append(i,' '+n);$('layers').append(l)}status.textContent='';$('preview').style.display='none';window.archerReady=true;$('stats').textContent='V3 · '+meshes.length+' Meshes geladen · statisches Modell';};
 const loader=new GLTFLoader();
-const expected=2;
+const expected=3;
 async function getBytes(url,compressed){
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),90000);
   try{
@@ -60,9 +60,9 @@ async function getBytes(url,compressed){
     const total=Number(response.headers.get('Content-Length'))||0;
     const reader=response.body.getReader(), chunks=[];let loaded=0;
     while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);loaded+=value.length;
-      status.textContent='Lade V2 '+(compressed?'(komprimiert) ':'')+'… '+(loaded/1048576).toFixed(1)+' MB'+(total?' / '+(total/1048576).toFixed(1)+' MB':'');}
+      status.textContent='Lade V3 '+(compressed?'(komprimiert) ':'')+'… '+(loaded/1048576).toFixed(1)+' MB'+(total?' / '+(total/1048576).toFixed(1)+' MB':'');}
     let blob=new Blob(chunks);
-    if(compressed){status.textContent='Entpacke V2 …';blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();}
+    if(compressed){status.textContent='Entpacke V3 …';blob=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).blob();}
     const bytes=await blob.arrayBuffer();if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('Antwort ist kein GLB');
     return bytes;
   }finally{clearTimeout(timer)}
@@ -70,20 +70,20 @@ async function getBytes(url,compressed){
 async function loadModel(){
   const candidates=[];
   // Gate BOTH transport types on the exact manifest revision. Never label
-  // a previous revision as V2 while GitHub Pages is still deploying.
+  // a previous revision as V3 while GitHub Pages is still deploying.
   for(const base of [localRoot,rawRoot]){
     try{
-      const response=await fetch(base+'manifest.json?v=2',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+      const response=await fetch(base+'manifest.json?v=3',{cache:'no-store',signal:AbortSignal.timeout(10000)});
       if(!response.ok)continue;
       const manifest=await response.json();
       if(manifest.revision!==expected)continue;
-      $('preview').src=base+'front-study.png?v=2';
-      const suffix='?v='+encodeURIComponent(manifest.glbSha256||'2');
+      $('preview').src=base+'front-study.png?v=3';
+      const suffix='?v='+encodeURIComponent(manifest.glbSha256||'3');
       if(typeof DecompressionStream==='function')candidates.push([base+'archer-skeleton.glb.gz'+suffix,true]);
       candidates.push([base+'archer-skeleton.glb'+suffix,false]);
     }catch(e){console.warn(e)}
   }
-  if(!candidates.length){status.textContent='V2 noch nicht veröffentlicht. Das bisherige Standbild ist V1.';return;}
+  if(!candidates.length){status.textContent='V3 noch nicht veröffentlicht. Das bisherige Standbild stammt aus einer älteren Revision.';return;}
   let error;
   for(const [url,gzip] of candidates){
     try{
@@ -91,9 +91,9 @@ async function loadModel(){
       status.textContent='Erzeuge 3D-Meshes und Texturen …';
       const g=await loader.parseAsync(data,'');
       onLoad(g);return;
-    }catch(e){error=e;console.warn('V2 load attempt failed',url,e)}
+    }catch(e){error=e;console.warn('V3 load attempt failed',url,e)}
   }
-  status.textContent='3D konnte nicht geladen werden: '+(error?.message||'unbekannter Fehler')+'. Das V2-Standbild bleibt sichtbar.';
+  status.textContent='3D konnte nicht geladen werden: '+(error?.message||'unbekannter Fehler')+'. Das V3-Standbild bleibt sichtbar.';
 }
 loadModel();
 // Prefer deployed assets; the viewer itself falls back to repository transport.
