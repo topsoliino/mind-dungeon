@@ -509,9 +509,10 @@ bones['quiver']=(qb,qt,'chest')
 
 # V3 anatomical replacement. All synthetic bones/eyes are discarded. The atlas is
 # BodyParts3D 3.0, adapted by OrganUI; attribution and CC-BY-SA-2.1-JP accompany outputs.
-# Immutable upstream commit and SHA-256 prevent silent source changes.
+# Immutable upstream commit, Git blob identity and byte count prevent silent source changes.
 source_url='https://raw.githubusercontent.com/organui/skeleton-3d/120fc17278559057b37aff516eee89d263b604c6/public/models/skeleton.glb'
-source_sha='c68b05d97d70c4d33363bf71d9885c191eb25f61a82dbba935a726ddd8e60ac8'
+source_blob='f03d480e9fe49a0b9eb896364b1b1c522d8abbb9'
+source_size=5221116
 import os
 cached=os.environ.get('SABRE_ANATOMY_GLB')
 with tempfile.TemporaryDirectory() as tmp:
@@ -519,7 +520,11 @@ with tempfile.TemporaryDirectory() as tmp:
     if not cached:
         req=urllib.request.Request(source_url,headers={'User-Agent':'MindDungeon-Blender/3'})
         with urllib.request.urlopen(req,timeout=60) as res:path.write_bytes(res.read())
-    assert hashlib.sha256(path.read_bytes()).hexdigest()==source_sha,'Anatomy source checksum mismatch'
+    payload=path.read_bytes()
+    assert len(payload)==source_size,'Anatomy source size mismatch'
+    git_blob=hashlib.sha1(('blob %d\0'%len(payload)).encode('ascii')+payload).hexdigest()
+    assert git_blob==source_blob,('Anatomy git blob mismatch',git_blob,source_blob)
+    print('Verified pinned anatomy blob',git_blob,'SHA256',hashlib.sha256(payload).hexdigest(),flush=True)
     existing=set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(path))
     imported=[o for o in bpy.data.objects if o not in existing and o.type=='MESH']
