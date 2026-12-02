@@ -1,8 +1,24 @@
 {
   "stage": "animation-review",
   "modelRevision": 4,
-  "revision": 1,
-  "versionLabel": "V1",
+  "revision": 2,
+  "versionLabel": "V2 \u2013 gestreckter Bogenarm",
+  "preservedClips": [
+    "idle",
+    "walk",
+    "run",
+    "back_roll",
+    "hit",
+    "hit_ground",
+    "death"
+  ],
+  "changedClips": [
+    "angled_shot",
+    "kneel",
+    "quick_shot",
+    "rapid_fire",
+    "roll_shot"
+  ],
   "fps": 30,
   "modelSha256": "1ba1b19e7ab8ae9903fd129a47fbad483dbf2712a07d3e522cfde5e82293605f",
   "modelGLBSha256": "21c14bef25d37023fc55d1f57b42cbf3d13de6786b755e97471de401a93777f6",
@@ -1334,13 +1350,13 @@
         ]
       ],
       "audit": {
-        "maxGripErrorM": 2.0047462056687042e-07,
-        "maxNockHandErrorM": 2.568019619526578e-07,
+        "maxGripErrorM": 1.9824705564454303e-07,
+        "maxNockHandErrorM": 0.03083152088651598,
         "stringLengthRangeM": [
-          1.5990298039159614,
-          1.5990834760094548
+          1.5990298263366185,
+          1.5991844225476863
         ],
-        "minimumRightKneeZ": 0.5064027905464172,
+        "minimumRightKneeZ": 0.5096269249916077,
         "heldArrowFrames": [
           10,
           11,
@@ -1357,6 +1373,14 @@
           22,
           23,
           24
+        ],
+        "releasePoseChecks": [
+          {
+            "frame": 25,
+            "minBowElbowAngleDeg": 171.7825350073299,
+            "minDrawElbowRearM": 0.056638896465301514,
+            "maxPreReleaseNockErrorM": 2.0701354726329154e-07
+          }
         ]
       }
     },
@@ -1603,14 +1627,15 @@
         ]
       ],
       "audit": {
-        "maxGripErrorM": 1.5359765386647212e-07,
+        "maxGripErrorM": 2.0023218766416145e-07,
         "maxNockHandErrorM": 0.0,
         "stringLengthRangeM": [
-          1.5990298523530861,
-          1.599030327339447
+          1.5990297848433692,
+          1.5990302902400926
         ],
         "minimumRightKneeZ": 0.1271660476922989,
-        "heldArrowFrames": []
+        "heldArrowFrames": [],
+        "releasePoseChecks": []
       }
     },
     {
@@ -2242,13 +2267,13 @@
         ]
       ],
       "audit": {
-        "maxGripErrorM": 1.6924465733171325e-07,
-        "maxNockHandErrorM": 1.5910086411284374e-07,
+        "maxGripErrorM": 1.6049041769309353e-07,
+        "maxNockHandErrorM": 0.030831230144386223,
         "stringLengthRangeM": [
-          1.599029820847128,
-          1.5991315332011107
+          1.599029812476761,
+          1.5993239409615718
         ],
-        "minimumRightKneeZ": 0.12706057727336884,
+        "minimumRightKneeZ": 0.12732869386672974,
         "heldArrowFrames": [
           6,
           7,
@@ -2295,6 +2320,26 @@
           76,
           77,
           78
+        ],
+        "releasePoseChecks": [
+          {
+            "frame": 21,
+            "minBowElbowAngleDeg": 171.7825209169032,
+            "minDrawElbowRearM": 0.19612398743629456,
+            "maxPreReleaseNockErrorM": 1.6272313645364013e-07
+          },
+          {
+            "frame": 50,
+            "minBowElbowAngleDeg": 171.7825209169032,
+            "minDrawElbowRearM": 0.19612398743629456,
+            "maxPreReleaseNockErrorM": 1.6272313645364013e-07
+          },
+          {
+            "frame": 79,
+            "minBowElbowAngleDeg": 171.7825209169032,
+            "minDrawElbowRearM": 0.19612398743629456,
+            "maxPreReleaseNockErrorM": 1.6272313645364013e-07
+          }
         ]
       }
     },
@@ -3050,11 +3095,11 @@
         ]
       ],
       "audit": {
-        "maxGripErrorM": 2.0647654623614278e-07,
-        "maxNockHandErrorM": 2.2745635393967848e-07,
+        "maxGripErrorM": 1.9082797281243946e-07,
+        "maxNockHandErrorM": 0.03083116037953815,
         "stringLengthRangeM": [
-          1.5990298628080981,
-          1.5990834584828013
+          1.599029781813394,
+          1.5991843042824234
         ],
         "minimumRightKneeZ": 0.23274290561676025,
         "heldArrowFrames": [
@@ -3073,6 +3118,14 @@
           58,
           59,
           60
+        ],
+        "releasePoseChecks": [
+          {
+            "frame": 61,
+            "minBowElbowAngleDeg": 171.78248350490958,
+            "minDrawElbowRearM": 0.05663907527923584,
+            "maxPreReleaseNockErrorM": 1.4901161193847656e-07
+          }
         ]
       }
     },
@@ -3363,13 +3416,13 @@
         ]
       ],
       "audit": {
-        "maxGripErrorM": 1.8431718463976653e-07,
-        "maxNockHandErrorM": 1.9082797281243946e-07,
+        "maxGripErrorM": 2.1490760299348766e-07,
+        "maxNockHandErrorM": 0.03155955093677754,
         "stringLengthRangeM": [
-          1.599029852985833,
-          1.5991448443271823
+          1.599029811339796,
+          1.599361769384228
         ],
-        "minimumRightKneeZ": 0.12706057727336884,
+        "minimumRightKneeZ": 0.1237170472741127,
         "heldArrowFrames": [
           10,
           11,
@@ -3390,6 +3443,14 @@
           26,
           27,
           28
+        ],
+        "releasePoseChecks": [
+          {
+            "frame": 29,
+            "minBowElbowAngleDeg": 171.78244905055854,
+            "minDrawElbowRearM": 0.23424957320094109,
+            "maxPreReleaseNockErrorM": 1.752470953217011e-07
+          }
         ]
       }
     },
