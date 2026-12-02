@@ -1,0 +1,141 @@
+name: Build reference-driven rat model atelier
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/build-rat-rebirth.py
+      - beta/rat-atelier.html
+      - .github/workflows/build-rat-rebirth.yml
+permissions:
+  contents: write
+concurrency:
+  group: rat-rebirth-review
+  cancel-in-progress: true
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate source
+        run: python3 -m py_compile tools/build-rat-rebirth.py
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mind-dungeon/blender-4.3.2
+          key: blender-official-4.3.2-linux-x64-v1
+      - name: Provision pinned Blender without apt
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$HOME/.cache/mind-dungeon/blender-4.3.2"
+          if ! test -x "$dir/blender"; then
+            mkdir -p "$dir"
+            archive=$(mktemp --suffix=.tar.xz)
+            trap 'rm -f "$archive"' EXIT
+            curl --fail --location --retry 2 --retry-max-time 180 --connect-timeout 15 --max-time 120 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o "$archive"
+            tar -xJf "$archive" --strip-components=1 -C "$dir"
+          fi
+          "$dir/blender" --version
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Build packed rat Blender master, static GLB and control renders
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: blender -b --factory-startup -t 4 --python-exit-code 1 -P tools/build-rat-rebirth.py
+      - name: Validate static anatomy, fur, tail, material and rig blueprint contracts
+        run: |
+          python3 - <<'PY'
+          import json,struct,gzip,hashlib
+          from pathlib import Path
+          p=Path('beta/art/rat-rebirth')
+          b=(p/'rat-model.glb').read_bytes()
+          assert b[:4]==b'glTF'
+          n,k=struct.unpack_from('<II',b,12)
+          assert k==0x4e4f534a
+          d=json.loads(b[20:20+n])
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['revision']==1 and m['asset']=='dungeon-rat'
+          assert not m['animated'] and not d.get('animations') and not d.get('skins')
+          assert m['referenceSha256']=='231d9f6d7aae80b785f43a4db4c54e132987c3369cb1f5008ea703a6848b80c6'
+          assert m['digitCount']==18 and m['whiskers']==44 and m['tailAnnuli']==72
+          assert m['plannedBones']>=50 and m['bodyVertices']>10000 and m['furFibres']>40000 and m['guardHairs']>5000
+          names=[v.get('name','') for v in d['nodes']]
+          assert sum(v.startswith('Concave pinna ') for v in names)==2
+          assert sum(v.startswith('Articulated toe ') for v in names)==18
+          assert sum(v.startswith('Curved horn claw ') for v in names)==18
+          assert sum(v.startswith('Tapered tactile whisker ') for v in names)==44
+          assert 'Continuous sculpted rat body' in names and 'Dense undercoat and longer guard hairs' in names
+          assert len(d.get('materials',[]))>=12 and len(d.get('images',[]))>=20
+          for f in ('front-study.png','side-study.png','back-study.png','head-study.png','paw-study.png','tail-study.png','anatomy-study.png'):
+              assert (p/f).stat().st_size>10000,f
+          (p/'rat-model.glb.gz').write_bytes(gzip.compress(b,compresslevel=5,mtime=0))
+          m['glbSha256']=hashlib.sha256(b).hexdigest()
+          m['glbMeshes']=len(d['meshes']);m['glbMaterials']=len(d['materials']);m['glbImages']=len(d['images'])
+          (p/'manifest.json').write_text(json.dumps(m,indent=2))
+          for f in p.iterdir():
+              if f.is_file(): assert 0<f.stat().st_size<100_000_000,f
+          print(m)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rat-model-review
+          path: beta/art/rat-rebirth/
+          if-no-files-found: error
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.51.1-${{ runner.os }}
+      - name: Install Chromium without apt
+        timeout-minutes: 5
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install chromium
+      - name: Verify actual model atelier in browser
+        timeout-minutes: 5
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/rat-model-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+          try{
+            const page=await browser.newPage({viewport:{width:1100,height:850}});
+            page.on('pageerror',e=>console.error(e));
+            await page.goto('http://127.0.0.1:8765/beta/rat-atelier.html');
+            await page.waitForFunction(()=>window.ratReady===true,{},{timeout:120000});
+            const layers=await page.locator('#layers label').allTextContents();
+            if(layers.length!==4||!layers.some(x=>x.includes('Fell'))||!layers.some(x=>x.includes('Pfoten')))throw Error('Missing layer controls');
+            await page.locator('[data-view="iso"]').click();
+            await page.screenshot({path:'rat-atelier.png',timeout:90000});
+            await page.locator('#layers input').nth(1).uncheck();
+            await page.screenshot({path:'rat-atelier-anatomy.png',timeout:90000});
+            console.log('Rat model atelier loaded',layers);
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rat-atelier-browser
+          path: rat-atelier*.png
+      - name: Publish model review only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          base=$(git rev-parse HEAD)
+          cp -a beta/art/rat-rebirth /tmp/rat-model
+          for n in 1 2 3; do
+            git fetch origin main
+            if ! git diff --quiet "$base" origin/main -- tools/build-rat-rebirth.py beta/rat-atelier.html .github/workflows/build-rat-rebirth.yml; then
+              echo 'Source changed; refuse stale model publication'; exit 1
+            fi
+            git reset --hard origin/main
+            mkdir -p beta/art/rat-rebirth
+            cp -a /tmp/rat-model/. beta/art/rat-rebirth/
+            git add beta/art/rat-rebirth/
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m "Publish independent rat V1 reference model atelier assets"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
