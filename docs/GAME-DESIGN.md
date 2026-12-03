@@ -1,4 +1,4 @@
-# The Infinite Machine – MVP-Konzept
+# Memento – MVP-Konzept
 
 ## Bestätigte Regeln
 
@@ -28,3 +28,6 @@
 - Technische Architektur: zunächst getrennte deterministische Simulation, Lernlogik, UI und Persistence; später Cloud-Integration ohne Überschreiben alter Lernpakete.
 
 Die offenen Punkte sind keine verbindlichen Balancingvorgaben.
+
+## Beta 0.1 – Hauptmenü
+Ein Cloud-Spielstand pro Konto, frei benennbar, Überschreiben nach Bestätigung. Aktive Fragenpakete im Menü und in der Werkstatt änderbar. Account, Fortschritt, Einstellungen. Keine Produktionssimulation in diesem Schritt.
