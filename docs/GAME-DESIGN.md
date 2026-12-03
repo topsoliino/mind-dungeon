@@ -67,3 +67,6 @@ Visueller Layer für Level I: warmes Pergament mit zurückhaltender botanischer 
 
 ## Beta 0.4.5 – Freigegebene Agrarquellen im Spiel
 Level I verwendet die freigegebenen transparenten WebP-Miniaturen für Urquelle (Urbrunnen), X-Quelle (Wildgetreide), Y-Quelle (Flachswiese), Z-Quelle (Lehmgrube). Gildenfläche und Draft verwenden dieselben Grafiken; Atelier und Spiel teilen den Darstellungs- und Animationcode. Tatsächliche Produktionsereignisse steuern Quelleneffekte, ohne zusätzliche Takte oder Ressourcen; ausgehende Wasserimpulse folgen den bestehenden Strängen. Erschöpfte Quellen bleiben sichtbar und gedämpft, ohne Wachstumsanimation. Anschlusspunkte, Rotationen, Auswahl, Routing, Lernlogik, Spielstandschema und Level II bleiben unverändert. Titelgrafik im Gildenmenü (keine zusätzliche permanente HUD). Zuordnungen X/Y/Z sind weiterhin visuell, keine neuen Rezepturen.
+
+### Grafikpolitur 02 – Partikel
+Quelleneffekte mit dichter verteilten Wassertröpfchen, Spreu, Blütenpartikeln sowie Lehmstaub und weichen Staubwolken. Deterministische Bewegungsbahnen, reduzierte Partikelzahl bei reduzierter Bewegung. Gemeinsamer Renderer im Atelier und Level I; Produktionsablauf, Dauer und Grafikdateien unverändert.

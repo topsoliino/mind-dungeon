@@ -29,6 +29,9 @@ export function createSourceSprite(el,art,{width=82,bottom=34}={}){
  }else g.append(el('image',imageAttrs));
  g.append(fx);return {g,fx,top,split,art,y,h,scale,lastPhase:null,lastReduced:false,el};
 }
+// Deterministic particle trajectories, independent of frame rate and game state.
+// Particles spawn across the source rather than clustering in its centre.
+const variation=(i,k)=>{const n=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return n-Math.floor(n)};
 export function updateSourceSprite(sprite,phase,reduced=false){
  if(sprite.lastPhase===phase&&sprite.lastReduced===reduced)return;
  sprite.lastPhase=phase;sprite.lastReduced=reduced;
@@ -36,11 +39,32 @@ export function updateSourceSprite(sprite,phase,reduced=false){
  const active=phase!==null,t=active?clamp(phase):0,fade=Math.sin(Math.PI*t);
  if(top){const sway=active&&!reduced?Math.sin(t*Math.PI*2)*fade*1.8:0;top.setAttribute('transform','rotate('+sway+' 0 '+split+')')}
  if(!active)return;
- if(art.effect==='well'){
-  for(let i=0;i<3;i++){const p=clamp(t*1.5-i*.17);if(p>0&&p<1)fx.append(el('ellipse',{cx:-scale,cy:y+h*.52,rx:(2+17*p)*scale,ry:(1+5*p)*scale,fill:'none',stroke:'#e8ffff','stroke-width':.85*scale,opacity:(1-p)*.9}));}
+ const well=art.effect==='well',clay=art.effect==='clay',wheat=art.effect==='wheat';
+ if(well){
+  for(let i=0;i<4;i++){const p=clamp(t*1.5-i*.13);if(p>0&&p<1)fx.append(el('ellipse',{cx:-scale,cy:y+h*.52,rx:(2+18*p)*scale,ry:(1+5*p)*scale,fill:'none',stroke:'#e8ffff','stroke-width':.85*scale,opacity:(1-p)*.9}));}
   fx.append(el('path',{d:'M'+(-scale)+' '+(y+h*.52)+' Q'+(-3*scale)+' '+(y+h*.52-8*fade*scale)+' 0 '+(y+h*.52-13*fade*scale),fill:'none',stroke:'#e6fffa','stroke-width':1.4*scale,'stroke-linecap':'round',opacity:fade}));
- }else{
-  const color=art.effect==='wheat'?'#d7ad54':art.effect==='flax'?'#9cafd7':'#ba8958',count=art.effect==='clay'?8:5;
-  for(let i=0;i<count;i++){const p=clamp(t*1.5-i*.06);if(p<=0||p>=1)continue;const px=(i%2?1:-1)*(3+i*1.8)*p*scale,py=y+h*(art.effect==='clay'?.57:.42)-Math.sin(p*Math.PI)*(5+i%3*3)*scale;fx.append(el('ellipse',{cx:px,cy:py,rx:(art.effect==='clay'?1.5:.9)*scale,ry:(art.effect==='clay'?.9:1.6)*scale,fill:color,opacity:Math.sin(Math.PI*p)*.7,transform:'rotate('+i*23+' '+px+' '+py+')'}));}
+ }
+ const palette=well?['#eaffff','#a0e3e7','#f7fffa','#6fbac8']:clay?['#c99a65','#dcb782','#926b46','#e9cda1']:wheat?['#e5bf66','#bf9140','#f5dc9a','#a47b39']:['#a8bde6','#e4e6f4','#778fbf','#e9d8ae'];
+ const count=reduced?6:well?20:clay?22:18;
+ if(clay&&!reduced){
+  for(let i=0;i<3;i++){const p=clamp((t-i*.07)/.83);if(p<=0||p>=1)continue;const a=Math.sin(Math.PI*p)*.21;fx.append(el('ellipse',{cx:(i-1)*11*scale,cy:y+h*.57-(3+9*p)*scale,rx:(4+7*p)*scale,ry:(2+4*p)*scale,fill:'#caa37b',opacity:a}));}
+ }
+ for(let i=0;i<count;i++){
+  const delay=variation(i,1)*.29,life=.60+variation(i,2)*.11,p=(t-delay)/life;
+  if(p<=0||p>=1)continue;
+  const r=variation(i,3),v=variation(i,4),side=i%2?1:-1,arch=Math.sin(Math.PI*p);
+  const x0=well?(r-.5)*8:(r-.5)*(clay?42:49);
+  const drift=side*(well?8+v*18:clay?5+v*12:3+v*9);
+  const lift=well?12+r*17:clay?5+r*10:7+r*12;
+  const px=(x0+drift*p)*scale,py=y+h*(well?.52:clay?.59:.31+v*.25)-arch*lift*scale+(well?0:p*3*scale);
+  const size=(.70+variation(i,5)*1.15)*scale,opacity=Math.min(1,arch*1.7)*(well?.92:clay?.82:.88);
+  const fill=palette[i%palette.length];
+  if(well){
+   fx.append(el('ellipse',{cx:px,cy:py,rx:size*.72,ry:size*1.2,fill,opacity,transform:'rotate('+(-side*(12+v*30))+' '+px+' '+py+')'}));
+  }else if(clay){
+   fx.append(el('circle',{cx:px,cy:py,r:size,fill,opacity}));
+  }else{
+   fx.append(el('ellipse',{cx:px,cy:py,rx:wheat?size*.62:size,ry:wheat?size*1.35:size*.74,fill,opacity,transform:'rotate('+(i*37+p*65*side)+' '+px+' '+py+')'}));
+  }
  }
 }
