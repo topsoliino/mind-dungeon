@@ -15,7 +15,13 @@ export function directedStrands(g){
   const a=by.get(s.from),b=by.get(s.to);if(!a||!b||!active.has(a.id)||!active.has(b.id)||source(a)&&source(b))continue;
   if(!s.neutral){if(!source(b))result.push(s);continue}
   let reverse=false;
-  if(source(a))reverse=false;else if(source(b))reverse=true;
+  const fa=TYPES[a.type].farmRecipe,fb=TYPES[b.type].farmRecipe;
+  // Recipe ports specify the actual flow. Other entities retain neutral distance orientation.
+  const wantA=fa?s.fromKind==='in':null,wantB=fb?s.toKind==='out':null;
+  if(wantA!==null&&wantB!==null&&wantA!==wantB)continue;
+  if(source(a)&&wantB===true||source(b)&&wantA===false)continue;
+  if(wantA!==null||wantB!==null)reverse=wantA??wantB;
+  else if(source(a))reverse=false;else if(source(b))reverse=true;
   else{const da=dist.get(a.id)??Infinity,db=dist.get(b.id)??Infinity;if(da!==db)reverse=db<da;else if(s.fromKind!==s.toKind)reverse=s.fromKind==='in';else reverse=a.id.localeCompare(b.id)>0}
   result.push(reverse?{...s,from:s.to,to:s.from,fromPort:s.toPort,toPort:s.fromPort,fromKind:s.toKind,toKind:s.fromKind,reverse:true}:{...s,reverse:false});
  }

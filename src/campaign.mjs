@@ -1,7 +1,7 @@
 // Permanent campaign state lives in progress; the guild JSON contains the current run.
 export const LEVELS=Object.freeze({
  1:{goal:'A',deck:{}},
- 2:{goal:'B',deck:{waage:{amount:0},waageZ:{amount:3,rarity:4},gehoelz:{amount:0},steinvorkommen:{amount:0},humuslager:{amount:0}}}
+ 2:{goal:'B',deck:{waage:{amount:0},waageZ:{amount:3,rarity:4},gehoelz:{amount:0},steinvorkommen:{amount:0},humuslager:{amount:0},acker:{amount:0},dreschwerk:{amount:0},saatgutsortierer:{amount:0},kornmuehle:{amount:0},backofen:{amount:0},komposter:{amount:0}}}
 });
 export function levelDeck(level){return LEVELS[level]?.deck??LEVELS[2].deck}
 export function normalizeCampaign(raw={}){

@@ -1,9 +1,10 @@
 // Canonical coordinates: four lanes, eight downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute} from './routing.mjs';
 import {levelDeck} from './campaign.mjs';
+import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={correct:4,wrong:8,maxNodes:32,draftEvery:3,sourceStock:12};
-export const RESOURCE_TYPES=Object.freeze(['X','Y','Z','Rohholz','Feldstein','Humus']);
+export const RESOURCE_TYPES=Object.freeze(['X','Y','Z','Rohholz','Feldstein','Humus',...FARM_RESOURCES]);
 export const TYPES={
  urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 X; drei mögliche Ausgänge.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Schrank',description:'Speichert Ressourcen; gibt sie bei Anschluss weiter.',inputs:1,outputs:1,rarity:1,amount:8},
@@ -16,7 +17,8 @@ export const TYPES={
  waageZ:{name:'Resonanzwaage',description:'Verwandelt 3 Y in 1 Z.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Y',to:'Z',cost:3}},
  gehoelz:{name:'Gehölz',description:'12 Rohholz Vorrat; erzeugt 1 Rohholz je Produktionstakt.',inputs:0,outputs:2,resource:'Rohholz',rarity:2,amount:2},
  steinvorkommen:{name:'Steinvorkommen',description:'12 Feldstein Vorrat; erzeugt 1 Feldstein je Produktionstakt.',inputs:0,outputs:2,resource:'Feldstein',rarity:3,amount:2},
- humuslager:{name:'Humuslager',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3}
+ humuslager:{name:'Humuslager',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
+ ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -82,7 +84,7 @@ export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='a
  if(g.draftIndex===0&&pool.includes('quelleX')){offers.push('quelleX');pool.splice(pool.indexOf('quelleX'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{...(TYPES[type].farmRecipe?.starter??{})},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
 // Every earned draft must be placed or consumed with an absolute point penalty.
 export const PLACEMENT_PENALTIES=Object.freeze([50,75,100]);
 export function nextPlacementPenalty(raw){return PLACEMENT_PENALTIES[Math.min(2,normalizeGuild(raw).placementFailures)]}
