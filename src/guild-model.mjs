@@ -21,7 +21,7 @@ const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- g.schema=5;g.stability=clamp(Number.isFinite(g.stability)?g.stability:100,0,100);
+ g.schema=6;g.stability=clamp(Number.isFinite(g.stability)?g.stability:100,0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -41,10 +41,10 @@ export function normalizeGuild(raw={}){
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
- g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
+ g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:5,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:6,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 export function connect(raw,from,to,fromPort=0,route=null){const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);if(!a||!b||a.id===b.id)throw Error('Verbinde zwei verschiedene Entitäten.');if(!TYPES[b.type].inputs||!Number.isInteger(fromPort)||fromPort<0||fromPort>=TYPES[a.type].outputs)throw Error('Ungültiger Anschluss.');const path=route??autoRoute(a,b,fromPort);if(!validRoute(a,b,fromPort,path))throw Error('Kein gültiger Rasterweg zwischen diesen Kanten.');g.strands=g.strands.filter(s=>!(s.from===from&&s.fromPort===fromPort||s.to===to));g.strands.push({id:JSON.stringify([from,fromPort,to]),from,to,fromPort,toPort:0,route:path});return g}
@@ -62,6 +62,22 @@ export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='a
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
 export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
+// A pending draft fails only if no legal cell or no eligible copy exists.
+// Consume each failed credit once; UI retries/reloads cannot charge it twice.
+export const PLACEMENT_PENALTIES=Object.freeze([50,75,100]);
+export function resolveBlockedDrafts(raw){
+ const g=normalizeGuild(raw);
+ while(g.runStatus==='active'&&g.draftCredits>0){
+  const hasCell=g.entities.length<GRID.lanes*Math.min(GRID.depths,g.rank+1);
+  if(hasCell&&draftOffers(g).length)break;
+  const reason=hasCell?'urn':'grid';
+  const number=Math.min(3,g.placementFailures+1),percent=PLACEMENT_PENALTIES[number-1],before=g.stability;
+  g.draftCredits--;g.placementFailures=number;g.stability=before*(100-percent)/100;
+  g.lastPlacementFailure={number,percent,before,after:g.stability,reason};
+  if(g.stability===0){g.runStatus='ended';g.endReason='placement'}
+ }
+ return g;
+}
 export function questionKey(packId,id){return JSON.stringify([packId,id])}
 export function nextQuestion(packs,progress={},avoid=null){const review=progress.review??{},count=progress.answered??0;const pool=packs.flatMap(p=>p.questions.map(q=>({packId:p.packId,key:questionKey(p.packId,q.id),q})));if(!pool.length)return null;return (pool.length>1?pool.filter(r=>r.key!==avoid):pool).sort((a,b)=>{const x=review[a.key],y=review[b.key];const score=r=>!r?1:r.due<=count?0:2;return score(x)-score(y)||(x?.due??0)-(y?.due??0)||(x?.attempts??0)-(y?.attempts??0)})[0]}
 export const normalizeAnswer=v=>String(v??'').toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
