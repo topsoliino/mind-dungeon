@@ -33,3 +33,5 @@ Beta 0.4.2: verbindliche Ziehungen, absolute Stabilitätsverluste 50/75/100 Punk
 Beta 0.4.3: neutrale Anschlussstellen, freie Zeichenrichtung und von Quellen abgeleitete Signalrichtung.
 
 Beta 0.4.5: freigegebene Agrarquellen im Spiel und in der Entitätenziehung; gemeinsame Grafikpipeline mit dem Atelier.
+
+Beta 0.4.4: inaktive Planungsstränge, reduzierte Quellanzeigen, Lernampel und Gildenbetrachtung bei Ziehungen.

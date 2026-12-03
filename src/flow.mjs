@@ -1,13 +1,18 @@
 import {TYPES} from './guild-model.mjs';
 // New physical connections are oriented away from the nearest reachable source.
 // Legacy directed strands retain their direction; a source can never receive a resource.
+export function originComponent(g){
+ const active=new Set(g.entities.some(n=>n.id==='origin')?['origin']:[]),queue=[...active];
+ for(let i=0;i<queue.length;i++)for(const s of g.strands){const next=s.from===queue[i]?s.to:s.to===queue[i]?s.from:null;if(next&&!active.has(next)){active.add(next);queue.push(next)}}
+ return active;
+}
 export function directedStrands(g){
- const by=new Map(g.entities.map(n=>[n.id,n])),source=n=>n&&(n.type==='urquelle'||!!TYPES[n.type].resource),dist=new Map(),queue=[];
- for(const n of g.entities)if(source(n)){dist.set(n.id,0);queue.push(n.id)}
+ const by=new Map(g.entities.map(n=>[n.id,n])),source=n=>n&&(n.type==='urquelle'||!!TYPES[n.type].resource),dist=new Map(),queue=[],active=originComponent(g);
+ for(const n of g.entities)if(active.has(n.id)&&source(n)){dist.set(n.id,0);queue.push(n.id)}
  for(let i=0;i<queue.length;i++){const id=queue[i];for(const s of g.strands){const next=s.from===id?s.to:s.neutral&&s.to===id?s.from:null;if(next&&!dist.has(next)){dist.set(next,dist.get(id)+1);queue.push(next)}}}
  const result=[];
  for(const s of g.strands){
-  const a=by.get(s.from),b=by.get(s.to);if(!a||!b||source(a)&&source(b))continue;
+  const a=by.get(s.from),b=by.get(s.to);if(!a||!b||!active.has(a.id)||!active.has(b.id)||source(a)&&source(b))continue;
   if(!s.neutral){if(!source(b))result.push(s);continue}
   let reverse=false;
   if(source(a))reverse=false;else if(source(b))reverse=true;

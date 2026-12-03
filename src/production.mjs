@@ -1,4 +1,4 @@
-import {directedStrands} from './flow.mjs';
+import {directedStrands,originComponent} from './flow.mjs';
 import {normalizeGuild,TYPES} from './guild-model.mjs';
 import {IMPULSE_TIMING as T} from './impulse.mjs';
 const types=['X','Y','Z'];
@@ -9,9 +9,9 @@ export function produce(raw){
  const add=(stock,r,v)=>{stock[r]=(stock[r]??0)+v};
  const touch=(id,at)=>{if(!visits.some(v=>v.id===id&&v.at===at))visits.push({id,at})};
  const enqueue=e=>events.push({...e,serial:serial++});
- const directed=directedStrands(g);
+ const directed=directedStrands(g),active=originComponent(g);
  const outs=n=>directed.filter(s=>s.from===n.id).sort((a,b)=>a.fromPort-b.fromPort);
- const eligible=n=>{const out=outs(n);if(n.type==='urquelle'||TYPES[n.type].resource)return true;const recipe=TYPES[n.type].recipe;if(recipe)return (n.stock[recipe.from]??0)>=recipe.cost||out.length&&(n.stock[recipe.to]??0)>0;return out.length&&types.some(r=>(n.stock[r]??0)>0)};
+ const eligible=n=>{if(!active.has(n.id))return false;const out=outs(n);if(n.type==='urquelle'||TYPES[n.type].resource)return true;const recipe=TYPES[n.type].recipe;if(recipe)return (n.stock[recipe.from]??0)>=recipe.cost||out.length&&(n.stock[recipe.to]??0)>0;return out.length&&types.some(r=>(n.stock[r]??0)>0)};
  const schedule=(n,at)=>{if(!processed.has(n.id)&&!scheduled.has(n.id)&&eligible(n)){scheduled.add(n.id);enqueue({kind:'activate',id:n.id,at})}};
  for(const n of [...g.entities].sort((a,b)=>a.depth-b.depth||a.lane-b.lane||a.id.localeCompare(b.id)))schedule(n,0);
  while(events.length){
