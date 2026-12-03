@@ -23,3 +23,5 @@ Beta 0.3.1: feste Rasterpositionen, seitliche/rückwärts gerichtete Stränge, m
 Beta 0.3.2: feste Rotation, manuelles orthogonales Routing, Neuverdrahtung, farbige Leitungskorridore.
 
 Beta 0.3.3: endliche rangabhängige Entitätenurne, schrittweise Rasterfreischaltung, Z-Ressource ab Rang 5.
+
+Beta 0.4.0: Partien pausieren/beenden, permanente Gilden- und Kampagnendaten, Level-/Artefaktübergang vorbereitet.

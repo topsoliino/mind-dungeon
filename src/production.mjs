@@ -9,7 +9,7 @@ export function produce(raw){
  const touch=(id,at)=>{if(!visits.some(v=>v.id===id&&v.at===at))visits.push({id,at})};
  const enqueue=e=>events.push({...e,serial:serial++});
  const outs=n=>g.strands.filter(s=>s.from===n.id).sort((a,b)=>a.fromPort-b.fromPort);
- const eligible=n=>{const out=outs(n);if(n.type==='urquelle'||TYPES[n.type].resource)return true;if(n.type==='waage')return (n.stock.X??0)>=3||out.length&&(n.stock.Y??0)>0;return out.length&&types.some(r=>(n.stock[r]??0)>0)};
+ const eligible=n=>{const out=outs(n);if(n.type==='urquelle'||TYPES[n.type].resource)return true;const recipe=TYPES[n.type].recipe;if(recipe)return (n.stock[recipe.from]??0)>=recipe.cost||out.length&&(n.stock[recipe.to]??0)>0;return out.length&&types.some(r=>(n.stock[r]??0)>0)};
  const schedule=(n,at)=>{if(!processed.has(n.id)&&!scheduled.has(n.id)&&eligible(n)){scheduled.add(n.id);enqueue({kind:'activate',id:n.id,at})}};
  for(const n of [...g.entities].sort((a,b)=>a.depth-b.depth||a.lane-b.lane||a.id.localeCompare(b.id)))schedule(n,0);
  while(events.length){
@@ -22,7 +22,7 @@ export function produce(raw){
   if(n.type==='urquelle'){touch(n.id,0);if(out.length&&g.resources.X>0){g.resources.X--;send(out[g.originCursor%out.length],'X');g.originCursor=(g.originCursor+1)>>>0}continue}
   const spec=TYPES[n.type];
   if(spec.resource){if(n.remaining>0){n.remaining--;add(n.stock,spec.resource,1);touch(n.id,0)}if(out.length&&(n.stock[spec.resource]??0)>0){n.stock[spec.resource]--;send(out[n.cursor%out.length],spec.resource);n.cursor=(n.cursor+1)>>>0}continue}
-  if(n.type==='waage'){if((n.stock.X??0)>=3){n.stock.X-=3;add(n.stock,'Y',1);touch(n.id,event.at)}if(out.length&&(n.stock.Y??0)>0){n.stock.Y--;send(out[0],'Y')}continue}
+  if(spec.recipe){const {from,to,cost}=spec.recipe;if((n.stock[from]??0)>=cost){n.stock[from]-=cost;add(n.stock,to,1);touch(n.id,event.at)}if(out.length&&(n.stock[to]??0)>0){n.stock[to]--;send(out[0],to)}continue}
   for(const r of types){if(!out.length||!(n.stock[r]>0))continue;n.stock[r]--;if(n.type.startsWith('spiegel'))for(const s of out)send(s,r);else send(out[0],r)}
  }
  const duration=Math.max(0,...visits.map(n=>n.at),...edges.map(e=>e.end))+T.origin+T.settle;return {guild:g,plan:{nodes:visits,edges,duration}};

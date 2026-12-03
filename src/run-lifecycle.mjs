@@ -1,0 +1,32 @@
+import {freshGuild,normalizeGuild} from './guild-model.mjs';
+import {normalizeCampaign,artifactGoal} from './campaign.mjs';
+const copy=v=>JSON.parse(JSON.stringify(v));
+export function normalizeSave(raw){
+ if(!raw)return null;const save={...raw,guild:normalizeGuild(raw.guild),progress:copy(raw.progress??{})};
+ const c=normalizeCampaign(save.progress.campaign);c.runsStarted=Math.max(c.runsStarted,save.guild.runNumber);
+ save.progress.campaign=c;save.guild.level=c.level;save.guild.deckChanges=copy(c.deckChanges);
+ return save;
+}
+export function runStatus(save){return normalizeSave(save)?.guild.runStatus??'none'}
+function recordEnd(save,reason){
+ const {guild,progress}=save,c=progress.campaign;
+ guild.runStatus='ended';guild.endReason=reason;
+ if(c.lastRun?.number!==guild.runNumber){c.runsEnded++;c.lastRun={number:guild.runNumber,reason,rank:guild.rank,ticks:guild.tick,correct:guild.runCorrect,stability:guild.stability};}
+ return {guild,progress};
+}
+export function endRun(raw,reason='manual'){const s=normalizeSave(raw);if(!s)throw Error('Keine Gilde vorhanden.');if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason);return recordEnd(s,reason)}
+export function pauseRun(raw){const s=normalizeSave(raw);if(!s||s.guild.runStatus==='ended')throw Error('Keine laufende Partie.');s.guild.runStatus='paused';return {guild:s.guild,progress:s.progress}}
+export function resumeRun(raw){const s=normalizeSave(raw);if(!s||s.guild.runStatus==='ended')throw Error('Starte eine neue Partie.');s.guild.runStatus='active';return {guild:s.guild,progress:s.progress}}
+export function startRun(raw,seed){const s=normalizeSave(raw);if(!s||s.guild.runStatus!=='ended')throw Error('Beende zuerst die laufende Partie.');const ended=recordEnd(s,s.guild.endReason??'manual'),p=ended.progress,c=p.campaign;const number=Math.max(c.runsStarted,s.guild.runNumber)+1;c.runsStarted=number;const guild=freshGuild(seed);Object.assign(guild,{runNumber:number,level:c.level,deckChanges:copy(c.deckChanges),runStatus:'active'});return {guild,progress:p}}
+export function completeArtifact(raw,id){
+ const s=normalizeSave(raw);if(!s||s.guild.runStatus==='ended')throw Error('Keine aktive Partie.');const c=s.progress.campaign;if(artifactGoal(c)!==id)throw Error('Dieses Artefakt ist nicht das aktuelle Ziel.');
+ c.completedArtifacts.push(id);s.progress.artifacts=Math.max(Number(s.progress.artifacts)||0,c.completedArtifacts.length-1)+1;if(id==='A')c.level=2;s.guild.level=c.level;return {guild:s.guild,progress:s.progress}
+}
+// Factory integration point: apply the simulation result and optional artifact event atomically.
+export function applyRunPatch(raw,patch){
+ const old=normalizeSave(raw);if(!old||old.guild.runStatus==='ended')throw Error('Diese Partie ist beendet.');
+ const s=normalizeSave({...old,...patch,progress:{...old.progress,...patch.progress,campaign:old.progress.campaign}});
+ if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason??'stability');
+ if(patch.craftedArtifact)return completeArtifact(s,patch.craftedArtifact);
+ return {guild:s.guild,progress:s.progress}
+}

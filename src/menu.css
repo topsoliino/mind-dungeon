@@ -66,3 +66,5 @@
 
 /* Rank frontier and urn */
 .grid-cell.rank-locked{stroke-opacity:.045;pointer-events:none}.grid-cell.rank-next{stroke-dasharray:3 5}.grid-cell.rank-next.available{stroke-opacity:.85;fill:#b49b691a}.rank-caption{font:600 10px system-ui;fill:var(--muted);letter-spacing:.3px;paint-order:stroke;stroke:var(--bg);stroke-width:3px}.impulse-dot.resource-Z{fill:#cfb7eb;stroke:#aa95c6;filter:drop-shadow(0 0 5px #aa95c6)}
+
+#guild-menu-panel .end-run{color:var(--ink);border-color:#a66b5b}#guild-menu-panel .end-run:hover{background:#a66b5b25}
