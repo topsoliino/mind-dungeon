@@ -29,3 +29,5 @@ Beta 0.4.0: Partien pausieren/beenden, permanente Gilden- und Kampagnendaten, Le
 Beta 0.4.1: dreistufige Stabilitätsstrafe bei objektiv unmöglichen Entitätenziehungen (50/75/100 %).
 
 Beta 0.4.2: verbindliche Ziehungen, absolute Stabilitätsverluste 50/75/100 Punkte.
+
+Beta 0.4.3: neutrale Anschlussstellen, freie Zeichenrichtung und von Quellen abgeleitete Signalrichtung.

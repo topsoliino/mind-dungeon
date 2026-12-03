@@ -21,7 +21,7 @@ const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- g.schema=7;g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
+ g.schema=8;g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -34,9 +34,9 @@ export function normalizeGuild(raw={}){
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
  // Legacy free-position test networks are mapped to cells; retain valid links only.
- const input=Array.isArray(g.strands)?g.strands:[],outputs=new Set(),inputs=new Set();g.strands=[];
+ const input=Array.isArray(g.strands)?g.strands:[],ports=new Set();g.strands=[];
  const by=new Map(g.entities.map(n=>[n.id,n]));
- for(const s of input){const a=by.get(s.from),b=by.get(s.to),port=s.fromPort??0;if(!a||!b||a.id===b.id||!TYPES[b.type].inputs||!Number.isInteger(port)||port<0||port>=TYPES[a.type].outputs||outputs.has(a.id+':'+port)||inputs.has(b.id))continue;const route=validRoute(a,b,port,s.route)?s.route:autoRoute(a,b,port);if(!route)continue;outputs.add(a.id+':'+port);inputs.add(b.id);g.strands.push({id:JSON.stringify([a.id,port,b.id]),from:a.id,to:b.id,fromPort:port,toPort:0,route})}
+ for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
  g.resources={X:count(g.resources?.X),Y:count(g.resources?.Y),Z:count(g.resources?.Z)};
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
@@ -44,10 +44,27 @@ export function normalizeGuild(raw={}){
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:7,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:8,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
-export function connect(raw,from,to,fromPort=0,route=null){const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);if(!a||!b||a.id===b.id)throw Error('Verbinde zwei verschiedene Entitäten.');if(!TYPES[b.type].inputs||!Number.isInteger(fromPort)||fromPort<0||fromPort>=TYPES[a.type].outputs)throw Error('Ungültiger Anschluss.');const path=route??autoRoute(a,b,fromPort);if(!validRoute(a,b,fromPort,path))throw Error('Kein gültiger Rasterweg zwischen diesen Kanten.');g.strands=g.strands.filter(s=>!(s.from===from&&s.fromPort===fromPort||s.to===to));g.strands.push({id:JSON.stringify([from,fromPort,to]),from,to,fromPort,toPort:0,route:path});return g}
+function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
+function portKey(id,kind,index){return JSON.stringify([id,kind,index])}
+export function portConnected(g,id,kind,index){return g.strands.some(s=>s.from===id&&(s.fromKind??'out')===kind&&s.fromPort===index||s.to===id&&(s.toKind??'in')===kind&&(s.toPort??0)===index)}
+// Draw direction never defines transport. Conventional links are normalized to their original direction.
+// Equal-role ports are physical links whose flow is determined from source reachability.
+export function connectPorts(raw,from,fromKind,fromPort,to,toKind,toPort=0,route=null){
+ const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);
+ if(!a||!b||a.id===b.id||!validPort(a,fromKind,fromPort)||!validPort(b,toKind,toPort))throw Error('Verbinde zwei unterschiedliche Anschlussstellen.');
+ const path=route??autoRoute(a,b,fromPort,fromKind,toKind,toPort);if(!validRoute(a,b,fromPort,path,fromKind,toKind,toPort))throw Error('Kein gültiger Rasterweg zwischen diesen Kanten.');
+ const keyA=portKey(from,fromKind,fromPort),keyB=portKey(to,toKind,toPort);
+ g.strands=g.strands.filter(s=>![keyA,keyB].includes(portKey(s.from,s.fromKind??'out',s.fromPort))&&![keyA,keyB].includes(portKey(s.to,s.toKind??'in',s.toPort??0)));
+ // Store all newly drawn physical strands independently of drag direction, even when nominal roles differ.
+ const forward=keyA.localeCompare(keyB)<=0;
+ const [x,xk,xp,y,yk,yp]=forward?[from,fromKind,fromPort,to,toKind,toPort]:[to,toKind,toPort,from,fromKind,fromPort];
+ g.strands.push({id:JSON.stringify([x,xk,xp,y,yk,yp]),from:x,to:y,fromKind:xk,toKind:yk,fromPort:xp,toPort:yp,neutral:true,route:forward?path.map(p=>[...p]):[...path].reverse().map(p=>[...p])});
+ return g;
+}
+export function connect(raw,from,to,fromPort=0,route=null){const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);if(!a||!b||a.id===b.id)throw Error('Verbinde zwei verschiedene Entitäten.');if(!TYPES[b.type].inputs||!Number.isInteger(fromPort)||fromPort<0||fromPort>=TYPES[a.type].outputs)throw Error('Ungültiger Anschluss.');const path=route??autoRoute(a,b,fromPort);if(!validRoute(a,b,fromPort,path))throw Error('Kein gültiger Rasterweg zwischen diesen Kanten.');const keys=[portKey(from,'out',fromPort),portKey(to,'in',0)];g.strands=g.strands.filter(s=>!keys.includes(portKey(s.from,s.fromKind??'out',s.fromPort))&&!keys.includes(portKey(s.to,s.toKind??'in',s.toPort??0)));g.strands.push({id:JSON.stringify([from,fromPort,to]),from,to,fromPort,toPort:0,route:path});return g}
 export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.strands.filter(s=>s.id!==id);return g}
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.

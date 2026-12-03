@@ -1,3 +1,4 @@
+import {directedStrands} from './flow.mjs';
 import {normalizeGuild,TYPES} from './guild-model.mjs';
 import {IMPULSE_TIMING as T} from './impulse.mjs';
 const types=['X','Y','Z'];
@@ -8,7 +9,8 @@ export function produce(raw){
  const add=(stock,r,v)=>{stock[r]=(stock[r]??0)+v};
  const touch=(id,at)=>{if(!visits.some(v=>v.id===id&&v.at===at))visits.push({id,at})};
  const enqueue=e=>events.push({...e,serial:serial++});
- const outs=n=>g.strands.filter(s=>s.from===n.id).sort((a,b)=>a.fromPort-b.fromPort);
+ const directed=directedStrands(g);
+ const outs=n=>directed.filter(s=>s.from===n.id).sort((a,b)=>a.fromPort-b.fromPort);
  const eligible=n=>{const out=outs(n);if(n.type==='urquelle'||TYPES[n.type].resource)return true;const recipe=TYPES[n.type].recipe;if(recipe)return (n.stock[recipe.from]??0)>=recipe.cost||out.length&&(n.stock[recipe.to]??0)>0;return out.length&&types.some(r=>(n.stock[r]??0)>0)};
  const schedule=(n,at)=>{if(!processed.has(n.id)&&!scheduled.has(n.id)&&eligible(n)){scheduled.add(n.id);enqueue({kind:'activate',id:n.id,at})}};
  for(const n of [...g.entities].sort((a,b)=>a.depth-b.depth||a.lane-b.lane||a.id.localeCompare(b.id)))schedule(n,0);
@@ -18,7 +20,7 @@ export function produce(raw){
   if(event.kind==='arrival'){add(n.stock,event.resource,1);touch(n.id,event.at);schedule(n,event.at);continue}
   scheduled.delete(n.id);if(processed.has(n.id))continue;processed.add(n.id);
   const out=outs(n),start=event.at+(event.at===0?T.origin:T.arrival);
-  const send=(s,r)=>{const end=start+T.hop;edges.push({id:s.id,from:s.from,to:s.to,start,end,resource:r});enqueue({kind:'arrival',id:s.to,at:end,resource:r});touch(n.id,event.at)};
+  const send=(s,r)=>{const end=start+T.hop;edges.push({id:s.id,from:s.from,to:s.to,start,end,resource:r,reverse:!!s.reverse});enqueue({kind:'arrival',id:s.to,at:end,resource:r});touch(n.id,event.at)};
   if(n.type==='urquelle'){touch(n.id,0);if(out.length&&g.resources.X>0){g.resources.X--;send(out[g.originCursor%out.length],'X');g.originCursor=(g.originCursor+1)>>>0}continue}
   const spec=TYPES[n.type];
   if(spec.resource){if(n.remaining>0){n.remaining--;add(n.stock,spec.resource,1);touch(n.id,0)}if(out.length&&(n.stock[spec.resource]??0)>0){n.stock[spec.resource]--;send(out[n.cursor%out.length],spec.resource);n.cursor=(n.cursor+1)>>>0}continue}
