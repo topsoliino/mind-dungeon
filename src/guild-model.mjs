@@ -21,9 +21,10 @@ export function normalizeGuild(raw={}){
  g.schema=2;g.stability=clamp(Number.isFinite(g.stability)?g.stability:100,0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
+ const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
  for(const n of entities){if(!n.id||ids.has(n.id)||g.entities.length>=32)continue;let lane=n.lane,depth=n.depth;
   if(n.id==='origin'&&(!validCell(lane,depth)||legacy)){lane=1;depth=0}
-  if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;for(let d=0;d<8&&!found;d++)for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}}
+  if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=Object.fromEntries(Object.entries(n.stock??{}).filter(([r])=>r==='X'||r==='Y').map(([r,v])=>[r,count(v)]));
   const e={id:n.id,type,lane,depth,stock};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
