@@ -1,6 +1,6 @@
 # Memento
 
-Reduktionistisches Steampunk-Singleplayer-Lernspiel. Beta 0.2: Hauptmenü, Cloud-Spielstand und Gildenwerkstatt.
+Reduktionistisches Steampunk-Singleplayer-Lernspiel. Beta 0.2.1: Hauptmenü, Cloud-Spielstand und Gildenwerkstatt.
 
 Start: https://topsoliino.github.io/mind-dungeon/beta/ (nach Repository-Umbenennung: /memento/beta/). Lokal: python3 -m http.server 8000, dann /beta/.
 
@@ -13,3 +13,5 @@ Start: https://topsoliino.github.io/mind-dungeon/beta/ (nach Repository-Umbenenn
 - Tests: node --test tests/*.test.mjs
 
 Design: docs/GAME-DESIGN.md. 
+
+Die Werkstatt ist bildschirmfüllend; Karteikarten öffnen sich nur an der Urquelle. Korrekte Antworten lösen nach Schließen des Fensters einen visuellen Impuls aus. Testanschlüsse sind im kleinen Gildenmenü verborgen.

@@ -34,3 +34,6 @@ Ein Cloud-Spielstand pro Konto, frei benennbar, Überschreiben nach Bestätigung
 
 ## Beta 0.2 – Werkstatt
 SVG-Konstruktionsfläche mit Pan/Zoom, verschiebbaren Entitäten und gerichteten Strängen. Test-Schränke dienen nur zur Anschlussprüfung. Urquelle: +1 X und +4 Stabilität bei richtiger Antwort, −8 bei falscher, Grenzen 0–100; noch keine Konsequenz bei 0. Vorläufige Wiederholungslogik, Freitext normalisierter exakter Vergleich. X bleibt bis zur Produktionsphase an der Urquelle verfügbar. Cloud speichert Layout, Stränge, Antworten und Ressourcen im Spielstand. Werte und Testanschlüsse sind vorläufig.
+
+## Beta 0.2.1 – Reduktion der Werkstatt
+Die Gilde füllt den Bildschirm. Nur oben rechts bleibt ein Menüknopf; Fragenpakete und provisorische Testfunktionen sind dort verborgen. Klick auf die Urquelle öffnet eine einzelne Karte mittig. Nach korrekter Antwort: kurzes Feedback (450 ms), Ausblenden (180 ms), anschließend Urquellen-Impuls und sichtbare Weiterleitung entlang gerichteter Stränge. Falsche Antwort: Lösung für 2,6–6,5 s sichtbar, auch manuell schließbar; kein Impuls. Die Impulsweiterleitung ist vorerst eine reine Visualisierung, keine Ressourcenübertragung. Zyklen werden für diese Vorschau nur einmal besucht. Keine permanente HUD-Anzeige. 
