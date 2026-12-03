@@ -3,6 +3,7 @@ import {ROUTE_GRID,rotations,validRoute,autoRoute} from './routing.mjs';
 import {levelDeck} from './campaign.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={correct:4,wrong:8,maxNodes:32,draftEvery:3,sourceStock:12};
+export const RESOURCE_TYPES=Object.freeze(['X','Y','Z','Rohholz','Feldstein','Humus']);
 export const TYPES={
  urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 X; drei mögliche Ausgänge.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Schrank',description:'Speichert Ressourcen; gibt sie bei Anschluss weiter.',inputs:1,outputs:1,rarity:1,amount:8},
@@ -12,7 +13,10 @@ export const TYPES={
  quelleY:{name:'Y-Quelle',description:'12 Y Vorrat; erzeugt 1 Y je Produktionstakt.',inputs:0,outputs:2,resource:'Y',rarity:2,amount:4},
  quelleZ:{name:'Z-Quelle',description:'12 Z Vorrat; erzeugt 1 Z je Produktionstakt.',inputs:0,outputs:2,resource:'Z',rarity:5,amount:2},
  waage:{name:'Waage',description:'Verwandelt 3 X in 1 Y.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'X',to:'Y',cost:3}},
- waageZ:{name:'Resonanzwaage',description:'Verwandelt 3 Y in 1 Z.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Y',to:'Z',cost:3}}
+ waageZ:{name:'Resonanzwaage',description:'Verwandelt 3 Y in 1 Z.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Y',to:'Z',cost:3}},
+ gehoelz:{name:'Gehölz',description:'12 Rohholz Vorrat; erzeugt 1 Rohholz je Produktionstakt.',inputs:0,outputs:2,resource:'Rohholz',rarity:2,amount:2},
+ steinvorkommen:{name:'Steinvorkommen',description:'12 Feldstein Vorrat; erzeugt 1 Feldstein je Produktionstakt.',inputs:0,outputs:2,resource:'Feldstein',rarity:3,amount:2},
+ humuslager:{name:'Humuslager',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3}
 };
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -29,7 +33,7 @@ export function normalizeGuild(raw={}){
   if(n.id==='origin'&&(!validCell(lane,depth)||legacy)){lane=1;depth=0}
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
-  const stock=Object.fromEntries(Object.entries(n.stock??{}).filter(([r])=>['X','Y','Z'].includes(r)).map(([r,v])=>[r,count(v)]));
+  const stock=Object.fromEntries(Object.entries(n.stock??{}).filter(([r])=>RESOURCE_TYPES.includes(r)).map(([r,v])=>[r,count(v)]));
   const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }

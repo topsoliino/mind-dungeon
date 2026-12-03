@@ -6,7 +6,7 @@ export const SOURCE_ART=Object.freeze({
  quelleZ:{name:'Lehmgrube',file:'lehmgrube.webp',width:169,height:142,effect:'clay',description:'Kleine Erdpartikel steigen auf; eine dezente Staubwolke klingt ab.'}
 });
 
-// Additional natural sources are atelier-only until their resource rules are approved.
+// Additional natural sources approved for Level I.
 export const NATURAL_SOURCE_ART=Object.freeze({
  gehoelz:{name:'Gehölz',file:'gehoelz.webp',groundTile:true,width:249,height:190,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
  steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen.webp',groundTile:true,width:249,height:183,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
@@ -15,7 +15,7 @@ export const NATURAL_SOURCE_ART=Object.freeze({
 
 const clamp=t=>Math.max(0,Math.min(1,t));
 let serial=0;
-export function sourceArtFor(type,level=1){return level===1?SOURCE_ART[type]??null:null}
+export function sourceArtFor(type,level=1){return NATURAL_SOURCE_ART[type]??(level===1?SOURCE_ART[type]??null:null)}
 export function sourceName(type,fallback,level=1){return sourceArtFor(type,level)?.name??fallback}
 export function sourcePhase(visits,id,elapsed,duration=420,reduced=false){
  let latest=-Infinity;for(const v of visits)if(v.id===id&&v.at<=elapsed&&v.at>latest)latest=v.at;

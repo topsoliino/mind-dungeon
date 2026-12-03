@@ -37,3 +37,5 @@ Beta 0.4.5: freigegebene Agrarquellen im Spiel und in der Entitätenziehung; gem
 Beta 0.4.6: inaktive Planungsstränge, reduzierte Quellanzeigen, Lernampel und Gildenbetrachtung bei Ziehungen.
 
 Beta 0.4.7: robustes Touch-Snapping an allen Portkanten und direkte Nachbarverbindungen.
+
+Beta 0.4.8: alle sieben Agrarquellen, neue eigenständige Ressourcen Rohholz/Feldstein/Humus.

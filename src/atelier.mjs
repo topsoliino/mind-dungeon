@@ -1,13 +1,13 @@
 import {TYPES} from './guild-model.mjs';
 import {project,portPoint} from './grid-layout.mjs';
-import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=02-tiles';
+import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=048';
 import {FIELD_DURATION,drawFieldArt} from './atelier-field.mjs';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Dreschwerk','Saatgutsortierer','Kornmühle','Backofen','Sägewerk','Holzspalter','Steinmetz','Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Komposter','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
-const assets=new Map([['foundation',{name:'Grundgestaltung',status:'Fertig: Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>[id,{name:SOURCE_ART[id]?SOURCE_ART[id].name+' · '+t.name:t.name,status:SOURCE_ART[id]?'02 · Für Level I freigegeben. '+SOURCE_ART[id].description:'Spieltyp vorhanden; finale Illustration ausstehend.',type:id,art:SOURCE_ART[id]}]),...Object.entries(NATURAL_SOURCE_ART).map(([id,art])=>[id,{name:art.name+' · 02',status:'02 · Zur visuellen Abnahme. '+art.description,art,natural:true}]),['acker',{name:'Acker · 03a',status:'03a · Zur visuellen Abnahme. Wasser + Humus + Saatgut → Ähren (Rezeptentwurf).',field:true}],...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Illustration und spezifische Animation ausstehend.'}])]);
+const assets=new Map([['foundation',{name:'Grundgestaltung',status:'Fertig: Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>{const art=SOURCE_ART[id]??NATURAL_SOURCE_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:art?'02 · Für Level I freigegeben. '+art.description:'Spieltyp vorhanden; finale Illustration ausstehend.',type:id,art,natural:!!NATURAL_SOURCE_ART[id]}]}),['acker',{name:'Acker · 03a',status:'03a · Zur visuellen Abnahme. Wasser + Humus + Saatgut → Ähren (Rezeptentwurf).',field:true}],...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Illustration und spezifische Animation ausstehend.'}])]);
 for(const [id,a] of assets){const o=document.createElement('option');o.value=id;o.textContent=a.name;$('entity').append(o)}
-$('entity').value='gehoelz';
+$('entity').value='acker';
 const duration=()=>{const a=assets.get($('entity').value);return a?.field?FIELD_DURATION:a?.natural?2000:1600};
 const stage=$('stage'),preview=$('preview'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let time=0,last=null,playing=false,frame=0;

@@ -3,7 +3,7 @@ export const ROUTE_GRID={lanes:4,depths:8,step:150,half:36};
 const R=ROUTE_GRID,dirs=[{l:0,d:1},{l:1,d:0},{l:0,d:-1},{l:-1,d:0}];
 export const rotations=[0,90,180,270];
 export function portDirection(n,kind,index=0){
- let v=kind==='in'?dirs[2]:n.type==='spiegel2'?[dirs[3],dirs[1]][index]:n.type==='spiegel3'||n.type==='urquelle'?[dirs[0],dirs[3],dirs[1]][index]:['quelleX','quelleY','quelleZ'].includes(n.type)?[dirs[0],dirs[2]][index]:dirs[0];
+ let v=kind==='in'?dirs[2]:n.type==='spiegel2'?[dirs[3],dirs[1]][index]:n.type==='spiegel3'||n.type==='urquelle'?[dirs[0],dirs[3],dirs[1]][index]:['quelleX','quelleY','quelleZ','gehoelz','steinvorkommen','humuslager'].includes(n.type)?[dirs[0],dirs[2]][index]:dirs[0];
  if(!v)return null;for(let i=0;i<(n.rotation??0)/90;i++)v={l:v.d,d:-v.l};return v;
 }
 const cell=n=>[n.lane,n.depth], ck=p=>p.join(':'), eq=(a,b)=>a[0]===b[0]&&a[1]===b[1], add=(p,v)=>[p[0]+v.l,p[1]+v.d];
