@@ -16,7 +16,7 @@ export class Workshop{
  reduced(){return document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches}
  guild(){return normalizeGuild(this.save?.guild)}
  displayed(){return this.visualGuild??this.guild()}
- locked(){return this.busy||!!this.sequence||!!this.card||this.draftOpen||this.save?.guild?.runStatus==='ended'}
+ locked(){return this.busy||!!this.sequence||!!this.card||this.draftOpen||this.save?.guild?.runStatus!=='active'}
  toggleMenu(open=!this.menuOpen){if((this.card||this.draftOpen||this.placing)&&open)return;this.menuOpen=open;$('guild-menu-panel').hidden=!open;$('guild-menu').setAttribute('aria-expanded',String(open))}
  leave(){this.cancelSequence();cancelAnimationFrame(this.camFrame);this.card=null;this.feedback=null;this.link=null;this.drag=null;this.placing=null;this.draftOpen=false;this.visualGuild=null;this.toggleMenu(false);this.drawQuiz();this.controls()}
  cancelSequence(){clearTimeout(this.finishTimer);clearTimeout(this.closingTimer);cancelAnimationFrame(this.frameId);this.sequence=null;this.pulse=null;$('quiz-panel').classList.remove('closing')}

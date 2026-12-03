@@ -4,7 +4,7 @@ const types=['X','Y','Z'];
 // Event queue: arrivals precede activations at equal times. Each node activates once per tick;
 // resources arriving after activation remain in its buffer for the next answer.
 export function produce(raw){
- const g=normalizeGuild(raw);g.tick++;const by=new Map(g.entities.map(n=>[n.id,n])),edges=[],visits=[],events=[],processed=new Set(),scheduled=new Set();let serial=0;
+ const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;const by=new Map(g.entities.map(n=>[n.id,n])),edges=[],visits=[],events=[],processed=new Set(),scheduled=new Set();let serial=0;
  const add=(stock,r,v)=>{stock[r]=(stock[r]??0)+v};
  const touch=(id,at)=>{if(!visits.some(v=>v.id===id&&v.at===at))visits.push({id,at})};
  const enqueue=e=>events.push({...e,serial:serial++});
