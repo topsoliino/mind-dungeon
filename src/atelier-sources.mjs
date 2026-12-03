@@ -1,5 +1,5 @@
-import {createSourceSprite,updateSourceSprite} from './source-art.mjs';
-export {SOURCE_ART,NATURAL_SOURCE_ART} from './source-art.mjs';
+import {createSourceSprite,updateSourceSprite} from './source-art.mjs?v=02-tiles';
+export {SOURCE_ART,NATURAL_SOURCE_ART} from './source-art.mjs?v=02-tiles';
 const clamp=t=>Math.max(0,Math.min(1,t));
 export function drawSourceArt({el,g,art,time,ports,showPorts,reduced}){
  const source=ports.find(p=>p.x>0)||ports[0],natural=['wood','stone','humus'].includes(art.effect),work=natural?1100:700,phase=clamp(time/work),activity=time>0&&time<work,flow=time>=work&&time<work+600;

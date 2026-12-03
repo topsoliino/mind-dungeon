@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 60" width="112" height="60">
+<defs><linearGradient id="top" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#e8d2a2"/><stop offset="1" stop-color="#c6a674"/></linearGradient><linearGradient id="left" x2="0" y2="1"><stop stop-color="#bc915c"/><stop offset="1" stop-color="#9c7042"/></linearGradient><linearGradient id="right" x2="0" y2="1"><stop stop-color="#b58a54"/><stop offset="1" stop-color="#815a37"/></linearGradient><radialGradient id="gem" cx=".35" cy=".28" r=".75"><stop stop-color="#daf1df"/><stop offset=".38" stop-color="#80b8b2"/><stop offset="1" stop-color="#396e73"/></radialGradient></defs>
+<g stroke="#76512e" stroke-width=".8" stroke-linejoin="round">
+<path d="M2 25 56 50 110 25 110 31 56 58 2 31Z" fill="#9e7646"/>
+<path d="M2 25 56 50 56 58 2 31Z" fill="url(#left)"/><path d="M56 50 110 25 110 31 56 58Z" fill="url(#right)"/>
+<path d="M2 25 56 1.8 110 25 56 51Z" fill="#c9a56d"/>
+<path d="M5.2 25 56 3.8 106.6 25 56 48.5Z" fill="#efd29b" stroke="#b08a55" stroke-width=".65"/>
+<path d="M10 25 56 6.8 102 25 56 45.7Z" fill="url(#top)" stroke="#9b754a" stroke-width=".85"/>
+<path d="M15 25 56 9.5 97 25 56 43Z" fill="none" stroke="#e9d3a6" stroke-width=".6" opacity=".8"/>
+<path d="M3 28.1 56 53.8 109 28.1M3 30 56 56.4 109 30" stroke="#e9c384" stroke-width=".65" fill="none" opacity=".85"/>
+<path d="M4 25.2 56 49.5 108 25.2" stroke="#fff0c0" stroke-width=".7" fill="none"/>
+<path d="M5 24.7 56 2.8 107 24.7" stroke="#fff0c0" stroke-width=".7" fill="none"/>
+<path d="M7 29.5 7 32.8M20 35.6 20 38.8M34 42.2 34 45.3M47 48.5 47 51.7M65 48.5 65 51.7M78 42.2 78 45.3M92 35.6 92 38.8M105 29.5 105 32.8" stroke="#795432" stroke-width=".45" opacity=".7"/>
+<path d="M13 25 26 19M30 33 46 40M75 36 94 27M35 14 52 7.9" stroke="#a88b5d" stroke-width=".45" fill="none" opacity=".65"/>
+<g fill="#dcb979" stroke="#886039" stroke-width=".55"><path d="M2.5 25 8.8 22.2 13.2 25 7.1 28Z"/><path d="M98.8 25 103.2 22.2 109.5 25 104.9 28Z"/><path d="M50.1 5 56 2.5 61.9 5 56 7.4Z"/></g>
+<g fill="#795b3b" stroke="none"><circle cx="7.4" cy="25.2" r=".65"/><circle cx="104.7" cy="25.2" r=".65"/><circle cx="56" cy="5.1" r=".65"/></g>
+<ellipse cx="56" cy="50.3" rx="6.4" ry="4.9" fill="#9b713a"/><ellipse cx="56" cy="49" rx="6.2" ry="4.5" fill="#f2d69a"/><ellipse cx="56" cy="49" rx="4.6" ry="3.2" fill="url(#gem)" stroke="#4f7772" stroke-width=".65"/><path d="M52.8 48.6Q54 46.7 57.4 47.1" fill="none" stroke="#e9f8eb" stroke-width=".8" stroke-linecap="round"/>
+</g></svg>

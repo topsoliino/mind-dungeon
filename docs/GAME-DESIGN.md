@@ -82,3 +82,6 @@ Atelier-only: freigestellte, transparente WebP-Zustände Aussaat/Bewässerung/Ä
 
 ### Atelier 02 – Drei weitere natürliche Quellen
 Gehölz (Rohholz), Steinvorkommen (Feldstein), Humuslager (Humus) als freigestellte WebP-Illustrationen ohne schwebende Partikel und eingezeichnete Wasserläufe. Separate deterministische SVG-Effekte: 24 grüne/goldgrüne Blätter, 22 Gesteinssplitter/Staubpartikel bzw. 26 trockene Blätter/Erdpartikel, bei Stein und Humus zusätzlich dezente Staubwolken. Aktivierungsphase 1,1 s, danach Wasserimpuls und Ausklang (2 s insgesamt); reduzierte Bewegung mit statischem, sparsamerem Effekt. Atelier-only: noch keine Spieltypen, keine Umbelegung von X/Y/Z und keine Änderung der Ressourcen- oder Produktionslogik. Acker 03a bleibt im Atelier erhalten.
+
+### Atelier 02 – Bodenkacheln
+Gehölz, Steinvorkommen und Humuslager erhalten eine gemeinsame isometrische Bodenkachel (SVG) mit Holz-/Messingrahmen und türkisfarbenem Anschlussstein. Der vorhandene Motivsprite sitzt verkleinert auf der statischen Kachel; Partikel bleiben eigenständige animierte Ebenen. Die vier vorhandenen Quellensprites mit bereits integrierter Kachel bleiben unverändert. Keine Änderung der Produktionsregeln oder des Spiels.

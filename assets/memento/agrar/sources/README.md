@@ -6,3 +6,5 @@ Ab 0.4.5 für Level I freigegeben. Gemeinsame Darstellung in src/source-art.mjs,
 
 ## Ergänzung 02
 Gehölz, Steinvorkommen und Humuslager (WebP, Alpha-Masken) sind zur visuellen Abnahme im Atelier. Lose Partikel, Rauch und Wasserläufe wurden aus den Konzeptmotiven ausgespart. Die dynamischen SVG-Effekte werden separat erzeugt. Die drei Motive haben noch keine Gameplay-Zuordnung.
+
+Die drei zusätzlichen Quellen nutzen die gemeinsame statische `bodenkachel.svg` unter den transparenten Motivsprites. Partikel bleiben unverändert separate Effekte.

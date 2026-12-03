@@ -1,6 +1,6 @@
 import {TYPES} from './guild-model.mjs';
 import {project,portPoint} from './grid-layout.mjs';
-import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs';
+import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=02-tiles';
 import {FIELD_DURATION,drawFieldArt} from './atelier-field.mjs';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}

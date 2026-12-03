@@ -8,9 +8,9 @@ export const SOURCE_ART=Object.freeze({
 
 // Additional natural sources are atelier-only until their resource rules are approved.
 export const NATURAL_SOURCE_ART=Object.freeze({
- gehoelz:{name:'Gehölz',file:'gehoelz.webp',width:249,height:190,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
- steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen.webp',width:249,height:183,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
- humuslager:{name:'Humuslager',file:'humuslager.webp',width:249,height:162,effect:'humus',description:'Humusquelle. Trockene, eingerollte Blätter und feine Erdpartikel steigen auf und sinken zurück.'}
+ gehoelz:{name:'Gehölz',file:'gehoelz.webp',groundTile:true,width:249,height:190,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
+ steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen.webp',groundTile:true,width:249,height:183,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
+ humuslager:{name:'Humuslager',file:'humuslager.webp',groundTile:true,width:249,height:162,effect:'humus',description:'Humusquelle. Trockene, eingerollte Blätter und feine Erdpartikel steigen auf und sinken zurück.'}
 });
 
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -22,9 +22,11 @@ export function sourcePhase(visits,id,elapsed,duration=420,reduced=false){
  const age=elapsed-latest;return age>=0&&age<duration?(reduced?.5:age/duration):null;
 }
 export function createSourceSprite(el,art,{width=82,bottom=34}={}){
- const w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,scale=w/104;
+ const scale=width/104,tiled=!!art.groundTile,baseW=width*1.04,baseH=baseW*60/112;
+ const w=tiled?width*.855:width,h=w*art.height/art.width,x=-w/2,y=bottom-(tiled?17*scale:0)-h;
  const g=el('g',{class:'source-art','pointer-events':'none'}),fx=el('g',{'pointer-events':'none','aria-hidden':'true'});
  g.append(el('ellipse',{cx:0,cy:bottom-4*scale,rx:46*scale,ry:7*scale,fill:'#58462c',opacity:'.15'}));
+ if(tiled)g.append(el('image',{href:new URL('../assets/memento/agrar/sources/bodenkachel.svg',import.meta.url).href,x:-baseW/2,y:bottom-baseH,width:baseW,height:baseH,preserveAspectRatio:'xMidYMid meet','data-layer':'ground-tile'}));
  const imageAttrs={href:new URL('../assets/memento/agrar/sources/'+art.file,import.meta.url).href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet'};
  let top=null,split=y+h*.67;
  if(art.effect==='wheat'||art.effect==='flax'){
