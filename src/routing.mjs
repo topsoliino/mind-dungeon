@@ -67,3 +67,14 @@ export function previewGeometry(route,a,port,entities,kind='out'){
  const fake={lane:last[0],depth:last[1],rotation,type:'schrank'};
  const p=routeGeometry(route,a,fake,port,entities,0,kind,'in',0);return p.length?p.slice(0,-2):[];
 }
+
+// Finish at the snapped port, not the last imprecise finger coordinate.
+// A directly facing pair in neighboring cells can always be joined across their common edge.
+export function finishPortRoute(route,lastPointer,a,fromKind,fromPort,b,toKind,toPort){
+ const v=portDirection(b,toKind,toPort);if(!v||a.id===b.id)return null;
+ const target=[b.lane+v.l*R.half/R.step,b.depth+v.d*R.half/R.step];
+ const path=extendRoute(route,crossedCells(lastPointer,target),a,fromPort,fromKind);
+ if(validRoute(a,b,fromPort,path,fromKind,toKind,toPort))return path;
+ const direct=[cell(a),cell(b)];
+ return validRoute(a,b,fromPort,direct,fromKind,toKind,toPort)?direct:null;
+}

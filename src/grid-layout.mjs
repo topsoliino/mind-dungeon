@@ -8,3 +8,11 @@ export function portPoint(n,kind,index,portrait){const v=portDirection(n,kind,in
 export function strandPoints(a,b,port,portrait,route=null,entities=[a,b],offset=0,fromKind='out',toKind='in',toPort=0){return routeGeometry(route??autoRoute(a,b,port,fromKind,toKind,toPort),a,b,port,entities,offset,fromKind,toKind,toPort).map(p=>screen(p,portrait))}
 export function previewPoints(route,a,port,portrait,entities,kind='out'){return previewGeometry(route,a,port,entities,kind).map(p=>screen(p,portrait))}
 export function fitCamera(entities,portrait,width,height,full=false){const aspect=Math.max(.15,width/Math.max(1,height));const points=full?[project(0,0,portrait),project(3,7,portrait)]:entities.map(n=>project(n.lane,n.depth,portrait));if(!points.length)points.push(project(1,0,portrait));const xs=points.map(p=>p.x),ys=points.map(p=>p.y);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),cx=(minX+maxX)/2,cy=(minY+maxY)/2;const pad=full?95:105;const w=Math.max(maxX-minX+2*pad,(maxY-minY+2*pad)*aspect,portrait?245:380,(portrait?340:270)*aspect);const h=w/aspect;return {x:cx-w/2,y:cy-h/2,w,h}}
+
+// Pointer snapping uses the real projected port positions, independent of SVG hit testing.
+export function nearestPort(entities,p,portrait,radius,excludeId=null){
+ let best=null,dist=radius;
+ for(const n of entities){if(n.id===excludeId)continue;const spec=TYPES[n.type];if(!spec)continue;
+  for(const kind of ['in','out'])for(let index=0;index<(kind==='in'?spec.inputs:spec.outputs);index++){const t=portPoint(n,kind,index,portrait),d=Math.hypot(p.x-t.x,p.y-t.y);if(d<=dist&&(!best||d<dist)){dist=d;best={id:n.id,kind,index,point:t}}}
+ }return best;
+}
