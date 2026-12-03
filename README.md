@@ -17,3 +17,5 @@ Design: docs/GAME-DESIGN.md.
 Die Werkstatt ist bildschirmfüllend; Karteikarten öffnen sich nur an der Urquelle. Korrekte Antworten lösen nach Schließen des Fensters einen visuellen Impuls aus. Testanschlüsse sind im kleinen Gildenmenü verborgen.
 
 Beta 0.3: 4 × 8 Raster, adaptive Kamera, vertikaler Mobilfluss, Entitäten-Draft und deterministische Produktion je richtiger Antwort. Test-Schränke wurden durch funktionale Entitäten ersetzt. Siehe docs/GAME-DESIGN.md.
+
+Beta 0.3.1: feste Rasterpositionen, seitliche/rückwärts gerichtete Stränge, mittige Kantenanschlüsse, X-Quelle garantiert im ersten Draft.
