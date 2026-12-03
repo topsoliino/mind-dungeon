@@ -31,3 +31,6 @@ Die offenen Punkte sind keine verbindlichen Balancingvorgaben.
 
 ## Beta 0.1 – Hauptmenü
 Ein Cloud-Spielstand pro Konto, frei benennbar, Überschreiben nach Bestätigung. Aktive Fragenpakete im Menü und in der Werkstatt änderbar. Account, Fortschritt, Einstellungen. Keine Produktionssimulation in diesem Schritt.
+
+## Beta 0.2 – Werkstatt
+SVG-Konstruktionsfläche mit Pan/Zoom, verschiebbaren Entitäten und gerichteten Strängen. Test-Schränke dienen nur zur Anschlussprüfung. Urquelle: +1 X und +4 Stabilität bei richtiger Antwort, −8 bei falscher, Grenzen 0–100; noch keine Konsequenz bei 0. Vorläufige Wiederholungslogik, Freitext normalisierter exakter Vergleich. X bleibt bis zur Produktionsphase an der Urquelle verfügbar. Cloud speichert Layout, Stränge, Antworten und Ressourcen im Spielstand. Werte und Testanschlüsse sind vorläufig.

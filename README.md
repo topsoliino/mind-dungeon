@@ -1,6 +1,6 @@
 # Memento
 
-Reduktionistisches Steampunk-Singleplayer-Lernspiel. Beta 0.1: Hauptmenü und Cloud-Spielstand, noch keine Produktionssimulation.
+Reduktionistisches Steampunk-Singleplayer-Lernspiel. Beta 0.2: Hauptmenü, Cloud-Spielstand und Gildenwerkstatt.
 
 Start: https://topsoliino.github.io/mind-dungeon/beta/ (nach Repository-Umbenennung: /memento/beta/). Lokal: python3 -m http.server 8000, dann /beta/.
 
@@ -8,7 +8,7 @@ Start: https://topsoliino.github.io/mind-dungeon/beta/ (nach Repository-Umbenenn
 - Genau ein Spielstand je Konto in public.memento_saves; Neuanlage überschreibt erst nach Bestätigung.
 - Aktive Fragenpakete werden im Spielstand gespeichert; vor Neuanlage lokale Auswahl je Konto.
 - Standardstapel KVT III (56 Karten) und JSON-Import; Einstellungen lokal.
-- Fortschritt zeigt gespeicherte Werte; Werkstatt ist derzeit nur ein Einstieg.
+- Werkstatt: verschiebbare Entitäten, Pan/Zoom, gerichtete Stränge, Test-Schränke und Kartenabfrage. Richtige Antwort +1 X und +4 Stabilität, falsche −8; Produktion folgt.
 - Migration 20261203001148_memento_single_account_save ist bereits im bestehenden Supabase-Projekt angewendet. Alte Migrationen und Charakterdaten bleiben unberührt. Kein Reset der Datenbank.
 - Tests: node --test tests/*.test.mjs
 
