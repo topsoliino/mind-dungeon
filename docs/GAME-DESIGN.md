@@ -76,3 +76,6 @@ Stränge können ohne Verbindung zur Urquelle gespeichert werden. Nur die physis
 
 ## Beta 0.4.7 – Touch-Snapping
 Start und Ende von Strängen werden anhand der geometrischen Portpositionen mit einem zoomabhängigen Fangradius (bis 24 CSS-Pixel, im Raster begrenzt) erkannt, unabhängig von SVG-Elementtreffern. Direkt benachbarte, gegenüberliegende Ports rasten auch bei unvollständiger Touch-Spur ein. Längere manuelle Pfade bleiben an die tatsächlichen Rasterzellen und korrekten Anschlusskanten gebunden. Quellen können weiterhin physisch miteinander verbunden werden.
+
+### Atelier 03a – Acker
+Atelier-only: freigestellte, transparente WebP-Zustände Aussaat/Bewässerung/Ähren aus der freigegebenen Konzepttafel. 3,2-s-Vorschau mit weichen Überblendungen, Wasser-, Wachstums- und Erntepartikeln; reduzierte Bewegung wechselt statische Zustände. Drei vorgeschlagene Eingänge (Wasser, Humus, Saatgut) und ein Ausgang (Ähren) sind reine Vorschau. Kein neuer Spieltyp, keine Produktionsrezeptur und keine Änderung am Spielstand.
