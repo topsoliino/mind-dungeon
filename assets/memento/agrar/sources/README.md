@@ -3,3 +3,6 @@
 Vier freigestellte Miniaturen aus der im Chat freigegebenen Konzepttafel (WebP, Alpha-Maske). Vorläufiger Atelier-Stand, keine Gameplay-Integration. Die Zuordnung X/Y/Z ist rein visuell. Animationslayer in src/atelier-sources.mjs. Gehölz, Steinvorkommen und Humuslager bleiben geplant.
 
 Ab 0.4.5 für Level I freigegeben. Gemeinsame Darstellung in src/source-art.mjs, Atelier und Spiel verwenden dieselben WebP-Dateien. Die drei übrigen natürlichen Quellen bleiben geplant.
+
+## Ergänzung 02
+Gehölz, Steinvorkommen und Humuslager (WebP, Alpha-Masken) sind zur visuellen Abnahme im Atelier. Lose Partikel, Rauch und Wasserläufe wurden aus den Konzeptmotiven ausgespart. Die dynamischen SVG-Effekte werden separat erzeugt. Die drei Motive haben noch keine Gameplay-Zuordnung.

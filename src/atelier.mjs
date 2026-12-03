@@ -1,14 +1,14 @@
 import {TYPES} from './guild-model.mjs';
 import {project,portPoint} from './grid-layout.mjs';
-import {SOURCE_ART,drawSourceArt} from './atelier-sources.mjs';
+import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs';
 import {FIELD_DURATION,drawFieldArt} from './atelier-field.mjs';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
-const planned=['Gehölz','Steinvorkommen','Humuslager','Dreschwerk','Saatgutsortierer','Kornmühle','Backofen','Sägewerk','Holzspalter','Steinmetz','Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Komposter','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
-const assets=new Map([['foundation',{name:'Grundgestaltung',status:'Fertig: Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>[id,{name:SOURCE_ART[id]?SOURCE_ART[id].name+' · '+t.name:t.name,status:SOURCE_ART[id]?'02 · Für Level I freigegeben. '+SOURCE_ART[id].description:'Spieltyp vorhanden; finale Illustration ausstehend.',type:id,art:SOURCE_ART[id]}]),['acker',{name:'Acker · 03a',status:'03a · Zur visuellen Abnahme. Wasser + Humus + Saatgut → Ähren (Rezeptentwurf).',field:true}],...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Illustration und spezifische Animation ausstehend.'}])]);
+const planned=['Dreschwerk','Saatgutsortierer','Kornmühle','Backofen','Sägewerk','Holzspalter','Steinmetz','Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Komposter','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
+const assets=new Map([['foundation',{name:'Grundgestaltung',status:'Fertig: Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>[id,{name:SOURCE_ART[id]?SOURCE_ART[id].name+' · '+t.name:t.name,status:SOURCE_ART[id]?'02 · Für Level I freigegeben. '+SOURCE_ART[id].description:'Spieltyp vorhanden; finale Illustration ausstehend.',type:id,art:SOURCE_ART[id]}]),...Object.entries(NATURAL_SOURCE_ART).map(([id,art])=>[id,{name:art.name+' · 02',status:'02 · Zur visuellen Abnahme. '+art.description,art,natural:true}]),['acker',{name:'Acker · 03a',status:'03a · Zur visuellen Abnahme. Wasser + Humus + Saatgut → Ähren (Rezeptentwurf).',field:true}],...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Illustration und spezifische Animation ausstehend.'}])]);
 for(const [id,a] of assets){const o=document.createElement('option');o.value=id;o.textContent=a.name;$('entity').append(o)}
-$('entity').value='acker';
-const duration=()=>assets.get($('entity').value)?.field?FIELD_DURATION:1600;
+$('entity').value='gehoelz';
+const duration=()=>{const a=assets.get($('entity').value);return a?.field?FIELD_DURATION:a?.natural?2000:1600};
 const stage=$('stage'),preview=$('preview'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let time=0,last=null,playing=false,frame=0;
 function draw(){const a=assets.get($('entity').value),z=Number($('zoom').value)/100;stage.replaceChildren();$('asset-info').textContent=a.status;$('zoom-value').textContent=Math.round(z*100)+' %';preview.dataset.bg=$('background').value;preview.dataset.ports=$('ports').checked?'on':'off';
@@ -35,7 +35,7 @@ function draw(){const a=assets.get($('entity').value),z=Number($('zoom').value)/
 }
 function tick(now){if(!playing)return;if(last!==null)time+=Math.min(50,now-last)*Number($('speed').value);last=now;if(time>=duration()){if($('loop').checked)time=0;else{playing=false;time=0;last=null}}draw();if(playing)frame=requestAnimationFrame(tick)}
 function stop(){playing=false;last=null;cancelAnimationFrame(frame)}
-$('activate').onclick=()=>{stop();if(reduce.matches){time=assets.get($('entity').value)?.field?(time<700?900:time<1600?2000:0):900;draw();return}if(time>=duration()-300)time=0;playing=true;frame=requestAnimationFrame(tick)};
+$('activate').onclick=()=>{stop();if(reduce.matches){time=assets.get($('entity').value)?.field?(time<700?900:time<1600?2000:0):assets.get($('entity').value)?.natural?550:900;draw();return}if(time>=duration()-300)time=0;playing=true;frame=requestAnimationFrame(tick)};
 $('pause').onclick=()=>stop();$('reset').onclick=()=>{stop();time=0;draw()};
 $('entity').onchange=()=>{stop();time=0;draw()};for(const id of ['background','zoom','ports'])$(id).oninput=draw;
 draw();

@@ -79,3 +79,6 @@ Start und Ende von Strängen werden anhand der geometrischen Portpositionen mit 
 
 ### Atelier 03a – Acker
 Atelier-only: freigestellte, transparente WebP-Zustände Aussaat/Bewässerung/Ähren aus der freigegebenen Konzepttafel. 3,2-s-Vorschau mit weichen Überblendungen, Wasser-, Wachstums- und Erntepartikeln; reduzierte Bewegung wechselt statische Zustände. Drei vorgeschlagene Eingänge (Wasser, Humus, Saatgut) und ein Ausgang (Ähren) sind reine Vorschau. Kein neuer Spieltyp, keine Produktionsrezeptur und keine Änderung am Spielstand.
+
+### Atelier 02 – Drei weitere natürliche Quellen
+Gehölz (Rohholz), Steinvorkommen (Feldstein), Humuslager (Humus) als freigestellte WebP-Illustrationen ohne schwebende Partikel und eingezeichnete Wasserläufe. Separate deterministische SVG-Effekte: 24 grüne/goldgrüne Blätter, 22 Gesteinssplitter/Staubpartikel bzw. 26 trockene Blätter/Erdpartikel, bei Stein und Humus zusätzlich dezente Staubwolken. Aktivierungsphase 1,1 s, danach Wasserimpuls und Ausklang (2 s insgesamt); reduzierte Bewegung mit statischem, sparsamerem Effekt. Atelier-only: noch keine Spieltypen, keine Umbelegung von X/Y/Z und keine Änderung der Ressourcen- oder Produktionslogik. Acker 03a bleibt im Atelier erhalten.
