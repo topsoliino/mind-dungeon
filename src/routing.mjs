@@ -62,8 +62,8 @@ export function routeGeometry(route,a,b,port,entities,offset=0){
  push(sidePoint(last,input,half,offset));push(sidePoint(last,input,43,offset));push(sidePoint(last,input,43,0));push(sidePoint(last,input,R.half,0));return points;
 }
 export function previewGeometry(route,a,port,entities){
- if(route.length<2)return [];const last=route.at(-1),v=side(last,route.at(-2)); // render completed cells, ending at last cell's incoming boundary
- const rotation=v.l===0?(v.d===-1?0:180):(v.l===-1?270:90);
+ if(route.length<2){const v=portDirection(a,'out',port);return [sidePoint(cell(a),v,R.half,0),sidePoint(cell(a),v,43,0)]}const last=route.at(-1),v=side(last,route.at(-2)); // render completed cells, ending at last cell's incoming boundary
+ const rotation=v.l===0?(v.d===-1?0:180):(v.l===-1?90:270);
  const fake={lane:last[0],depth:last[1],rotation,type:'schrank'};
  const p=routeGeometry(route,a,fake,port,entities,0);return p.length?p.slice(0,-2):[];
 }
