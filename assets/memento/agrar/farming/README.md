@@ -3,3 +3,5 @@ Transparentes WebP-Spritesheet (3 × 276 × 210 px, horizontal). Freigestellte I
 
 ## Phase 03 – 0.4.9
 Acker-Spritesheet sowie fünf freigestellte WebP-Illustrationen. Bodenkacheln sind Bestandteil der Motivgrafiken, bewegte Partikel sind ausschließlich SVG-Overlays. Die Illustrationen der fünf weiteren Produktionsentitäten sind zur visuellen Abnahme; im Spiel verwendbar. Gemeinsamer Renderer src/farm-art.mjs.
+
+0.4.10: Komposter rendert die freigegebene Humus-Illustration aus sources/ mit Bodenkachel. Alte WebP-Datei bleibt archiviert. Radinnenflächen werden separat in src/wheel-art.mjs gezeichnet.

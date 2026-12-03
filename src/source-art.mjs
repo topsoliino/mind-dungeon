@@ -10,7 +10,7 @@ export const SOURCE_ART=Object.freeze({
 export const NATURAL_SOURCE_ART=Object.freeze({
  gehoelz:{name:'Gehölz',file:'gehoelz.webp',groundTile:true,width:249,height:190,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
  steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen.webp',groundTile:true,width:249,height:183,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
- humuslager:{name:'Humuslager',file:'humuslager.webp',groundTile:true,width:249,height:162,effect:'humus',description:'Humusquelle. Trockene, eingerollte Blätter und feine Erdpartikel steigen auf und sinken zurück.'}
+ humuslager:{name:'Humusvorrat',file:'humuslager.webp',groundTile:true,width:249,height:162,effect:'humus',description:'Humusquelle. Trockene, eingerollte Blätter und feine Erdpartikel steigen auf und sinken zurück.'}
 });
 
 const clamp=t=>Math.max(0,Math.min(1,t));

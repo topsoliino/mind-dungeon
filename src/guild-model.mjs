@@ -17,7 +17,7 @@ export const TYPES={
  waageZ:{name:'Resonanzwaage',description:'Verwandelt 3 Y in 1 Z.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Y',to:'Z',cost:3}},
  gehoelz:{name:'Gehölz',description:'12 Rohholz Vorrat; erzeugt 1 Rohholz je Produktionstakt.',inputs:0,outputs:2,resource:'Rohholz',rarity:2,amount:2},
  steinvorkommen:{name:'Steinvorkommen',description:'12 Feldstein Vorrat; erzeugt 1 Feldstein je Produktionstakt.',inputs:0,outputs:2,resource:'Feldstein',rarity:3,amount:2},
- humuslager:{name:'Humuslager',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
+ humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
 const copy=v=>JSON.parse(JSON.stringify(v));

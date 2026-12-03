@@ -1,32 +1,30 @@
 // Shared phase 03 illustration layer. No production state is modified here.
 import {FARM_RECIPES,resourceName,farmPorts} from './farm-recipes.mjs';
+import {createWheel,updateWheel} from './wheel-art.mjs';
+import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=050';
 export const FARM_ART=Object.freeze({
  acker:{width:276,height:210,frames:3,file:'acker-stages.webp',effect:'field',duration:3200,description:'Bewässerung, Keimung, reife Ähren und Erntepartikel.'},
- dreschwerk:{width:300,height:242,file:'dreschwerk.webp',effect:'thresh',duration:2600,wheel:[.337,.435,.103,.155],description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},
- saatgutsortierer:{width:270,height:245,file:'saatgutsortierer.webp',effect:'sort',duration:2500,wheel:[.75,.315,.095,.145],description:'Schwungrad und goldene, über das Sieb rieselnde Körner.'},
- kornmuehle:{width:267,height:245,file:'kornmuehle.webp',effect:'mill',duration:2600,description:'Bewegte Mahlsteinmarkierungen, rieselndes Mehl und feiner Mehlstaub.'},
+ dreschwerk:{width:300,height:242,file:'dreschwerk.webp',effect:'thresh',duration:2600,description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},
+ saatgutsortierer:{width:270,height:245,file:'saatgutsortierer.webp',effect:'sort',duration:2500,description:'Schwungrad und goldene, über das Sieb rieselnde Körner.'},
+ kornmuehle:{width:267,height:245,file:'kornmuehle.webp',effect:'mill',duration:2600,description:'Rotierendes Antriebsrad, rieselndes Mehl und feiner Mehlstaub.'},
  backofen:{width:283,height:245,file:'backofen.webp',effect:'oven',duration:2900,description:'Pulsierendes Ofenlicht, Funken, Wärme und Rauch.'},
- komposter:{width:300,height:245,file:'komposter.webp',effect:'compost',duration:2700,description:'Aufgewirbelte trockene Blätter, Erde und dezente Staubwolken.'}
+ komposter:{width:249,height:162,file:'humuslager.webp',effect:'compost',duration:2700,description:'Freigegebene Humus-Illustration auf Bodenkachel; aufgewirbelte trockene Blätter und Erde.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const rand=(i,k)=>{const n=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return n-Math.floor(n)};
-let serial=0;
 export function farmFrame(phase){if(phase===null)return [1,0,0];const t=clamp(phase),wet=ease(t/.28),grown=ease((t-.30)/.48);return [1-wet,wet*(1-grown),wet*grown]}
 export function craftPhase(crafts,id,elapsed,reduced=false){const c=(crafts??[]).find(c=>c.id===id&&elapsed>=c.at&&elapsed<c.at+c.duration);return c?(reduced?.5:clamp((elapsed-c.at)/c.duration)):null}
 export function createFarmSprite(el,type,{width=82,bottom=34}={}){
- const art=FARM_ART[type],w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,scale=w/104;
+ const art=FARM_ART[type];
+ if(type==='komposter'){const base=createSourceSprite(el,NATURAL_SOURCE_ART.humuslager,{width,bottom}),w=width*.855,h=base.h,x=-w/2,y=base.y;return {g:base.g,fx:base.fx,frames:[],wheel:null,art,el,x,y,w,h,scale:base.scale,last:null,lastReduced:false,lastParticles:true};}
+ const w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,scale=w/104;
  const g=el('g',{class:'farm-art','pointer-events':'none'}),fx=el('g',{'pointer-events':'none','aria-hidden':'true','data-layer':'farm-effects'}),frames=[];
  const href=new URL('../assets/memento/agrar/farming/'+art.file,import.meta.url).href;
  g.append(el('ellipse',{cx:0,cy:bottom-3*scale,rx:46*scale,ry:7*scale,fill:'#58462c',opacity:'.15'}));
  if(art.frames){for(let i=0;i<art.frames;i++){const f=el('svg',{x,y,width:w,height:h,viewBox:(i*art.width)+' 0 '+art.width+' '+art.height,overflow:'hidden',opacity:i===0?1:0});f.append(el('image',{href,x:0,y:0,width:art.width*art.frames,height:art.height,preserveAspectRatio:'none'}));frames.push(f);g.append(f)}}
  else g.append(el('image',{href,x,y,width:w,height:h,preserveAspectRatio:'none'}));
- let wheel=null;
- if(art.wheel){
-  const [nx,ny,nrx,nry]=art.wheel,cx=x+w*nx,cy=y+h*ny,rx=w*nrx,ry=h*nry,id='farm-wheel-'+(++serial);
-  const defs=el('defs'),clip=el('clipPath',{id});clip.append(el('ellipse',{cx,cy,rx,ry}));defs.append(clip);g.append(defs);
-  const outer=el('g',{'clip-path':'url(#'+id+')',opacity:0}),inner=el('g',{'clip-path':'url(#'+id+')'});inner.append(el('image',{href,x,y,width:w,height:h,preserveAspectRatio:'none'}));outer.append(inner);g.append(outer);wheel={outer,inner,cx,cy,rx,ry};
- }
+ const wheel=createWheel(el,g,type,{x,y,w,h,art});
  g.append(fx);return {g,fx,frames,wheel,art,el,x,y,w,h,scale,last:null,lastReduced:false,lastParticles:true};
 }
 export function updateFarmSprite(s,phase,reduced=false,showParticles=true){
@@ -34,11 +32,11 @@ export function updateFarmSprite(s,phase,reduced=false,showParticles=true){
  s.last=phase;s.lastReduced=reduced;s.lastParticles=showParticles;
  const {el,fx,frames,wheel,art,x,y,w,h,scale}=s;fx.replaceChildren();const active=phase!==null,t=active?clamp(phase):0,fade=active?Math.sin(Math.PI*t):0;
  if(frames.length){const weights=farmFrame(phase);frames.forEach((f,i)=>f.setAttribute('opacity',weights[i]));}
- if(wheel){const {outer,inner,cx,cy,rx,ry}=wheel;outer.setAttribute('opacity',active&&!reduced?Math.min(1,fade*3):0);const a=t*540;inner.setAttribute('transform','translate('+cx+' '+cy+') scale('+rx+' '+ry+') rotate('+a+') scale('+(1/rx)+' '+(1/ry)+') translate('+(-cx)+' '+(-cy)+')')}
+ updateWheel(wheel,phase,reduced);
  if(!active)return;
  const e=art.effect,oven=e==='oven',mill=e==='mill',compost=e==='compost',field=e==='field',thresh=e==='thresh';
  if(oven)fx.append(el('ellipse',{cx:x+w*.42,cy:y+h*.45,rx:w*.115,ry:h*.065,fill:'#ffad35',opacity:fade*(.21+.09*Math.sin(t*35))}));
- if(mill&&!reduced){for(let i=0;i<5;i++){const a=i*Math.PI*2/5+t*Math.PI*4,px=x+w*.43+Math.cos(a)*w*.15,py=y+h*.39+Math.sin(a)*h*.035;fx.append(el('path',{d:'M'+px+' '+py+'l'+(1.7*scale)+' '+(-.8*scale),stroke:'#efe6cd','stroke-width':.85*scale,opacity:fade*.55,fill:'none'}));}}
+
  if(!showParticles)return;
  const count=reduced?6:oven?24:compost?26:mill?30:field?24:26;
  if((mill||compost||oven)&&!reduced){for(let i=0;i<4;i++){const p=(t-i*.05)/.84;if(p<=0||p>=1)continue;const cx=oven?x+w*.59+(i-1.5)*2*scale:mill?x+w*.63+(i-1.5)*5*scale:x+w*.51+(i-1.5)*10*scale;const cy=oven?y+h*.1-15*p*scale:mill?y+h*.65-10*p*scale:y+h*.36-12*p*scale;fx.append(el('ellipse',{cx,cy,rx:(3+7*p)*scale,ry:(2+5*p)*scale,fill:oven?'#bab5a5':mill?'#fff5dc':'#b38b5d',opacity:Math.sin(Math.PI*p)*.22,'data-particle':'dust'}));}}

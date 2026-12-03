@@ -31,7 +31,7 @@ export const FARM_RECIPES=Object.freeze({
     "work": 800
   },
   "saatgutsortierer": {
-    "name": "Saatgutsortierer",
+    "name": "Saatgutreiniger",
     "rarity": 3,
     "amount": 2,
     "inputs": {

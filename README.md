@@ -41,3 +41,5 @@ Beta 0.4.7: robustes Touch-Snapping an allen Portkanten und direkte Nachbarverbi
 Beta 0.4.8: alle sieben Agrarquellen, neue eigenständige Ressourcen Rohholz/Feldstein/Humus.
 
 Beta 0.4.9: Landwirtschaft & Ernährung mit sechs Rezeptentitäten und erweitertem Atelier.
+
+Beta 0.4.10: stabile Radanimationen, Saatgutreiniger und Humusvorrat; Komposter mit freigegebener Humus-Optik.
