@@ -27,3 +27,5 @@ Beta 0.3.3: endliche rangabhängige Entitätenurne, schrittweise Rasterfreischal
 Beta 0.4.0: Partien pausieren/beenden, permanente Gilden- und Kampagnendaten, Level-/Artefaktübergang vorbereitet.
 
 Beta 0.4.1: dreistufige Stabilitätsstrafe bei objektiv unmöglichen Entitätenziehungen (50/75/100 %).
+
+Beta 0.4.2: verbindliche Ziehungen, absolute Stabilitätsverluste 50/75/100 Punkte.

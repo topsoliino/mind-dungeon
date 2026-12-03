@@ -7,7 +7,7 @@ import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs';
 const $=id=>document.getElementById(id);
 let cloud,save=null,ready=false,busy=false,view='home',returnView='home',library=new Map(),builtin=null,selected=[];
 const status=(msg,error=false)=>{$('status').textContent=msg;$('status').classList.toggle('error',error)};
-function failureMessage(g){const e=g?.lastPlacementFailure;if(!e)return '';return (e.reason==='grid'?'Kein freies Rasterfeld':'Keine verfügbare Entität im Stapel')+' · −'+e.percent+' % Stabilität · '+e.number+'/3 · '+Number(e.after.toFixed(2)).toLocaleString('de-DE')+' % verbleiben'}
+function failureMessage(g){const e=g?.lastPlacementFailure;if(!e)return '';const cause=e.reason==='grid'?'Kein freies Rasterfeld':e.reason==='declined'?'Ziehung verworfen':'Keine verfügbare Entität im Stapel';const points=e.points??Math.round(e.before-e.after);return cause+' · −'+points+' Stabilitätspunkte · '+e.number+'/3 · '+g.stability+' verbleiben'}
 const preferenceKey=()=> 'memento-packs-'+(cloud?.user?.id??'guest');
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
