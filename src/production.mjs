@@ -1,6 +1,6 @@
 import {normalizeGuild,TYPES} from './guild-model.mjs';
 import {IMPULSE_TIMING as T} from './impulse.mjs';
-const types=['X','Y'];
+const types=['X','Y','Z'];
 // Event queue: arrivals precede activations at equal times. Each node activates once per tick;
 // resources arriving after activation remain in its buffer for the next answer.
 export function produce(raw){

@@ -21,3 +21,5 @@ Beta 0.3: 4 × 8 Raster, adaptive Kamera, vertikaler Mobilfluss, Entitäten-Draf
 Beta 0.3.1: feste Rasterpositionen, seitliche/rückwärts gerichtete Stränge, mittige Kantenanschlüsse, X-Quelle garantiert im ersten Draft.
 
 Beta 0.3.2: feste Rotation, manuelles orthogonales Routing, Neuverdrahtung, farbige Leitungskorridore.
+
+Beta 0.3.3: endliche rangabhängige Entitätenurne, schrittweise Rasterfreischaltung, Z-Ressource ab Rang 5.
