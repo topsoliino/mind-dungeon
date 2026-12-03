@@ -19,3 +19,5 @@ Die Werkstatt ist bildschirmfüllend; Karteikarten öffnen sich nur an der Urque
 Beta 0.3: 4 × 8 Raster, adaptive Kamera, vertikaler Mobilfluss, Entitäten-Draft und deterministische Produktion je richtiger Antwort. Test-Schränke wurden durch funktionale Entitäten ersetzt. Siehe docs/GAME-DESIGN.md.
 
 Beta 0.3.1: feste Rasterpositionen, seitliche/rückwärts gerichtete Stränge, mittige Kantenanschlüsse, X-Quelle garantiert im ersten Draft.
+
+Beta 0.3.2: feste Rotation, manuelles orthogonales Routing, Neuverdrahtung, farbige Leitungskorridore.

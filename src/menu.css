@@ -61,3 +61,5 @@
 #guild .input-port{fill:var(--bg);stroke:var(--muted)}
 #guild .output-port{stroke:var(--metal)}
 #guild .port.connected{fill:var(--metal)}
+
+.draft-port-preview{width:54px;height:54px;grid-row:1 / span 2;align-self:center;justify-self:start}#draft-options button{grid-template-columns:58px 1fr;column-gap:10px;align-items:center}#draft-options button strong,#draft-options button small{grid-column:2}#guild .node-caption,#guild .node-detail{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}#guild .port{pointer-events:all}.strand-line{stroke-linecap:round;stroke-linejoin:round}.strand-preview{stroke-width:2.5}

@@ -1,13 +1,14 @@
 // Canonical coordinates: four lanes, eight downstream stages, independent of screen orientation.
-export const GRID={lanes:4,depths:8,step:150,half:36};
+import {ROUTE_GRID,rotations,validRoute,autoRoute} from './routing.mjs';
+export const GRID=ROUTE_GRID;
 export const RULES={correct:4,wrong:8,maxNodes:32,draftEvery:3,sourceStock:12};
 export const TYPES={
  urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 X; drei mögliche Ausgänge.',inputs:0,outputs:3},
  schrank:{name:'Schrank',description:'Speichert Ressourcen; gibt sie bei Anschluss weiter.',inputs:1,outputs:1},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3},
- quelleX:{name:'X-Quelle',description:'12 X Vorrat; erzeugt 1 X je Produktionstakt.',inputs:0,outputs:1,resource:'X'},
- quelleY:{name:'Y-Quelle',description:'12 Y Vorrat; erzeugt 1 Y je Produktionstakt.',inputs:0,outputs:1,resource:'Y'},
+ quelleX:{name:'X-Quelle',description:'12 X Vorrat; erzeugt 1 X je Produktionstakt.',inputs:0,outputs:2,resource:'X'},
+ quelleY:{name:'Y-Quelle',description:'12 Y Vorrat; erzeugt 1 Y je Produktionstakt.',inputs:0,outputs:2,resource:'Y'},
  waage:{name:'Waage',description:'Verwandelt 3 X in 1 Y.',inputs:1,outputs:1}
 };
 const copy=v=>JSON.parse(JSON.stringify(v));
@@ -16,8 +17,8 @@ const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}
 export function normalizeGuild(raw={}){
- const g=copy(raw??{});const legacy=g.schema!==2;
- g.schema=2;g.stability=clamp(Number.isFinite(g.stability)?g.stability:100,0,100);
+ const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
+ g.schema=3;g.stability=clamp(Number.isFinite(g.stability)?g.stability:100,0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -26,23 +27,24 @@ export function normalizeGuild(raw={}){
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=Object.fromEntries(Object.entries(n.stock??{}).filter(([r])=>r==='X'||r==='Y').map(([r,v])=>[r,count(v)]));
-  const e={id:n.id,type,lane,depth,stock};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
+  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
  // Legacy free-position test networks are mapped to cells; retain valid links only.
  const input=Array.isArray(g.strands)?g.strands:[],outputs=new Set(),inputs=new Set();g.strands=[];
  const by=new Map(g.entities.map(n=>[n.id,n]));
- for(const s of input){const a=by.get(s.from),b=by.get(s.to),port=s.fromPort??0;if(!a||!b||a.id===b.id||!TYPES[b.type].inputs||!Number.isInteger(port)||port<0||port>=TYPES[a.type].outputs||outputs.has(a.id+':'+port)||inputs.has(b.id))continue;outputs.add(a.id+':'+port);inputs.add(b.id);g.strands.push({id:JSON.stringify([a.id,port,b.id]),from:a.id,to:b.id,fromPort:port,toPort:0})}
+ for(const s of input){const a=by.get(s.from),b=by.get(s.to),port=s.fromPort??0;if(!a||!b||a.id===b.id||!TYPES[b.type].inputs||!Number.isInteger(port)||port<0||port>=TYPES[a.type].outputs||outputs.has(a.id+':'+port)||inputs.has(b.id))continue;const route=validRoute(a,b,port,s.route)?s.route:autoRoute(a,b,port);if(!route)continue;outputs.add(a.id+':'+port);inputs.add(b.id);g.strands.push({id:JSON.stringify([a.id,port,b.id]),from:a.id,to:b.id,fromPort:port,toPort:0,route})}
  g.resources={X:count(g.resources?.X),Y:count(g.resources?.Y)};g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:2,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:3,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
-export function connect(raw,from,to,fromPort=0){const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);if(!a||!b||a.id===b.id)throw Error('Verbinde zwei verschiedene Entitäten.');if(!TYPES[b.type].inputs||!Number.isInteger(fromPort)||fromPort<0||fromPort>=TYPES[a.type].outputs)throw Error('Ungültiger Anschluss.');if(g.strands.some(s=>s.from===from&&s.fromPort===fromPort||s.to===to))throw Error('Anschluss ist bereits belegt.');g.strands.push({id:JSON.stringify([from,fromPort,to]),from,to,fromPort,toPort:0});return g}
+export function connect(raw,from,to,fromPort=0,route=null){const g=normalizeGuild(raw),a=g.entities.find(n=>n.id===from),b=g.entities.find(n=>n.id===to);if(!a||!b||a.id===b.id)throw Error('Verbinde zwei verschiedene Entitäten.');if(!TYPES[b.type].inputs||!Number.isInteger(fromPort)||fromPort<0||fromPort>=TYPES[a.type].outputs)throw Error('Ungültiger Anschluss.');const path=route??autoRoute(a,b,fromPort);if(!validRoute(a,b,fromPort,path))throw Error('Kein gültiger Rasterweg zwischen diesen Kanten.');g.strands=g.strands.filter(s=>!(s.from===from&&s.fromPort===fromPort||s.to===to));g.strands.push({id:JSON.stringify([from,fromPort,to]),from,to,fromPort,toPort:0,route:path});return g}
 export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.strands.filter(s=>s.id!==id);return g}
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 export function draftOffers(raw){const g=normalizeGuild(raw);if(!g.draftCredits||g.entities.length>=32)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=['schrank','spiegel2','spiegel3','quelleX','quelleY','waage'];if(g.draftIndex===0)return ['quelleX','schrank','spiegel2'];const offers=[];while(offers.length<3)offers.push(pool.splice(Math.floor(r()*pool.length),1)[0]);return offers}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!validCell(lane,depth)||g.entities.some(n=>n.id===id||n.lane===lane&&n.depth===depth))throw Error('Wähle ein freies Feld.');g.entities.push({id,type,lane,depth,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftCredits--;g.draftIndex++;return g}
+export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!validCell(lane,depth)||g.entities.some(n=>n.id===id||n.lane===lane&&n.depth===depth))throw Error('Wähle ein freies Feld.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftCredits--;g.draftIndex++;return g}
 export function questionKey(packId,id){return JSON.stringify([packId,id])}
 export function nextQuestion(packs,progress={},avoid=null){const review=progress.review??{},count=progress.answered??0;const pool=packs.flatMap(p=>p.questions.map(q=>({packId:p.packId,key:questionKey(p.packId,q.id),q})));if(!pool.length)return null;return (pool.length>1?pool.filter(r=>r.key!==avoid):pool).sort((a,b)=>{const x=review[a.key],y=review[b.key];const score=r=>!r?1:r.due<=count?0:2;return score(x)-score(y)||(x?.due??0)-(y?.due??0)||(x?.attempts??0)-(y?.attempts??0)})[0]}
 export const normalizeAnswer=v=>String(v??'').toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');

@@ -21,7 +21,7 @@ export function produce(raw){
   const send=(s,r)=>{const end=start+T.hop;edges.push({id:s.id,from:s.from,to:s.to,start,end,resource:r});enqueue({kind:'arrival',id:s.to,at:end,resource:r});touch(n.id,event.at)};
   if(n.type==='urquelle'){touch(n.id,0);if(out.length&&g.resources.X>0){g.resources.X--;send(out[g.originCursor%out.length],'X');g.originCursor=(g.originCursor+1)>>>0}continue}
   const spec=TYPES[n.type];
-  if(spec.resource){if(n.remaining>0){n.remaining--;add(n.stock,spec.resource,1);touch(n.id,0)}if(out.length&&(n.stock[spec.resource]??0)>0){n.stock[spec.resource]--;send(out[0],spec.resource)}continue}
+  if(spec.resource){if(n.remaining>0){n.remaining--;add(n.stock,spec.resource,1);touch(n.id,0)}if(out.length&&(n.stock[spec.resource]??0)>0){n.stock[spec.resource]--;send(out[n.cursor%out.length],spec.resource);n.cursor=(n.cursor+1)>>>0}continue}
   if(n.type==='waage'){if((n.stock.X??0)>=3){n.stock.X-=3;add(n.stock,'Y',1);touch(n.id,event.at)}if(out.length&&(n.stock.Y??0)>0){n.stock.Y--;send(out[0],'Y')}continue}
   for(const r of types){if(!out.length||!(n.stock[r]>0))continue;n.stock[r]--;if(n.type.startsWith('spiegel'))for(const s of out)send(s,r);else send(out[0],r)}
  }
