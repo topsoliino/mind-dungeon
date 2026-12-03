@@ -1,7 +1,7 @@
 import {TYPES} from './guild-model.mjs';
 import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=050';
-import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=050';
+import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=051';
 import {FARM_RECIPES,recipeText} from './farm-recipes.mjs';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}

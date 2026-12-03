@@ -1,6 +1,6 @@
 // Shared phase 03 illustration layer. No production state is modified here.
 import {FARM_RECIPES,resourceName,farmPorts} from './farm-recipes.mjs';
-import {createWheel,updateWheel} from './wheel-art.mjs';
+import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=051';
 import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=050';
 export const FARM_ART=Object.freeze({
  acker:{width:276,height:210,frames:3,file:'acker-stages.webp',effect:'field',duration:3200,description:'Bewässerung, Keimung, reife Ähren und Erntepartikel.'},
@@ -23,7 +23,7 @@ export function createFarmSprite(el,type,{width=82,bottom=34}={}){
  const href=new URL('../assets/memento/agrar/farming/'+art.file,import.meta.url).href;
  g.append(el('ellipse',{cx:0,cy:bottom-3*scale,rx:46*scale,ry:7*scale,fill:'#58462c',opacity:'.15'}));
  if(art.frames){for(let i=0;i<art.frames;i++){const f=el('svg',{x,y,width:w,height:h,viewBox:(i*art.width)+' 0 '+art.width+' '+art.height,overflow:'hidden',opacity:i===0?1:0});f.append(el('image',{href,x:0,y:0,width:art.width*art.frames,height:art.height,preserveAspectRatio:'none'}));frames.push(f);g.append(f)}}
- else g.append(el('image',{href,x,y,width:w,height:h,preserveAspectRatio:'none'}));
+ else createFarmBaseImage(el,g,type,{href,x,y,width:w,height:h,preserveAspectRatio:'none'},art);
  const wheel=createWheel(el,g,type,{x,y,w,h,art});
  g.append(fx);return {g,fx,frames,wheel,art,el,x,y,w,h,scale,last:null,lastReduced:false,lastParticles:true};
 }

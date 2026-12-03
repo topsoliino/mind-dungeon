@@ -43,3 +43,5 @@ Beta 0.4.8: alle sieben Agrarquellen, neue eigenständige Ressourcen Rohholz/Fel
 Beta 0.4.9: Landwirtschaft & Ernährung mit sechs Rezeptentitäten und erweitertem Atelier.
 
 Beta 0.4.10: stabile Radanimationen, Saatgutreiniger und Humusvorrat; Komposter mit freigegebener Humus-Optik.
+
+Beta 0.4.11: Saatgutreiniger mit vollständig beweglicher Kurbel.
