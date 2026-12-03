@@ -34,4 +34,4 @@ Beta 0.4.3: neutrale Anschlussstellen, freie Zeichenrichtung und von Quellen abg
 
 Beta 0.4.5: freigegebene Agrarquellen im Spiel und in der Entitätenziehung; gemeinsame Grafikpipeline mit dem Atelier.
 
-Beta 0.4.4: inaktive Planungsstränge, reduzierte Quellanzeigen, Lernampel und Gildenbetrachtung bei Ziehungen.
+Beta 0.4.6: inaktive Planungsstränge, reduzierte Quellanzeigen, Lernampel und Gildenbetrachtung bei Ziehungen.

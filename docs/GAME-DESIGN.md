@@ -71,5 +71,5 @@ Level I verwendet die freigegebenen transparenten WebP-Miniaturen für Urquelle 
 ### Grafikpolitur 02 – Partikel
 Quelleneffekte mit dichter verteilten Wassertröpfchen, Spreu, Blütenpartikeln sowie Lehmstaub und weichen Staubwolken. Deterministische Bewegungsbahnen, reduzierte Partikelzahl bei reduzierter Bewegung. Gemeinsamer Renderer im Atelier und Level I; Produktionsablauf, Dauer und Grafikdateien unverändert.
 
-## Beta 0.4.4 – Planung und Lernampel
+## Beta 0.4.6 – Planung und Lernampel
 Stränge können ohne Verbindung zur Urquelle gespeichert werden. Nur die physisch mit der Urquelle verbundene Komponente produziert oder transportiert Ressourcen; normale Quellen außerhalb bleiben unverändert. Quelle zeigt verbleibende Ressourcen inklusive bereits gepufferter eigener Ressource, keine Aktivierungszahl; Urquelle ohne Beschriftung. Nach Antwortprüfung verbindliche Lernampel: Rot nach 5 weiteren beantworteten Fragen, Gelb nach 15, Grün aus dem aktiven Lernpool. Fälligkeit und Bewertung werden atomar mit der Antwort gespeichert; bei fehlenden fälligen Fragen keine vorzeitige Wiederholung. Vorhandene alte Lernhistorie ohne Ampel bleibt nutzbar. Draft kann zur rein visuellen Betrachtung ausgeblendet werden, bei unveränderter Auswahl; währenddessen nur Kamera, kein Spielen oder Umverdrahten. Kein kostenloser Aufschub.
