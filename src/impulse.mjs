@@ -15,6 +15,6 @@ export function planImpulse(guild,start='origin'){
 }
 export function impulseFrame(plan,elapsed,reduced=false){
  const rings=plan.nodes.flatMap(n=>{const t=(elapsed-n.at)/IMPULSE_TIMING.origin;return t>=0&&t<1?[{id:n.id,scale:reduced?0.5:t,opacity:1-t}]:[]});
- const dots=plan.edges.flatMap(e=>{const t=(elapsed-e.start)/(e.end-e.start);return t>=0&&t<1?[{id:e.id,from:e.from,to:e.to,t:reduced?0.5:t}]:[]});
+ const dots=plan.edges.flatMap(e=>{const t=(elapsed-e.start)/(e.end-e.start);return t>=0&&t<1?[{id:e.id,from:e.from,to:e.to,resource:e.resource??'X',t:reduced?0.5:t}]:[]});
  return {rings,dots};
 }

@@ -31,3 +31,28 @@
 .impulse-dot{fill:#fff0b2;stroke:#e9b957;stroke-width:2;filter:drop-shadow(0 0 5px #f2cf79);pointer-events:none}
 .impulse-ring{fill:none;stroke:#f3cf83;stroke-width:2;pointer-events:none}
 :root[data-motion=reduce] #quiz-panel{transition:none}
+
+/* Canonical 4 × 8 grid and contextual construction. */
+.grid-cell{fill:none;stroke:currentColor;stroke-opacity:.13;stroke-width:.7;vector-effect:non-scaling-stroke}
+.grid-cell.available{fill:#b49b6910;stroke:var(--metal);stroke-opacity:.55;stroke-dasharray:3 4;cursor:pointer}
+.grid-cell.available:hover,.grid-cell.available:focus{fill:#b49b6940;stroke-opacity:1;outline:none}
+.grid-cell.occupied{stroke-opacity:.06}
+.strand-line{stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.strand-hit{stroke-width:16}
+#guild .node-body{stroke-width:1.4}
+#guild .node-caption{font-size:10px;letter-spacing:.3px}
+#guild .node-detail{font-size:10px}
+.port{stroke-width:1.6;cursor:crosshair}
+.port.connected{fill:var(--metal)}
+.node-icon{fill:none;stroke:var(--metal);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.node-closed{opacity:.55}
+.strand-preview{fill:none;stroke:var(--metal);stroke-dasharray:4 4;stroke-width:1.8;pointer-events:none}
+.impulse-dot.resource-Y{fill:#a0e3db;stroke:#72b8b2;filter:drop-shadow(0 0 5px #75c4bf)}
+#draft-panel{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#10151280;z-index:11}
+.draft-card{width:min(100%,520px);max-height:calc(100dvh - 32px);overflow:auto;margin:0;padding:20px}
+#draft-options{display:grid;gap:8px;margin:12px 0}
+#draft-options button{display:grid;gap:4px;padding:12px}
+#draft-options button small{color:var(--muted);font-weight:400;line-height:1.4}
+#placement-bar{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);width:max-content;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font-size:.8rem}
+#placement-bar button{width:auto;min-height:34px;padding:5px 8px;font-size:.75rem}
+@media(max-width:600px){#draft-panel .draft-card{padding:16px}#draft-options button{min-height:66px}}

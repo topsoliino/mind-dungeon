@@ -1,3 +1,4 @@
+import {freshGuild} from './guild-model.mjs';
 export const DEFAULT_PACK='kvt3-konfrontationsverfahren';
-export function freshSave(name,ids){name=String(name).trim();if(!name||name.length>60)throw Error('Bitte einen Namen mit 1–60 Zeichen eingeben.');if(!ids.length)throw Error('Mindestens ein Fragenpaket auswählen.');return {name,active_pack_ids:[...new Set(ids)],guild:{schema:1,stability:100,entities:[{id:'origin',type:'urquelle',resource:'X',x:200,y:220}],strands:[],resources:{X:0}},progress:{answered:0,correct:0,artifacts:0},created_at:new Date().toISOString()}}
+export function freshSave(name,ids){name=String(name).trim();if(!name||name.length>60)throw Error('Bitte einen Namen mit 1–60 Zeichen eingeben.');if(!ids.length)throw Error('Mindestens ein Fragenpaket auswählen.');return {name,active_pack_ids:[...new Set(ids)],guild:freshGuild(Math.floor(Math.random()*4294967296)),progress:{answered:0,correct:0,artifacts:0},created_at:new Date().toISOString()}}
 export function availableSelection(ids,library){const valid=[...new Set(ids??[])].filter(id=>library.has(id));return valid.length?valid:library.has(DEFAULT_PACK)?[DEFAULT_PACK]:[]}
