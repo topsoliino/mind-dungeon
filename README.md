@@ -31,3 +31,5 @@ Beta 0.4.1: dreistufige Stabilitätsstrafe bei objektiv unmöglichen Entitätenz
 Beta 0.4.2: verbindliche Ziehungen, absolute Stabilitätsverluste 50/75/100 Punkte.
 
 Beta 0.4.3: neutrale Anschlussstellen, freie Zeichenrichtung und von Quellen abgeleitete Signalrichtung.
+
+Beta 0.4.5: freigegebene Agrarquellen im Spiel und in der Entitätenziehung; gemeinsame Grafikpipeline mit dem Atelier.
