@@ -1,0 +1,50 @@
+
+/* Memento: agrarische Art Direction 01. Visual only, no simulation changes. */
+#guild[data-level="1"],.agrar-preview{
+ --bg:#f4ead3;--panel:#f8efd9;--ink:#463720;--muted:#76664b;--metal:#97723f;--line:#b49a70;--button:#ead9b8;
+ color-scheme:light;color:var(--ink);background-color:#f4ead3;
+ background-image:url("../assets/memento/agrar/pergament.svg");background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+}
+#guild[data-level="1"] #guild-board{color:#796749}
+#guild[data-level="1"] .grid-cell:not(.available){stroke-opacity:.045}
+#guild[data-level="1"] .grid-cell.available,.agrar-preview .grid-cell.available{fill:#b5a16b17;stroke:#9c803e;stroke-opacity:.85;stroke-width:1.3;stroke-dasharray:6 5}
+#guild[data-level="1"] .grid-cell.available:hover,#guild[data-level="1"] .grid-cell.available:focus{fill:#d7bc7766;stroke-opacity:1}
+#guild[data-level="1"] .node-body,.agrar-preview .node-body{fill:#f4e3bf;stroke:#94774f;stroke-width:1.4;filter:drop-shadow(0 3px 3px #69533235)}
+#guild[data-level="1"] .node-ring,.agrar-preview .node-ring{stroke:#927445;stroke-dasharray:3 2}
+#guild[data-level="1"] .origin-core,.agrar-preview .origin-core{fill:#78b1b8;stroke:#527b7e;stroke-width:1}
+#guild[data-level="1"] .node-icon,.agrar-preview .node-icon{stroke:#846740}
+#guild[data-level="1"] .node-caption,.agrar-preview .node-caption{font-family:Georgia,serif;fill:#4c3b25;font-size:12px;paint-order:stroke;stroke:#f4ead3;stroke-width:3px}
+#guild[data-level="1"] .node-detail,.agrar-preview .node-detail{fill:#746448;paint-order:stroke;stroke:#f4ead3;stroke-width:2px}
+#guild[data-level="1"] .port,.agrar-preview .port{fill:#e2c690;stroke:#725334;stroke-width:1.5}
+#guild[data-level="1"] .port.connected,.agrar-preview .port.connected{fill:#82b5bc;stroke:#866439}
+#guild[data-level="1"] .port:hover{fill:#bce5df;stroke:#4e7c7d}
+.water-bank,.water-bed{display:none;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#guild[data-level="1"] .water-bank,.agrar-preview .water-bank{display:inline;stroke:#90744e;stroke-width:7;opacity:.85}
+#guild[data-level="1"] .water-bed,.agrar-preview .water-bed{display:inline;stroke:#e0cba0;stroke-width:5}
+#guild[data-level="1"] .strand-line,.agrar-preview .strand-line{stroke:#ad9c78!important;stroke-width:2!important}
+#guild[data-level="1"] .strand-arrow{fill:#987b53}
+#guild[data-level="1"] .strand-preview{stroke:#468b93;stroke-width:3;stroke-dasharray:5 4}
+#guild[data-level="1"] .impulse-dot,.agrar-preview .impulse-dot{fill:#e8fbf8;stroke:#5a9da7;stroke-width:1;filter:none}
+#guild[data-level="1"] .impulse-ring,.agrar-preview .impulse-ring{stroke:#589aa0;stroke-width:1.5}
+.water-flow,.water-reflection{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.water-flow{stroke:#66aab6;stroke-width:4.2}.water-reflection{stroke:#ddf6f2;stroke-width:1.1;opacity:.88}
+#guild[data-level="1"] #guild-menu{background:#f5e8cc;color:#705230;border-color:#ac8b5c;box-shadow:0 2px 6px #614c2f25}
+#guild[data-level="1"] .plate{box-shadow:0 10px 40px #4e391c35}
+#guild[data-level="1"] .result-good{color:#356547}#guild[data-level="1"] .result-bad{color:#a53629}
+.atelier-link{display:block;color:var(--metal);text-decoration:none;padding:12px 13px;border:1px solid var(--line);border-radius:3px;margin-top:8px;text-align:center;font-size:.88rem}
+.atelier-link:hover{text-decoration:underline}
+.atelier-shell{max-width:1180px;margin:auto;padding:20px;display:grid;gap:14px}
+.atelier-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.atelier-header h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.03em}
+.atelier-header a{color:inherit}.atelier-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px}
+.atelier-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.atelier-controls label{margin:0;flex:1;min-width:110px}.atelier-controls button{width:auto}
+.atelier-preview{min-height:320px;position:relative;overflow:hidden;border:1px solid #b49a70;border-radius:4px;display:grid;place-items:center}
+.atelier-preview svg{width:100%;height:auto;max-height:430px;display:block}
+.atelier-preview[data-bg="neutral"]{background:#d7d9d3!important}
+.atelier-preview[data-bg="transparent"]{background:repeating-conic-gradient(#ddd 0% 25%,#f8f8f8 0% 50%) 0/24px 24px!important}
+.atelier-preview[data-ports="off"] .port{display:none}
+.atelier-preview .node-caption{font-size:12px}
+.atelier-note{font-size:.84rem;margin:10px 0 0}.atelier-title{display:block;width:min(330px,90%);height:auto;margin:auto}
+.atelier-sidebar select{height:auto;min-height:230px;padding:5px}.atelier-sidebar option{padding:5px}
+.atelier-meta{margin-top:10px;font-size:.85rem;color:var(--muted)}
+@media(max-width:700px){.atelier-layout{grid-template-columns:1fr}.atelier-sidebar select{min-height:115px}.atelier-shell{padding:12px}.atelier-preview{min-height:230px}}
