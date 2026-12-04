@@ -10,7 +10,7 @@ export const TYPES={
  schrank:{name:'Schrank',description:'Speichert Ressourcen; gibt sie bei Anschluss weiter.',inputs:1,outputs:1,rarity:1,amount:8},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2,rarity:1,amount:7},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
- quelleX:{name:'X-Quelle',description:'12 X Vorrat; erzeugt 1 X je Produktionstakt.',inputs:0,outputs:2,resource:'X',rarity:1,amount:2},
+ quelleX:{name:'X-Quelle',description:'12 Vorrat; in Level I: 1 Ähren + 1 X je Produktionstakt (X bleibt kompatibel).',inputs:0,outputs:2,resource:'X',rarity:1,amount:2},
  quelleY:{name:'Y-Quelle',description:'12 Y Vorrat; erzeugt 1 Y je Produktionstakt.',inputs:0,outputs:2,resource:'Y',rarity:2,amount:4},
  quelleZ:{name:'Z-Quelle',description:'12 Z Vorrat; erzeugt 1 Z je Produktionstakt.',inputs:0,outputs:2,resource:'Z',rarity:5,amount:2},
  waage:{name:'Waage',description:'Verwandelt 3 X in 1 Y.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'X',to:'Y',cost:3}},
@@ -75,7 +75,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};return {...s,amount:type==='urquelle'?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};return {...s,amount:type==='urquelle'||type==='acker'?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}

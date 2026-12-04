@@ -1,13 +1,13 @@
 // Shared phase 03 illustration layer. No production state is modified here.
 import {FARM_RECIPES,resourceName,farmPorts} from './farm-recipes.mjs';
-import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=051';
-import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=053';
+import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=054';
+import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=054';
 export const FARM_ART=Object.freeze({
  acker:{width:276,height:210,frames:3,file:'acker-stages.webp',effect:'field',duration:3200,description:'Bewässerung, Keimung, reife Ähren und Erntepartikel.'},
- dreschwerk:{width:300,height:242,file:'dreschwerk.webp',effect:'thresh',duration:2600,description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},
- saatgutsortierer:{width:270,height:245,file:'saatgutsortierer.webp',effect:'sort',duration:2500,description:'Schwungrad und goldene, über das Sieb rieselnde Körner.'},
- kornmuehle:{width:267,height:245,file:'kornmuehle.webp',effect:'mill',duration:2600,description:'Rotierendes Antriebsrad, rieselndes Mehl und feiner Mehlstaub.'},
- backofen:{width:283,height:245,file:'backofen.webp',effect:'oven',duration:2900,description:'Pulsierendes Ofenlicht, Funken, Wärme und Rauch.'},
+ dreschwerk:{width:300,height:244,file:'dreschwerk-aquarell.webp',effect:'thresh',duration:2600,description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},
+ saatgutsortierer:{width:300,height:248,file:'saatgutsortierer-aquarell.webp',effect:'sort',duration:2500,description:'Schwungrad und goldene, über das Sieb rieselnde Körner.'},
+ kornmuehle:{width:300,height:254,file:'kornmuehle-aquarell.webp',effect:'mill',duration:2600,description:'Rotierendes Antriebsrad, rieselndes Mehl und feiner Mehlstaub.'},
+ backofen:{width:300,height:257,file:'backofen-aquarell.webp',effect:'oven',duration:2900,description:'Pulsierendes Ofenlicht, Funken, Wärme und Rauch.'},
  komposter:{width:NATURAL_SOURCE_ART.humuslager.width,height:NATURAL_SOURCE_ART.humuslager.height,file:NATURAL_SOURCE_ART.humuslager.file,effect:'compost',duration:2700,description:'Freigegebene Humus-Illustration auf Bodenkachel; aufgewirbelte trockene Blätter und Erde.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -35,17 +35,17 @@ export function updateFarmSprite(s,phase,reduced=false,showParticles=true){
  updateWheel(wheel,phase,reduced);
  if(!active)return;
  const e=art.effect,oven=e==='oven',mill=e==='mill',compost=e==='compost',field=e==='field',thresh=e==='thresh';
- if(oven)fx.append(el('ellipse',{cx:x+w*.42,cy:y+h*.45,rx:w*.115,ry:h*.065,fill:'#ffad35',opacity:fade*(.21+.09*Math.sin(t*35))}));
+ if(oven)fx.append(el('ellipse',{cx:x+w*.55,cy:y+h*.48,rx:w*.115,ry:h*.065,fill:'#ffad35',opacity:fade*(.21+.09*Math.sin(t*35))}));
 
  if(!showParticles)return;
  const count=reduced?6:oven?24:compost?26:mill?30:field?24:26;
- if((mill||compost||oven)&&!reduced){for(let i=0;i<4;i++){const p=(t-i*.05)/.84;if(p<=0||p>=1)continue;const cx=oven?x+w*.59+(i-1.5)*2*scale:mill?x+w*.63+(i-1.5)*5*scale:x+w*.51+(i-1.5)*10*scale;const cy=oven?y+h*.1-15*p*scale:mill?y+h*.65-10*p*scale:y+h*.36-12*p*scale;fx.append(el('ellipse',{cx,cy,rx:(3+7*p)*scale,ry:(2+5*p)*scale,fill:oven?'#bab5a5':mill?'#fff5dc':'#b38b5d',opacity:Math.sin(Math.PI*p)*.22,'data-particle':'dust'}));}}
+ if((mill||compost||oven)&&!reduced){for(let i=0;i<4;i++){const p=(t-i*.05)/.84;if(p<=0||p>=1)continue;const cx=oven?x+w*.59+(i-1.5)*2*scale:mill?x+w*.61+(i-1.5)*5*scale:x+w*.51+(i-1.5)*10*scale;const cy=oven?y+h*.1-15*p*scale:mill?y+h*.65-10*p*scale:y+h*.36-12*p*scale;fx.append(el('ellipse',{cx,cy,rx:(3+7*p)*scale,ry:(2+5*p)*scale,fill:oven?'#bab5a5':mill?'#fff5dc':'#b38b5d',opacity:Math.sin(Math.PI*p)*.22,'data-particle':'dust'}));}}
  for(let i=0;i<count;i++){
   const p=(t-rand(i,1)*.28)/(.57+rand(i,2)*.14);if(p<=0||p>=1)continue;const r=rand(i,3),v=rand(i,4),side=i%2?1:-1,arch=Math.sin(Math.PI*p),size=(.65+rand(i,5)*1.1)*scale,opacity=Math.min(1,arch*1.7)*.91;
   let px,py,fill,kind;
-  if(oven){px=x+w*.43+(r-.5)*w*.19+side*p*7*scale;py=y+h*.47-arch*(7+v*19)*scale;fill=['#ffdb7c','#dc743a','#b8a18b'][i%3];kind='ember'}
+  if(oven){px=x+w*.55+(r-.5)*w*.19+side*p*7*scale;py=y+h*.49-arch*(7+v*19)*scale;fill=['#ffdb7c','#dc743a','#b8a18b'][i%3];kind='ember'}
   else if(compost){px=x+w*.50+(r-.5)*w*.52+side*p*10*scale;py=y+h*(.24+v*.17)-arch*(8+r*17)*scale+5*p*scale;fill=['#b16e32','#c8934d','#8e5632','#dbc08b'][i%4];kind=i%3?'dry-leaf':'soil'}
-  else if(mill){px=x+w*.63+(r-.5)*w*.16+side*p*7*scale;py=y+h*.52+p*h*.17-arch*(3+v*7)*scale;fill=['#fff5dd','#f8eaca','#ddd0b3'][i%3];kind='flour'}
+  else if(mill){px=x+w*.61+(r-.5)*w*.16+side*p*7*scale;py=y+h*.52+p*h*.17-arch*(3+v*7)*scale;fill=['#fff5dd','#f8eaca','#ddd0b3'][i%3];kind='flour'}
   else if(field){px=x+w*(.16+r*.68)+side*p*5*scale;py=y+h*(.35+v*.35)-arch*(5+r*13)*scale;fill=t<.30?['#bdeef1','#eaffff','#6bb9c7'][i%3]:['#dfba57','#f4e3a0','#a2b95b'][i%3];kind=t<.30?'water':'grain'}
   else if(thresh){px=x+w*(i%2?.76:.53)+(r-.5)*w*.14+side*p*9*scale;py=y+h*(.48+v*.12)+p*h*.16-arch*(3+v*5)*scale;fill=['#d9b052','#f3d288','#b88b3b'][i%3];kind=i%2?'straw':'grain'}
   else{px=x+w*(.39+r*.20)+side*p*3*scale;py=y+h*.32+p*h*.33-arch*(2+v*4)*scale;fill=['#e3b94e','#f6d88c','#b4873d'][i%3];kind='grain'}

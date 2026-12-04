@@ -3,7 +3,7 @@ export const FARM_RECIPES=Object.freeze({
   "acker": {
     "name": "Acker",
     "rarity": 2,
-    "amount": 3,
+    "amount": 0,
     "inputs": {
       "X": 1,
       "Humus": 1,
