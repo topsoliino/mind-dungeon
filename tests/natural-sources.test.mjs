@@ -8,7 +8,7 @@ const types=[['gehoelz','Rohholz',2,2],['steinvorkommen','Feldstein',3,2],['humu
 for(const [type,resource,rank,amount] of types){
  test(type+' produces, stores, forwards and depletes without losing old resources',()=>{
   let g=freshGuild(42);
-  g.entities.push({id:'s',type,lane:1,depth:1,rotation:0,remaining:2,stock:{}},{id:'a',type:'schrank',lane:1,depth:2,rotation:0,stock:{X:1,Y:2,Z:3}},{id:'b',type:'schrank',lane:1,depth:3,rotation:0,stock:{}});
+  g.entities.push({id:'s',type,lane:1,depth:1,rotation:0,remaining:2,stock:{}},{id:'a',type:'schrank',lane:1,depth:2,rotation:0,stock:{Wasser:1,Flachs:2,Lehm:3}},{id:'b',type:'schrank',lane:1,depth:3,rotation:0,stock:{}});
   g=connect(g,'s','a');g=connect(g,'a','b');
   assert.equal(produce(g).guild.entities.find(n=>n.id==='s').remaining,2);
   g=connectPorts(g,'origin','out',0,'s','out',1);
@@ -21,7 +21,7 @@ for(const [type,resource,rank,amount] of types){
   assert.ok(g.entities.find(n=>n.id==='b').stock[resource]>0);
   g=produce(g).guild;assert.equal(g.entities.find(n=>n.id==='s').remaining,0);
   assert.equal(g.entities.reduce((sum,n)=>sum+(n.stock[resource]??0),0),2);
-  assert.equal(g.entities.reduce((sum,n)=>sum+(n.stock.Z??0),0),3);
+  assert.equal(g.entities.reduce((sum,n)=>sum+(n.stock.Lehm??0),0),3);
   assert.deepEqual(normalizeGuild(g),g);
   assert.ok(sourceArtFor(type,1).groundTile || sourceArtFor(type,1).integratedTile);
  });
