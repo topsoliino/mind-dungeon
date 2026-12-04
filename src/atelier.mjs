@@ -3,13 +3,13 @@ import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=050';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=051';
 import {FARM_RECIPES,recipeText} from './farm-recipes.mjs';
-import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04';
+import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04b';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
 const assets=new Map([['foundation',{name:'Grundgestaltung',status:'01 · Im Spiel',description:'Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>{const art=SOURCE_ART[id]??NATURAL_SOURCE_ART[id],farm=FARM_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:art?'02 · Freigegeben und im Spiel':farm?'03 · Im Spiel / visuelle Abnahme offen':'Spieltyp vorhanden · Illustration ausstehend',description:art?.description??farm?.description??t.description,type:id,art,farm,natural:!!NATURAL_SOURCE_ART[id]}]}),...Object.entries(CRAFT_ART).map(([id,craft])=>[id,{name:craft.name,status:'04 · Nur Atelier / zur visuellen Abnahme',description:craft.description,type:id,craft}]),...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Platzhalter',description:'Illustration und individuelle Animation ausstehend.'}])]);
 for(const id of ['entity','compare-entity'])for(const [key,a] of assets){const o=document.createElement('option');o.value=key;o.textContent=a.name;$(id).append(o)}
-$('entity').value='saegewerk';$('compare-entity').value='steinmetz';
+$('entity').value='koehlerei';$('compare-entity').value='steinmetz';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),duration=a=>a.craft?.duration??a.farm?.duration??(a.natural?2000:1600),selected=()=>assets.get($('entity').value);
 let time=0,last=null,playing=false,frame=0;
 function renderOne(stage,a,ms){
