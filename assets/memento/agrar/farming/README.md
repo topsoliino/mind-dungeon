@@ -7,3 +7,5 @@ Acker-Spritesheet sowie fünf freigestellte WebP-Illustrationen. Bodenkacheln si
 0.4.10: Komposter rendert die freigegebene Humus-Illustration aus sources/ mit Bodenkachel. Alte WebP-Datei bleibt archiviert. Radinnenflächen werden separat in src/wheel-art.mjs gezeichnet.
 
 0.4.14: vier `*-aquarell.webp` (300 px breit, Alpha, integrierte Kachel), alte Sprites archiviert. Acker-Sheet nur noch zur Darstellung bestehender Spielstände. Radmasken in wheel-art.mjs neu kalibriert.
+
+0.4.16: vier `*-character.webp` (320px breit, Alpha, integrierte Kachel). Maße: Dreschwerk 320×259, Saatgutreiniger 320×258, Kornmühle 320×286, Backofen 320×281. Rad- und Arbeitskoordinaten neu kalibriert. Alte Motive als Archiv.

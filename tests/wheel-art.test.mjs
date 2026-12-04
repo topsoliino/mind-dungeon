@@ -28,3 +28,5 @@ test('seed cleaner old crank cutout, single moving grip and phase-locked arm',()
  updateFarmSprite(s,.25);assert.notEqual(grip.attrs.transform,start);
  updateFarmSprite(s,null);assert.equal(grip.attrs.transform,start);updateFarmSprite(s,.25,true);assert.equal(grip.attrs.transform,start);
 });
+
+for(const type of ['dreschwerk','saatgutsortierer','kornmuehle','backofen'])test(type+' character sprite and reset',()=>{const s=createFarmSprite(el,type),all=walk(s.g);assert.equal(s.art.width,320);assert.ok(all.some(n=>n.tag==='image'&&n.attrs.href.endsWith(type+'-character.webp')));updateFarmSprite(s,.5);assert.ok(s.fx.children.length>0);const snapshot=JSON.stringify(s.fx.children);updateFarmSprite(s,.2);updateFarmSprite(s,.5);assert.equal(JSON.stringify(s.fx.children),snapshot);updateFarmSprite(s,.5,false,false);assert.equal(s.fx.children.filter(n=>n.attrs['data-particle']).length,0);updateFarmSprite(s,null);assert.equal(s.fx.children.length,0)});

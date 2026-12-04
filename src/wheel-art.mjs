@@ -2,21 +2,21 @@
 // Most painted rims and hubs stay in the base sprite. The hand-cranked seed cleaner has a separate complete wheel and crank.
 // A stationary silhouette clips independent spokes; no raster image is ever rotated.
 export const WHEEL_SPECS=Object.freeze({
- dreschwerk:{cx:91,cy:126,rx:32,ry:47,tilt:-4,spokes:8,visible:'M88 81 C107 80 126 100 128 126 C130 147 115 165 101 172 L101 139 Q111 130 102 119 Q94 110 82 120 L75 126 L62 120 Q62 94 88 81 Z M62 132 L77 134 L82 140 L82 165 Q65 153 62 132 Z'},
- saatgutsortierer:{cx:198,cy:110,rx:15,ry:20,tilt:11,spokes:6,visible:''},
- kornmuehle:{cx:221,cy:97,rx:18,ry:38,tilt:7,spokes:6,visible:'M218 63 Q236 58 239 82 L237 94 L228 92 Q220 84 212 93 L202 92 Q203 73 218 63 Z M201 104 L213 106 L214 132 Q204 126 201 104 Z M232 106 L237 105 Q236 124 232 128 Z'}
+ dreschwerk:{cx:86,cy:133,rx:33,ry:50,tilt:-6,spokes:8,visible:'M85 83 Q112 84 121 116 Q131 149 108 174 Q101 181 94 181 L94 147 Q105 134 96 123 Q88 116 78 122 L76 139 L77 179 Q60 169 56 145 Q48 116 61 98 Q70 85 85 83Z'},
+ saatgutsortierer:{cx:203,cy:105,rx:17,ry:21,tilt:9,spokes:6,visible:''},
+ kornmuehle:{cx:246,cy:116,rx:23,ry:42,tilt:7,spokes:6,visible:'M244 79 Q257 77 264 96 L265 108 L255 107 Q248 103 240 109 L225 107 Q229 88 244 79Z M224 119 L238 119 L238 155 Q228 143 224 119Z M255 122 L266 120 Q265 142 255 151Z'}
 });
 let serial=0;
 // Tight cutout of the original painted crank; the new wheel face covers the interior cutout.
-export const SEED_CRANK_CUT='M203 105 Q212 104 215 113 L215 127 L231 130 Q236 132 235 138 Q232 143 226 141 L208 136 Q204 134 203 129 L203 118 Q199 112 203 105 Z';
+export const SEED_CRANK_CUT='M204 104 Q216 100 219 111 L219 122 L234 125 Q241 125 240 132 Q239 138 232 136 L213 132 Q208 130 208 122 L207 115 Q202 112 204 104Z';
 export function createFarmBaseImage(el,parent,type,attrs,art){
  if(type!=='saatgutsortierer'){parent.append(el('image',attrs));return;}
  const {x,y,width,height,href}=attrs,id='seed-crank-cut-'+(++serial);
  const view=el('svg',{x,y,width,height,viewBox:'0 0 '+art.width+' '+art.height,overflow:'hidden','data-layer':'seed-cleaner-static'});
  const defs=el('defs'),mask=el('mask',{id,maskUnits:'userSpaceOnUse',maskContentUnits:'userSpaceOnUse',x:0,y:0,width:art.width,height:art.height,'mask-type':'luminance'});
- mask.append(el('rect',{x:0,y:0,width:art.width,height:art.height,fill:'white'}),el('path',{d:SEED_CRANK_CUT,fill:'black'}));defs.append(mask);view.append(defs,el('path',{d:SEED_CRANK_CUT,fill:'#765d42'}),el('image',{href,x:0,y:0,width:art.width,height:art.height,preserveAspectRatio:'none',mask:'url(#'+id+')'}));parent.append(view);
+ mask.append(el('rect',{x:0,y:0,width:art.width,height:art.height,fill:'white'}),el('path',{d:SEED_CRANK_CUT,fill:'black'}));defs.append(mask);view.append(defs,el('path',{d:SEED_CRANK_CUT,fill:'#786147'}),el('image',{href,x:0,y:0,width:art.width,height:art.height,preserveAspectRatio:'none',mask:'url(#'+id+')'}));parent.append(view);
 }
-const seedGeometry={cx:198,cy:110,rx:16,ry:19,tilt:11,armX:.40,armY:.68,offsetX:4,offsetY:1};
+const seedGeometry={cx:203,cy:105,rx:17,ry:21,tilt:9,armX:.38,armY:.72,offsetX:5,offsetY:2};
 export function seedCrankPosition(angle){
  const {cx,cy,rx,ry,tilt,armX,armY,offsetX,offsetY}=seedGeometry;
  const a=angle*Math.PI/180,r=tilt*Math.PI/180,u=rx*(armX*Math.cos(a)-armY*Math.sin(a)),v=ry*(armX*Math.sin(a)+armY*Math.cos(a));
@@ -52,7 +52,7 @@ function createSeedWheel(el,parent,{x,y,w,h,art}){
  const arm=el('path',{'data-layer':'seed-crank-arm',fill:brass,stroke:'#67401b','stroke-width':1.1,'stroke-linejoin':'round'});
  const armHighlight=el('path',{stroke:'#f6d58b','stroke-width':1.0,fill:'none','stroke-linecap':'round'});
  const handle=el('g',{'data-layer':'seed-crank-handle','aria-hidden':'true'});
- const gripShape=el('g',{transform:'scale(.64)'});gripShape.append(el('ellipse',{cx:0,cy:0,rx:4.7,ry:5.7,fill:'#70441e',stroke:'#56351b','stroke-width':.8}),
+ const gripShape=el('g',{transform:'scale(.73)'});gripShape.append(el('ellipse',{cx:0,cy:0,rx:4.7,ry:5.7,fill:'#70441e',stroke:'#56351b','stroke-width':.8}),
   el('path',{d:'M0 -4.7 Q2 -6 5 -4.5 L23 -2.6 Q29 -2 29 3 Q28 8 23 7.5 L5 4.8 Q1 5 0 3 Z',fill:gripFill,stroke:'#5b351a','stroke-width':1.1,'stroke-linejoin':'round'}),
   el('path',{d:'M4 -4.1 L4.7 4.7 M7 -3.8 L7.7 5.2',stroke:'#e0b777','stroke-width':1.4,fill:'none'}),
   el('path',{d:'M9 -2.4 L22 -.7 M9 2.5 L22 4.1',stroke:'#deb178','stroke-width':.7,fill:'none','stroke-linecap':'round',opacity:.8}),
