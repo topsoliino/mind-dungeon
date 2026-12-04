@@ -1,10 +1,11 @@
 // Canonical coordinates: four lanes, eight downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection} from './routing.mjs';
 import {levelDeck} from './campaign.mjs';
+import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:32,sourceStock:12};
-export const RESOURCE_TYPES=Object.freeze(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus',...FARM_RESOURCES]);
+export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Urquelle',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz. Kann gezielt geleert werden.',inputs:1,outputs:1,rarity:1,amount:8},
@@ -74,7 +75,7 @@ export function normalizeGuild(raw={}){
 export function freshGuild(seed=1831565813){return normalizeGuild({schema:12,seed,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent'})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
-export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
+export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
 function portKey(id,kind,index){return JSON.stringify([id,kind,index])}
 export function portConnected(g,id,kind,index){return g.strands.some(s=>s.from===id&&(s.fromKind??'out')===kind&&s.fromPort===index||s.to===id&&(s.toKind??'in')===kind&&(s.toPort??0)===index)}
@@ -97,7 +98,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3'].includes(type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}
@@ -108,12 +109,10 @@ export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='a
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
 export function draftPortEdges(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,1597334677)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3812015801))>>>0),edges=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[edges[i],edges[j]]=[edges[j],edges[i]]}return edges.slice(0,portCount(type))}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies, orthogonal angrenzendes Feld.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
 export function spendResilience(g,points){g.resilience=Math.max(0,g.resilience-points);if(g.resilience===0){g.runStatus='ended';g.endReason='resilience';g.pendingActivation=null}return g}
 // No draft credits or rejection penalty: free fields may be inspected or left unbuilt.
 export function resolveBlockedDrafts(raw){return normalizeGuild(raw)}
-export function rejectDraft(){throw Error('Ziehungen können kostenlos geschlossen werden.')}
-export function nextPlacementPenalty(){return 0}
 export function questionKey(packId,id){return JSON.stringify([packId,id])}
 // Ampel deadlines use the lifetime count of answered cards, not real time.
 export const REVIEW_CHOICES=Object.freeze({red:5,yellow:15,green:null});
@@ -144,7 +143,7 @@ export function cancelActivation(raw){
 export function recordAnswer(raw,progress,key,correct,rating=null){
  let guild=normalizeGuild(raw);const p=copy(progress??{});if(rating!==null&&!Object.hasOwn(REVIEW_CHOICES,rating))throw Error('Ungültige Lernampel.');
  if(guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');
- // Model callers may settle an answer atomically. Interactive clients debit before revealing the card.
+ // Model callers may settle an answer atomically; interactive clients persist the card first.
  if(!guild.pendingActivation)guild=beginActivation(guild,key);
  if(guild.runStatus==='ended')return {guild,progress:p};
  if(guild.pendingActivation?.key!==key)throw Error('Die Karte stimmt nicht mit der Aktivierung überein.');

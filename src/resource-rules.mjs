@@ -1,0 +1,6 @@
+// User-defined processing recipes will be added here, with positive integer input/output quantities.
+// Each resource's storage reward belongs to the same configuration.
+export const PROCESSING_RECIPES=Object.freeze({});
+export const RESILIENCE_VALUES=Object.freeze({Holz:1,Stein:2,Kristall:4});
+export const BASIC_RESOURCES=Object.freeze(['Holz','Stein','Kristall']);
+export const PROCESSING_RESOURCES=Object.freeze([...new Set([...Object.keys(RESILIENCE_VALUES),...Object.values(PROCESSING_RECIPES).flatMap(r=>[...Object.keys(r.inputs),...Object.keys(r.outputs)])])]);

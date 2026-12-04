@@ -1,25 +1,14 @@
 import {normalizeGuild,TYPES} from './guild-model.mjs';
 import {IMPULSE_TIMING as T} from './impulse.mjs';
-// Explicitly configured future processors only. No inherited agricultural recipes are active.
-export const PROCESSING_RECIPES=Object.freeze({});
-export const RESILIENCE_VALUES=Object.freeze({Holz:1,Stein:2,Kristall:4});
-const BASIC=new Set(Object.keys(RESILIENCE_VALUES));
-const order=(a,b)=>a.id.localeCompare(b.id);
-export function waterNetwork(g){
- const by=new Map(g.entities.map(n=>[n.id,n])),neighbors=new Map(g.entities.map(n=>[n.id,[]]));
- for(const s of g.strands){if(!by.has(s.from)||!by.has(s.to))continue;neighbors.get(s.from).push({s,to:s.to,reverse:false});neighbors.get(s.to).push({s,to:s.from,reverse:true})}
- for(const list of neighbors.values())list.sort((a,b)=>a.to.localeCompare(b.to));
- const distance=new Map([['origin',0]]),queue=['origin'];
- for(let i=0;i<queue.length;i++)for(const e of neighbors.get(queue[i])??[])if(!distance.has(e.to)){distance.set(e.to,distance.get(queue[i])+1);queue.push(e.to)}
- // Acyclic water direction: away from the origin. Equal-distance edges follow rank then stable ID.
- const forward=(from,e)=>{const a=by.get(from),b=by.get(e.to),x=distance.get(from),y=distance.get(e.to);return y!==undefined&&(y>x||y===x&&(b.depth>a.depth||b.depth===a.depth&&b.id.localeCompare(a.id)>0))};
- const downstream=id=>(neighbors.get(id)??[]).filter(e=>forward(id,e)).sort((a,b)=>by.get(b.to).depth-by.get(a.to).depth||distance.get(b.to)-distance.get(a.to)||a.to.localeCompare(b.to));
- return {by,neighbors,distance,queue,downstream}
-}
+import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES} from './resource-rules.mjs';
+export {PROCESSING_RECIPES,RESILIENCE_VALUES};
+const BASIC=new Set(BASIC_RESOURCES);
+import {waterNetwork} from './flow.mjs';
+export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
  const {by,neighbors,distance,queue,downstream}=waterNetwork(g),nodes=[],edges=[],crafts=[],deposits=[],lost={},created={},released={};let gain=0;
- const arrival=new Map(queue.map(id=>[id,distance.get(id)*(T.hop+T.arrival)]));
+ const arrival=new Map(queue.map(id=>[id,id==='origin'?0:T.origin+T.hop+(distance.get(id)-1)*(T.hop+T.arrival)]));
  const add=(o,r,v)=>{o[r]=(o[r]??0)+v};
  const edge=(from,e,r,start)=>{const end=start+T.hop;edges.push({id:e.s.id,from,to:e.to,start,end,resource:r,reverse:e.reverse});return end};
  for(const id of queue){const at=arrival.get(id);nodes.push({id,at});for(const e of downstream(id))edge(id,e,'Wasser',at+(id==='origin'?T.origin:T.arrival))}
@@ -38,9 +27,11 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
  // Empty exactly one warehouse at the beginning of the same paid cycle. Distribute conserved
  // units through real adjacent paths, preferring other accepting processors then warehouses.
  if(releaseId){const n=by.get(releaseId);if(!n||n.type!=='schrank'||!distance.has(n.id))throw Error('Dieses Lager ist nicht mit dem Brunnen verbunden.');
- const prev=new Map([[n.id,null]]),q=[n.id];for(let i=0;i<q.length;i++)for(const e of neighbors.get(q[i])??[])if(!prev.has(e.to)){prev.set(e.to,{from:q[i],e});q.push(e.to)}
  for(const [r,v] of Object.entries(n.stock)){if(v<=0)continue;released[r]=v;delete n.stock[r];
- const receivers=q.filter(id=>id!==n.id&&id!=='origin'&&(by.get(id).type==='schrank'||Object.hasOwn(recipeOf(by.get(id))?.inputs??{},r))).sort((a,b)=>Number(!!recipeOf(by.get(b)))-Number(!!recipeOf(by.get(a)))||by.get(b).depth-by.get(a).depth||distance.get(b)-distance.get(a)||a.localeCompare(b));
+ const accepts=id=>id!==n.id&&id!=='origin'&&(by.get(id).type==='schrank'||Object.hasOwn(recipeOf(by.get(id))?.inputs??{},r));
+ const prev=new Map([[n.id,null]]),q=[n.id],receivers=[];
+ for(let i=0;i<q.length;i++){const id=q[i];if(accepts(id)){receivers.push(id);continue}for(const e of neighbors.get(id)??[])if(!prev.has(e.to)){prev.set(e.to,{from:id,e});q.push(e.to)}}
+ receivers.sort((a,b)=>Number(!!recipeOf(by.get(b)))-Number(!!recipeOf(by.get(a)))||by.get(b).depth-by.get(a).depth||distance.get(b)-distance.get(a)||a.localeCompare(b));
  for(let k=0;k<v;k++){if(!receivers.length){add(lost,r,1);continue}const target=receivers[k%receivers.length],path=[];let id=target;while(id!==n.id){const p=prev.get(id);path.unshift(p);id=p.from}let at=arrival.get(n.id)+k*40;for(const p of path)at=edge(p.from,p.e,r,at+T.arrival);store(by.get(target),r,at)}
  }}
  // Water activates every connected resource field exactly once, including fields with no exit.
