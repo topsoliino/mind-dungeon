@@ -1,10 +1,10 @@
-// Canonical coordinates: four lanes, eight downstream stages, independent of screen orientation.
+// Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection} from './routing.mjs';
 import {levelDeck} from './campaign.mjs';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
-export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:32,sourceStock:12};
+export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:45,sourceStock:12};
 export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
@@ -42,19 +42,21 @@ export function adjacentStrands(entities){
  result.push({id:JSON.stringify([a.id,p.kind,p.index,b.id,q.kind,q.index]),from:a.id,to:b.id,fromKind:p.kind,toKind:q.kind,fromPort:p.index,toPort:q.index,neutral:true,route:[[a.lane,a.depth],[b.lane,b.depth]]})}
  return result.sort((a,b)=>a.id.localeCompare(b.id))
 }
-export const FIELD_RULES=Object.freeze({fairy:{label:'Märchen',cost:1,rank:4,lane:0},fact:{label:'Fakten',cost:1,rank:5,lane:3}});
+export const FIELD_RULES=Object.freeze({fairy:{label:'Märchen',cost:1,rank:4,lane:0},fact:{label:'Fakten',cost:1,rank:5,lane:4}});
 export function fieldKind(lane,depth){if(lane===FIELD_RULES.fairy.lane&&depth+1>=FIELD_RULES.fairy.rank)return 'fairy';if(lane===FIELD_RULES.fact.lane&&depth+1>=FIELD_RULES.fact.rank)return 'fact';return 'normal'}
 export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
 export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||(g.fieldTokens?.[cost.kind]??0)>=cost.cost}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- const oldSchema=g.schema??0;g.schema=12;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
+ const oldSchema=g.schema??0;g.schema=13;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
+ // Shift the old board as one unit, keeping the previous topology intact.
+ if(oldSchema<13&&entities.find(n=>n.id==='origin')?.lane===1){entities=entities.map(n=>({...n,lane:Number.isInteger(n.lane)?n.lane+1:n.lane}));if(Array.isArray(g.strands))g.strands=g.strands.map(s=>({...s,route:Array.isArray(s.route)?s.route.map(p=>[p[0]+1,p[1]]):s.route}));g.unlockedFields=g.unlockedFields.map(k=>{const [l,d]=k.split(':').map(Number);return key(l+1,d)})}
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
- const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
- for(const n of entities){if(!n.id||ids.has(n.id)||g.entities.length>=32)continue;let lane=n.lane,depth=n.depth;
-  if(n.id==='origin'&&(!validCell(lane,depth)||legacy)){lane=1;depth=0}
-  if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
+ const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<GRID.depths-1;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(GRID.depths-1,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
+ for(const n of entities){if(!n.id||ids.has(n.id)||g.entities.length>=GRID.lanes*GRID.depths)continue;let lane=n.lane,depth=n.depth;
+  if(n.id==='origin'){lane=Math.floor(GRID.lanes/2);depth=0}
+  if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:GRID.depths-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [2,1,3,0,4]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
   const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
@@ -72,7 +74,7 @@ export function normalizeGuild(raw={}){
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.resilience===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.resilience===0?'resilience':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);delete g.draftCredits;g.pendingActivation=oldSchema>=12&&g.runStatus!=='ended'&&typeof g.pendingActivation?.key==='string'&&g.pendingActivation.key.length>0?{key:g.pendingActivation.key,...(typeof g.pendingActivation.correct==='boolean'?{correct:g.pendingActivation.correct}:{}),...(typeof g.pendingActivation.releaseId==='string'?{releaseId:g.pendingActivation.releaseId}:{})}:null;g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:12,seed,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:13,seed,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:Math.floor(GRID.lanes/2),depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent'})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
@@ -98,7 +100,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}

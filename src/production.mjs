@@ -7,7 +7,9 @@ import {waterNetwork} from './flow.mjs';
 export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
- const {by,neighbors,distance,queue,downstream}=waterNetwork(g),nodes=[],edges=[],crafts=[],deposits=[],lost={},created={},released={};let gain=0;
+ const {by,distance,queue,downstream}=waterNetwork(g),nodes=[],edges=[],crafts=[],deposits=[],lost={},created={},released={};let gain=0,randomState=(g.seed^Math.imul(g.tick,2654435761))>>>0;
+ const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296};
+ const choose=out=>{if(!out.length)return null;const rank=by.get(out[0].to).depth,dist=distance.get(out[0].to),ties=out.filter(e=>by.get(e.to).depth===rank&&distance.get(e.to)===dist);return ties.length===1?ties[0]:ties[Math.floor(random()*ties.length)]};
  const arrival=new Map(queue.map(id=>[id,id==='origin'?0:T.origin+T.hop+(distance.get(id)-1)*(T.hop+T.arrival)]));
  const add=(o,r,v)=>{o[r]=(o[r]??0)+v};
  const edge=(from,e,r,start)=>{const end=start+T.hop;edges.push({id:e.s.id,from,to:e.to,start,end,resource:r,reverse:e.reverse});return end};
@@ -16,23 +18,26 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
  const recipeOf=n=>recipes[n.type];
  const limit=65536;let steps=0;const crafted=new Set(),pending=[];
  // A unit follows the water DAG. Only explicit mirrors copy the unit, with no return to the incoming field.
- function sendFrom(id,r,at,exclude=null,visited=new Set()){
+ function sendFrom(id,r,at,exclude=null,visited=new Set(),fromStorage=false,forced=null){
   const out=downstream(id).filter(e=>e.to!==exclude&&!visited.has(e.to));
   if(!out.length){add(lost,r,1);return}
-  const branches=by.get(id).type.startsWith('spiegel')?out:out.slice(0,1);
-  for(const e of branches){const end=edge(id,e,r,at+T.arrival);pending.push({id:e.to,r,at:end,from:id,visited:new Set([...visited,id])})}
+  const branches=forced?[forced]:by.get(id).type.startsWith('spiegel')?out:[choose(out)];
+  for(const e of branches){const end=edge(id,e,r,at+T.arrival);pending.push({id:e.to,r,at:end,from:id,visited:new Set([...visited,id]),fromStorage})}
  }
- function accept(n,r,at){const recipe=recipeOf(n);if(n.type==='schrank'||recipe&&Object.hasOwn(recipe.inputs,r)){store(n,r,at);return true}return false}
- function drain(){while(pending.length){if(++steps>limit)throw Error('Ressourcenkreislauf zu komplex.');pending.sort((a,b)=>a.at-b.at);const x=pending.shift(),n=by.get(x.id);if(!accept(n,x.r,x.at))sendFrom(x.id,x.r,x.at,x.from,x.visited)}}
- // Empty exactly one warehouse at the beginning of the same paid cycle. Distribute conserved
- // units through real adjacent paths, preferring other accepting processors then warehouses.
+ function accept(n,r,at,fromStorage){
+  // Released stock cannot earn another warehouse deposit. It passes through warehouses.
+  if(n.type==='schrank'){if(fromStorage)return false;store(n,r,at);return true}
+  const recipe=recipeOf(n),required=recipe?.inputs?.[r]??0;
+  if(required>0&&(n.stock[r]??0)<required){store(n,r,at);return true}
+  return false
+ }
+ function drain(){while(pending.length){if(++steps>limit)throw Error('Ressourcenkreislauf zu komplex.');pending.sort((a,b)=>a.at-b.at);const x=pending.shift(),n=by.get(x.id);if(!accept(n,x.r,x.at,x.fromStorage))sendFrom(x.id,x.r,x.at,x.from,x.visited,x.fromStorage)}}
+ // Empty all stored units into ONE downstream branch, picked by the four flow rules.
+ // No reverse traversal, recipient search or direct warehouse-to-warehouse transfer.
  if(releaseId){const n=by.get(releaseId);if(!n||n.type!=='schrank'||!distance.has(n.id))throw Error('Dieses Lager ist nicht mit dem Brunnen verbunden.');
+ const first=choose(downstream(n.id));let serial=0;
  for(const [r,v] of Object.entries(n.stock)){if(v<=0)continue;released[r]=v;delete n.stock[r];
- const accepts=id=>id!==n.id&&id!=='origin'&&(by.get(id).type==='schrank'||Object.hasOwn(recipeOf(by.get(id))?.inputs??{},r));
- const prev=new Map([[n.id,null]]),q=[n.id],receivers=[];
- for(let i=0;i<q.length;i++){const id=q[i];if(accepts(id)){receivers.push(id);continue}for(const e of neighbors.get(id)??[])if(!prev.has(e.to)){prev.set(e.to,{from:id,e});q.push(e.to)}}
- receivers.sort((a,b)=>Number(!!recipeOf(by.get(b)))-Number(!!recipeOf(by.get(a)))||by.get(b).depth-by.get(a).depth||distance.get(b)-distance.get(a)||a.localeCompare(b));
- for(let k=0;k<v;k++){if(!receivers.length){add(lost,r,1);continue}const target=receivers[k%receivers.length],path=[];let id=target;while(id!==n.id){const p=prev.get(id);path.unshift(p);id=p.from}let at=arrival.get(n.id)+k*40;for(const p of path)at=edge(p.from,p.e,r,at+T.arrival);store(by.get(target),r,at)}
+ for(let k=0;k<v;k++){if(!first){add(lost,r,1);continue}sendFrom(n.id,r,arrival.get(n.id)+T.origin+serial++*150,null,new Set(),true,first)}
  }}
  // Water activates every connected resource field exactly once, including fields with no exit.
  for(const id of queue){const n=by.get(id),r=TYPES[n.type].resource;if(!BASIC.has(r)||n.remaining<=0)continue;n.remaining--;add(created,r,1);sendFrom(id,r,arrival.get(id)+T.origin)}
