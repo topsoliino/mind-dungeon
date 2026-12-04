@@ -4,17 +4,17 @@ import {levelDeck} from './campaign.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={correct:4,wrong:8,maxNodes:32,draftEvery:3,sourceStock:12};
-export const RESOURCE_TYPES=Object.freeze(['X','Y','Z','Rohholz','Feldstein','Humus',...FARM_RESOURCES]);
+export const RESOURCE_TYPES=Object.freeze(['Wasser','Flachs','Lehm','Rohholz','Feldstein','Humus',...FARM_RESOURCES]);
 export const TYPES={
- urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 X; drei mögliche Ausgänge.',inputs:0,outputs:3,rarity:1,amount:0},
+ urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 Wasser; drei mögliche Ausgänge.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Schrank',description:'Speichert Ressourcen; gibt sie bei Anschluss weiter.',inputs:1,outputs:1,rarity:1,amount:8},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2,rarity:1,amount:7},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
- quelleX:{name:'X-Quelle',description:'12 Vorrat; in Level I: 1 Ähren + 1 X je Produktionstakt (X bleibt kompatibel).',inputs:0,outputs:2,resource:'X',rarity:1,amount:2},
- quelleY:{name:'Y-Quelle',description:'12 Y Vorrat; erzeugt 1 Y je Produktionstakt.',inputs:0,outputs:2,resource:'Y',rarity:2,amount:4},
- quelleZ:{name:'Z-Quelle',description:'12 Z Vorrat; erzeugt 1 Z je Produktionstakt.',inputs:0,outputs:2,resource:'Z',rarity:5,amount:2},
- waage:{name:'Waage',description:'Verwandelt 3 X in 1 Y.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'X',to:'Y',cost:3}},
- waageZ:{name:'Resonanzwaage',description:'Verwandelt 3 Y in 1 Z.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Y',to:'Z',cost:3}},
+ quelleX:{name:'Wildgetreide',description:'12 Ähren Vorrat; erzeugt 1 Ähre je Produktionstakt.',inputs:0,outputs:2,resource:'Ähren',rarity:1,amount:2},
+ quelleY:{name:'Flachswiese',description:'12 Flachs Vorrat; erzeugt 1 Flachs je Produktionstakt.',inputs:0,outputs:2,resource:'Flachs',rarity:2,amount:4},
+ quelleZ:{name:'Lehmgrube',description:'12 Lehm Vorrat; erzeugt 1 Lehm je Produktionstakt.',inputs:0,outputs:2,resource:'Lehm',rarity:5,amount:2},
+ waage:{name:'Waage',description:'Vorläufiges Waagenrezept: 3 Wasser → 1 Flachs.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'Wasser',to:'Flachs',cost:3}},
+ waageZ:{name:'Resonanzwaage',description:'Vorläufiges Waagenrezept: 3 Flachs → 1 Lehm.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Flachs',to:'Lehm',cost:3}},
  gehoelz:{name:'Gehölz',description:'12 Rohholz Vorrat; erzeugt 1 Rohholz je Produktionstakt.',inputs:0,outputs:2,resource:'Rohholz',rarity:2,amount:2},
  steinvorkommen:{name:'Steinvorkommen',description:'12 Feldstein Vorrat; erzeugt 1 Feldstein je Produktionstakt.',inputs:0,outputs:2,resource:'Feldstein',rarity:3,amount:2},
  humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
@@ -23,11 +23,14 @@ export const TYPES={
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+// Legacy resource aliases are accepted only at the save boundary.
+const LEGACY_RESOURCES=Object.freeze({X:'Wasser',Y:'Flachs',Z:'Lehm'});
+export function normalizeStock(raw={}){const stock={};for(const [r,v] of Object.entries(raw??{})){const name=Object.hasOwn(LEGACY_RESOURCES,r)?LEGACY_RESOURCES[r]:r;if(RESOURCE_TYPES.includes(name))stock[name]=(stock[name]??0)+count(v)}return stock}
 const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- g.schema=8;g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
+ g.schema=9;g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -35,7 +38,7 @@ export function normalizeGuild(raw={}){
   if(n.id==='origin'&&(!validCell(lane,depth)||legacy)){lane=1;depth=0}
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
-  const stock=Object.fromEntries(Object.entries(n.stock??{}).filter(([r])=>RESOURCE_TYPES.includes(r)).map(([r,v])=>[r,count(v)]));
+  const stock=normalizeStock(n.stock);
   const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
@@ -43,14 +46,14 @@ export function normalizeGuild(raw={}){
  const input=Array.isArray(g.strands)?g.strands:[],ports=new Set();g.strands=[];
  const by=new Map(g.entities.map(n=>[n.id,n]));
  for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
- g.resources={X:count(g.resources?.X),Y:count(g.resources?.Y),Z:count(g.resources?.Z)};
+ g.resources={Wasser:0,Flachs:0,Lehm:0,...normalizeStock(g.resources)};
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:8,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{X:0,Y:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:9,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
@@ -75,7 +78,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};return {...s,amount:type==='urquelle'||type==='acker'?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};return {...s,amount:type==='urquelle'||type==='acker'||type==='komposter'?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,8)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}
@@ -119,4 +122,4 @@ export function nextQuestion(packs,progress={},avoid=null){
 export const normalizeAnswer=v=>String(v??'').toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 export function isCorrect(q,v){if(q.type==='single-choice')return Number.isInteger(v)&&v===q.correctIndex;if(q.type==='multiple-choice')return Array.isArray(v)&&v.length===q.correctIndices.length&&new Set(v).size===v.length&&v.every(i=>q.correctIndices.includes(i));if(q.type==='free-text'){const n=normalizeAnswer(v);return !!n&&q.answers.some(a=>normalizeAnswer(a)===n)}return false}
 
-export function recordAnswer(raw,progress,key,correct,rating=null){const guild=normalizeGuild(raw),p=copy(progress??{});if(rating!==null&&!Object.hasOwn(REVIEW_CHOICES,rating))throw Error('Ungültige Lernampel.');if(guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');if(guild.draftCredits>0)throw Error('Platziere oder verwerfe zuerst die offene Ziehung.');p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};guild.stability=clamp(guild.stability+(correct?RULES.correct:-RULES.wrong),0,100);if(correct){guild.resources.X++;guild.runCorrect++;if(guild.runCorrect===1||(guild.runCorrect-1)%RULES.draftEvery===0)guild.draftCredits++}if(guild.stability===0){guild.runStatus='ended';guild.endReason='stability'}return {guild,progress:p}}
+export function recordAnswer(raw,progress,key,correct,rating=null){const guild=normalizeGuild(raw),p=copy(progress??{});if(rating!==null&&!Object.hasOwn(REVIEW_CHOICES,rating))throw Error('Ungültige Lernampel.');if(guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');if(guild.draftCredits>0)throw Error('Platziere oder verwerfe zuerst die offene Ziehung.');p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};guild.stability=clamp(guild.stability+(correct?RULES.correct:-RULES.wrong),0,100);if(correct){guild.resources.Wasser++;guild.runCorrect++;if(guild.runCorrect===1||(guild.runCorrect-1)%RULES.draftEvery===0)guild.draftCredits++}if(guild.stability===0){guild.runStatus='ended';guild.endReason='stability'}return {guild,progress:p}}

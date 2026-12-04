@@ -1,11 +1,11 @@
-// Phase 03 – declarative recipes. X remains the existing water token, not a save migration.
+// Phase 03 – named resources. Retired Acker and Komposter recipes remain for existing saves.
 export const FARM_RECIPES=Object.freeze({
   "acker": {
     "name": "Acker",
     "rarity": 2,
     "amount": 0,
     "inputs": {
-      "X": 1,
+      "Wasser": 1,
       "Humus": 1,
       "Saatgut": 1
     },
@@ -60,7 +60,7 @@ export const FARM_RECIPES=Object.freeze({
     "amount": 2,
     "inputs": {
       "Mehl": 1,
-      "X": 1,
+      "Wasser": 1,
       "Rohholz": 1
     },
     "outputs": {
@@ -71,10 +71,10 @@ export const FARM_RECIPES=Object.freeze({
   "komposter": {
     "name": "Komposter",
     "rarity": 4,
-    "amount": 2,
+    "amount": 0,
     "inputs": {
       "Stroh": 1,
-      "X": 1
+      "Wasser": 1
     },
     "outputs": {
       "Humus": 1
@@ -83,7 +83,7 @@ export const FARM_RECIPES=Object.freeze({
   }
 });
 export const FARM_RESOURCES=Object.freeze(['Saatgut','Ähren','Getreide','Stroh','Mehl','Brot']);
-export const resourceName=(r,level=1)=>r==='X'&&level===1?'Wasser (X)':r;
+export const resourceName=r=>r;
 export const recipeText=(r,level=1)=>Object.entries(r.inputs).map(([k,v])=>v+' '+resourceName(k,level)).join(' + ')+' → '+Object.entries(r.outputs).map(([k,v])=>v+' '+resourceName(k,level)).join(' + ');
 export function farmPorts(type,kind){const f=FARM_RECIPES[type];if(!f)return null;return Object.keys(kind==='in'?f.inputs:f.outputs)}
 export function canCraft(stock,recipe){return Object.entries(recipe.inputs).every(([k,n])=>(stock[k]??0)>=n)}

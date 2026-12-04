@@ -1,7 +1,7 @@
 // Shared phase 03 illustration layer. No production state is modified here.
 import {FARM_RECIPES,resourceName,farmPorts} from './farm-recipes.mjs';
-import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=054';
-import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=054';
+import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=055';
+import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=055';
 export const FARM_ART=Object.freeze({
  acker:{width:276,height:210,frames:3,file:'acker-stages.webp',effect:'field',duration:3200,description:'Bewässerung, Keimung, reife Ähren und Erntepartikel.'},
  dreschwerk:{width:300,height:244,file:'dreschwerk-aquarell.webp',effect:'thresh',duration:2600,description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},

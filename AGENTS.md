@@ -1,3 +1,5 @@
 # Memento – repository instructions
 
 Mind Dungeon is discontinued; do not restore dungeon, character, combat, 3D asset pipelines or multiplayer systems. Read docs/GAME-DESIGN.md before changes. Mechanics first: keep simulation deterministic and independent of UI, and preserve the distinction between confirmed rules and design proposals. Use German UI terminology Gilde, Entität, Strang, Urquelle, Quelle, Spiegel, Waage, Schrank, Fabrik, Stabilität. Keep the existing question pack format and image assets compatible. Never delete or overwrite existing account learning data or legacy saves without explicit separate authorization. Report actual tests, build and deployment verification separately; inspect the current GitHub head before writes. Do not claim a playable implementation before it exists.
+
+Use actual German resource names (Wasser, Ähren, Flachs, Lehm, Rohholz, Feldstein, Humus, etc.) in UI, design discussion and new rules; X/Y/Z only as legacy save aliases. Acker and Komposter are retired for new runs.

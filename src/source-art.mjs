@@ -1,7 +1,7 @@
 // Shared presentation-only source illustrations.
 export const SOURCE_ART=Object.freeze({
  urquelle:{name:'Urbrunnen',file:'urbrunnen.webp',width:215,height:171,effect:'well',description:'Wasser sprudelt auf, Ringe breiten sich aus, Wasser fließt anschließend ab.'},
- quelleX:{name:'Wildgetreide',file:'wildgetreide.webp',width:159,height:138,effect:'wheat',description:'Liefert Ähren direkt; Halme wiegen sich sanft, goldene Spreupartikel lösen sich. X bleibt vorläufig als Altressource erhalten.'},
+ quelleX:{name:'Wildgetreide',file:'wildgetreide.webp',width:159,height:138,effect:'wheat',description:'Liefert Ähren direkt; Halme wiegen sich sanft, goldene Spreupartikel lösen sich.'},
  quelleY:{name:'Flachswiese',file:'flachswiese.webp',width:161,height:130,effect:'flax',description:'Blüten und Halme wiegen sich; feine Blütenpartikel begleiten die Aktivierung.'},
  quelleZ:{name:'Lehmgrube',file:'lehmgrube-refined.webp',integratedTile:true,width:300,height:213,effect:'clay',description:'Kleine Erdpartikel steigen auf; eine dezente Staubwolke klingt ab.'}
 });
