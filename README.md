@@ -47,3 +47,5 @@ Beta 0.4.10: stabile Radanimationen, Saatgutreiniger und Humusvorrat; Komposter 
 Beta 0.4.11: Saatgutreiniger mit vollständig beweglicher Kurbel.
 
 Beta 0.4.15: Aktive Ressourcen heißen Wasser, Ähren, Flachs, Lehm, Rohholz, Feldstein, Humus, Saatgut, Getreide, Stroh, Mehl und Brot. Acker und Komposter sind nicht mehr neu ziehbar. Alte Ressourcenbezeichnungen in früheren Versionsnotizen sind historisch; gespeicherte Bestände werden automatisch migriert.
+
+Beta 0.5: automatische Nachbarschaftsstränge, feldbasierte Ziehung, Fokus, Übersicht, mobile Pergamentfläche und Auth-Verbesserungen.

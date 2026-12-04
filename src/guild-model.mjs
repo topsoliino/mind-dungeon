@@ -1,5 +1,5 @@
 // Canonical coordinates: four lanes, eight downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute} from './routing.mjs';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection} from './routing.mjs';
 import {levelDeck} from './campaign.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
@@ -28,9 +28,22 @@ const LEGACY_RESOURCES=Object.freeze({X:'Wasser',Y:'Flachs',Z:'Lehm'});
 export function normalizeStock(raw={}){const stock={};for(const [r,v] of Object.entries(raw??{})){const name=Object.hasOwn(LEGACY_RESOURCES,r)?LEGACY_RESOURCES[r]:r;if(RESOURCE_TYPES.includes(name))stock[name]=(stock[name]??0)+count(v)}return stock}
 const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}
+// Live games use adjacency, with old manual helpers retained for historical model fixtures.
+export function adjacentStrands(entities){
+ const cells=new Map(entities.map(n=>[key(n.lane,n.depth),n])),result=[];
+ const ports=n=>['in','out'].flatMap(kind=>Array.from({length:kind==='in'?TYPES[n.type].inputs:TYPES[n.type].outputs},(_,index)=>({kind,index,v:portDirection(n,kind,index)}))).filter(p=>p.v);
+ for(const a of entities)for(const p of ports(a)){const b=cells.get(key(a.lane+p.v.l,a.depth+p.v.d));if(!b||a.id.localeCompare(b.id)>=0)continue;
+ const q=ports(b).find(q=>q.v.l===-p.v.l&&q.v.d===-p.v.d);if(!q)continue;
+ result.push({id:JSON.stringify([a.id,p.kind,p.index,b.id,q.kind,q.index]),from:a.id,to:b.id,fromKind:p.kind,toKind:q.kind,fromPort:p.index,toPort:q.index,neutral:true,route:[[a.lane,a.depth],[b.lane,b.depth]]})}
+ return result.sort((a,b)=>a.id.localeCompare(b.id))
+}
+export const FIELD_RULES=Object.freeze({fairy:{label:'Märchen',cost:1,rank:4,lane:0},fact:{label:'Fakten',cost:1,rank:5,lane:3}});
+export function fieldKind(lane,depth){if(lane===FIELD_RULES.fairy.lane&&depth+1>=FIELD_RULES.fairy.rank)return 'fairy';if(lane===FIELD_RULES.fact.lane&&depth+1>=FIELD_RULES.fact.rank)return 'fact';return 'normal'}
+export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
+export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||(g.fieldTokens?.[cost.kind]??0)>=cost.cost}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- g.schema=9;g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
+ g.schema=10;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -47,6 +60,7 @@ export function normalizeGuild(raw={}){
  const by=new Map(g.entities.map(n=>[n.id,n]));
  for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
  g.resources={Wasser:0,Flachs:0,Lehm:0,...normalizeStock(g.resources)};
+ if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
@@ -55,7 +69,7 @@ export function normalizeGuild(raw={}){
 }
 export function freshGuild(seed=1831565813){return normalizeGuild({schema:9,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
-export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
+export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
 function portKey(id,kind,index){return JSON.stringify([id,kind,index])}
 export function portConnected(g,id,kind,index){return g.strands.some(s=>s.from===id&&(s.fromKind??'out')===kind&&s.fromPort===index||s.to===id&&(s.toKind??'in')===kind&&(s.toPort??0)===index)}
@@ -82,12 +96,12 @@ export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}
-export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return validCell(lane,depth)&&depth<Math.min(GRID.depths,g.rank+1)&&!g.entities.some(n=>n.lane===lane&&n.depth===depth)}
+export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return validCell(lane,depth)&&depth<Math.min(GRID.depths,g.rank+1)&&(g.connectionMode!=='adjacent'||canAffordField(g,lane,depth))&&!g.entities.some(n=>n.lane===lane&&n.depth===depth)}
 export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='active'||!g.draftCredits||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
  if(g.draftIndex===0&&pool.includes('quelleX')){offers.push('quelleX');pool.splice(pool.indexOf('quelleX'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{...(TYPES[type].farmRecipe?.starter??{})},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{...(TYPES[type].farmRecipe?.starter??{})},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent'){const cost=fieldCost(g,lane,depth);if(cost){g.fieldTokens[cost.kind]-=cost.cost;g.unlockedFields.push(key(lane,depth))}g.strands=adjacentStrands(g.entities)}g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
 // Every earned draft must be placed or consumed with an absolute point penalty.
 export const PLACEMENT_PENALTIES=Object.freeze([50,75,100]);
 export function nextPlacementPenalty(raw){return PLACEMENT_PENALTIES[Math.min(2,normalizeGuild(raw).placementFailures)]}
@@ -104,7 +118,7 @@ export function rejectDraft(raw){
 export function resolveBlockedDrafts(raw){
  const g=normalizeGuild(raw);
  while(g.runStatus==='active'&&g.draftCredits>0){
-  const hasCell=g.entities.length<GRID.lanes*Math.min(GRID.depths,g.rank+1);
+  const hasCell=Array.from({length:GRID.lanes*GRID.depths},(_,i)=>[i%GRID.lanes,Math.floor(i/GRID.lanes)]).some(([l,d])=>canPlace(g,l,d));
   if(hasCell&&draftOffers(g).length)break;
   consumeFailedDraft(g,hasCell?'urn':'grid');
  }

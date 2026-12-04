@@ -59,3 +59,12 @@
 #guild[data-level="1"] .guild-level-title{display:block}
 
 .atelier-preview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.atelier-preview-grid.comparing{grid-template-columns:repeat(2,minmax(0,1fr))}.atelier-preview-grid .atelier-preview{min-height:260px}.atelier-sidebar #compare-entity{min-height:0}.atelier-preview-grid [hidden],#compare-select[hidden]{display:none!important}.farm-art{pointer-events:none}@media(max-width:700px){.atelier-preview-grid.comparing{grid-template-columns:1fr}.atelier-preview-grid .atelier-preview{min-height:220px}}
+
+/* Portrait-specific parchment with ornaments anchored to its edges. */
+#guild[data-level="1"]{background-size:100% 100%}
+@media (orientation:portrait){#guild[data-level="1"]{background-image:url("../assets/memento/agrar/pergament-portrait.svg")}}
+#guild[data-level="1"] .grid-cell:not(.available){stroke-opacity:.22}
+#guild[data-level="1"] .grid-cell.rank-locked{stroke-opacity:.10}
+#guild[data-level="1"] .grid-cell.field-fairy{fill:#bda0db35;stroke:#9170aa;stroke-opacity:.9}
+#guild[data-level="1"] .grid-cell.field-fact{fill:#78b8b936;stroke:#478b91;stroke-opacity:.9}
+#guild[data-level="1"] .grid-cell.field-cost-locked{stroke-dasharray:3 4;opacity:.65}
