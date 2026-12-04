@@ -3,13 +3,14 @@ import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=050';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=051';
 import {FARM_RECIPES,recipeText} from './farm-recipes.mjs';
+import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
-const planned=['Sägewerk','Holzspalter','Steinmetz','Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
-const assets=new Map([['foundation',{name:'Grundgestaltung',status:'01 · Im Spiel',description:'Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>{const art=SOURCE_ART[id]??NATURAL_SOURCE_ART[id],farm=FARM_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:art?'02 · Freigegeben und im Spiel':farm?'03 · Im Spiel / visuelle Abnahme offen':'Spieltyp vorhanden · Illustration ausstehend',description:art?.description??farm?.description??t.description,type:id,art,farm,natural:!!NATURAL_SOURCE_ART[id]}]}),...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Platzhalter',description:'Illustration und individuelle Animation ausstehend.'}])]);
+const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
+const assets=new Map([['foundation',{name:'Grundgestaltung',status:'01 · Im Spiel',description:'Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).map(([id,t])=>{const art=SOURCE_ART[id]??NATURAL_SOURCE_ART[id],farm=FARM_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:art?'02 · Freigegeben und im Spiel':farm?'03 · Im Spiel / visuelle Abnahme offen':'Spieltyp vorhanden · Illustration ausstehend',description:art?.description??farm?.description??t.description,type:id,art,farm,natural:!!NATURAL_SOURCE_ART[id]}]}),...Object.entries(CRAFT_ART).map(([id,craft])=>[id,{name:craft.name,status:'04 · Nur Atelier / zur visuellen Abnahme',description:craft.description,type:id,craft}]),...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Platzhalter',description:'Illustration und individuelle Animation ausstehend.'}])]);
 for(const id of ['entity','compare-entity'])for(const [key,a] of assets){const o=document.createElement('option');o.value=key;o.textContent=a.name;$(id).append(o)}
-$('entity').value='dreschwerk';$('compare-entity').value='acker';
-const reduced=matchMedia('(prefers-reduced-motion: reduce)'),duration=a=>a.farm?.duration??(a.natural?2000:1600),selected=()=>assets.get($('entity').value);
+$('entity').value='saegewerk';$('compare-entity').value='steinmetz';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),duration=a=>a.craft?.duration??a.farm?.duration??(a.natural?2000:1600),selected=()=>assets.get($('entity').value);
 let time=0,last=null,playing=false,frame=0;
 function renderOne(stage,a,ms){
  stage.replaceChildren();const z=Number($('zoom').value)/100,g=el('g',{transform:'translate(210 150) scale('+z+')'});stage.append(g);
@@ -17,6 +18,7 @@ function renderOne(stage,a,ms){
  const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0};let ports=[];
  if(spec){const q=project(0,0,false);for(const kind of ['in','out'])for(let i=0;i<(kind==='in'?spec.inputs:spec.outputs);i++){const p=portPoint(n,kind,i,false);ports.push({x:p.x-q.x,y:p.y-q.y,kind,index:i})}}else ports=[{x:-36,y:0,kind:'in',index:0},{x:36,y:0,kind:'out',index:0}];
  const options={el,g,time:ms,ports,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches};
+ if(a.craft)return drawCraftArt({...options,type:a.type});
  if(a.farm)return drawFarmArt({...options,type:a.type});
  if(a.art)return drawSourceArt({...options,art:a.art});
  const input=ports.find(p=>p.x<0)||ports[0],d='M-185 0 L-90 0 L-90 '+input.y+' L'+input.x+' '+input.y;
@@ -34,13 +36,13 @@ function renderOne(stage,a,ms){
 function draw(){
  const a=selected(),compare=$('compare').checked,other=assets.get($('compare-entity').value),t=Math.max(0,Math.min(1,time/duration(a)));
  $('asset-info').textContent=a.status+' · '+a.description;
- $('recipe-info').textContent=a.farm?recipeText(FARM_RECIPES[a.type]):TYPES[a.type]?.description??'';
+ $('recipe-info').textContent=a.craft?craftPreviewRecipe(a.type):a.farm?recipeText(FARM_RECIPES[a.type]):TYPES[a.type]?.description??'';
  $('zoom-value').textContent=$('zoom').value+' %';$('scrub').value=String(Math.round(t*1000));$('time-value').textContent=(time/1000).toFixed(2)+' s / '+(duration(a)/1000).toFixed(2)+' s';
  for(const id of ['preview','compare-preview']){$(id).dataset.bg=$('background').value;$(id).dataset.ports=$('ports').checked?'on':'off'}
  $('compare-panel').hidden=!compare;$('compare-select').hidden=!compare;
  $('preview-grid').classList.toggle('comparing',compare);
  $('state').textContent=renderOne($('stage'),a,time);
- if(compare){$('compare-info').textContent=other.name+' · '+other.status+(other.farm?' · '+recipeText(FARM_RECIPES[other.type]):'');$('compare-state').textContent=renderOne($('compare-stage'),other,t*duration(other))}
+ if(compare){$('compare-info').textContent=other.name+' · '+other.status+(other.craft?' · '+craftPreviewRecipe(other.type):other.farm?' · '+recipeText(FARM_RECIPES[other.type]):'');$('compare-state').textContent=renderOne($('compare-stage'),other,t*duration(other))}
 }
 function stop(){playing=false;last=null;cancelAnimationFrame(frame)}
 function tick(now){if(!playing)return;if(last!==null)time+=Math.min(50,now-last)*Number($('speed').value);last=now;if(time>=duration(selected())){if($('loop').checked)time=0;else{playing=false;time=0;last=null}}draw();if(playing)frame=requestAnimationFrame(tick)}
