@@ -9,3 +9,5 @@ Acker-Spritesheet sowie fünf freigestellte WebP-Illustrationen. Bodenkacheln si
 0.4.14: vier `*-aquarell.webp` (300 px breit, Alpha, integrierte Kachel), alte Sprites archiviert. Acker-Sheet nur noch zur Darstellung bestehender Spielstände. Radmasken in wheel-art.mjs neu kalibriert.
 
 0.4.16: vier `*-character.webp` (320px breit, Alpha, integrierte Kachel). Maße: Dreschwerk 320×259, Saatgutreiniger 320×258, Kornmühle 320×286, Backofen 320×281. Rad- und Arbeitskoordinaten neu kalibriert. Alte Motive als Archiv.
+
+Atelier 057: `dreschwerk-workplace.webp` (320×259), `dreschwerk-rig.webp` (470×119), `saatgutsortierer-rig.webp` (405×73), `kornmuehle-rig.webp` (365×113). Je Rig fünf horizontale Zellen: statische Reparatur, texturierter Rotor, Vordergrund, Kurbelarm, Griff. Native Ausschnittskoordinaten in farm-motion.mjs. Nur Atelier bis zur Abnahme.
