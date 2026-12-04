@@ -68,3 +68,16 @@
 #guild[data-level="1"] .grid-cell.field-fairy{fill:#bda0db35;stroke:#9170aa;stroke-opacity:.9}
 #guild[data-level="1"] .grid-cell.field-fact{fill:#78b8b936;stroke:#478b91;stroke-opacity:.9}
 #guild[data-level="1"] .grid-cell.field-cost-locked{stroke-dasharray:3 4;opacity:.65}
+
+/* Phase 09 — the port is a brass socket, dry until the water front reaches it. */
+#guild[data-level="1"] .neutral-port{fill:#c5a474;stroke:#84613c;stroke-width:1.4}
+#guild[data-level="1"] .neutral-port.connected{fill:#bda077;stroke:#84613c}
+#guild[data-level="1"] .neutral-port[data-wet="true"]{fill:#80bdbe;stroke:#735a3d;stroke-width:1.5}
+#guild[data-level="1"] .neutral-port:not(.connected){fill:#e2c690}
+#guild[data-level="1"] .neutral-port.port-snap,#guild[data-level="1"] .neutral-port:hover{fill:#d7e9dd;stroke:#467f85}
+#guild[data-level="1"] .cargo-dot{stroke:#f4e3ba;stroke-width:.7;fill:#c49c64;filter:none}
+#guild[data-level="1"] .cargo-dot.resource-Holz,#guild[data-level="1"] .cargo-dot.resource-Rohholz{fill:#916239}
+#guild[data-level="1"] .cargo-dot.resource-Stein,#guild[data-level="1"] .cargo-dot.resource-Feldstein{fill:#8c9794}
+#guild[data-level="1"] .cargo-dot.resource-Kristall{fill:#a88bc4}
+#guild[data-level="1"] .cargo-dot.resource-Flachs{fill:#a9cbb1}
+#guild[data-level="1"] .cargo-dot.resource-Lehm{fill:#bb7958}
