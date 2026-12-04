@@ -1,6 +1,6 @@
 // Canonical cell coordinates, independent of screen orientation.
 import {FARM_RECIPES} from './farm-recipes.mjs';
-export const ROUTE_GRID={lanes:4,depths:8,step:150,half:36};
+export const ROUTE_GRID={lanes:5,depths:9,step:150,half:36};
 const R=ROUTE_GRID,dirs=[{l:0,d:1},{l:1,d:0},{l:0,d:-1},{l:-1,d:0}];
 export const rotations=[0,90,180,270];
 export function portDirection(n,kind,index=0){

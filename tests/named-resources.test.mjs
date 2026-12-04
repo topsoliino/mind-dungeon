@@ -4,7 +4,7 @@ import {freshGuild,normalizeGuild,RESOURCE_TYPES,TYPES,draftOffers,urnState,conn
 import {produce} from '../src/production.mjs';
 test('legacy aliases migrate without loss or double conversion',()=>{
  const g=freshGuild();g.schema=8;g.resources={X:4,Wasser:2,Y:3,Z:1};g.entities.push({id:'c',type:'schrank',lane:1,depth:1,stock:{X:5,Wasser:2,Y:4,Z:6,'Ähren':3,Humus:2}});
- const n=normalizeGuild(g);assert.equal(n.schema,12);assert.deepEqual(n.resources,{Wasser:6,Flachs:3,Lehm:1});assert.deepEqual(n.entities[1].stock,{Wasser:7,Flachs:4,Lehm:6,'Ähren':3,Humus:2});assert.deepEqual(normalizeGuild(n),n);assert.ok(!['X','Y','Z'].some(r=>RESOURCE_TYPES.includes(r)));
+ const n=normalizeGuild(g);assert.equal(n.schema,13);assert.deepEqual(n.resources,{Wasser:6,Flachs:3,Lehm:1});assert.deepEqual(n.entities[1].stock,{Wasser:7,Flachs:4,Lehm:6,'Ähren':3,Humus:2});assert.deepEqual(normalizeGuild(n),n);assert.ok(!['X','Y','Z'].some(r=>RESOURCE_TYPES.includes(r)));
 });
 test('retired entities never appear in drafts, existing instances survive',()=>{
  let g=freshGuild();g.rank=8;g.draftCredits=1;g.deckChanges={komposter:{amount:100},acker:{amount:100}};

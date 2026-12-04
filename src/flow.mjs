@@ -1,6 +1,5 @@
 import {TYPES} from './guild-model.mjs';
-// New physical connections are oriented away from the nearest reachable source.
-// Legacy directed strands retain their direction; a source can never receive a resource.
+// Water moves outward from the origin. Resource branch choice is resolved per transport.
 export function originComponent(g){
  const active=new Set(g.entities.some(n=>n.id==='origin')?['origin']:[]),queue=[...active];
  for(let i=0;i<queue.length;i++)for(const s of g.strands){const next=s.from===queue[i]?s.to:s.to===queue[i]?s.from:null;if(next&&!active.has(next)){active.add(next);queue.push(next)}}

@@ -53,3 +53,7 @@ Beta 0.5: automatische Nachbarschaftsstränge, feldbasierte Ziehung, Fokus, Übe
 Beta 0.5.1: feste Anschlusszahlen mit zufälligen Kanten, drei Startziehungen, Aktivierung −20 und richtige Antwort +10 Stabilitätspunkte.
 
 Beta 0.6.0: Resilienzökonomie, jederzeit angrenzend bauen, drei Grundressourcen, Lager und Wassertransport.
+
+Beta 0.6.1: 5×9-Raster, gerichtete Lagerentleerung, Rezeptkapazität und Ressourcensymbole.
+
+Beta 0.6.2: mit Phase-09-Wasserkanälen zusammengeführt.
