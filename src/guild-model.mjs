@@ -60,14 +60,14 @@ export function normalizeGuild(raw={}){
  const by=new Map(g.entities.map(n=>[n.id,n]));
  for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
  g.resources={Wasser:0,Flachs:0,Lehm:0,...normalizeStock(g.resources)};
- if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);
+ if(g.connectionMode==='adjacent'){g.strands=adjacentStrands(g.entities);for(const n of g.entities)if(fieldKind(n.lane,n.depth)!=='normal'&&!g.unlockedFields.includes(key(n.lane,n.depth)))g.unlockedFields.push(key(n.lane,n.depth))}
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:9,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:10,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
