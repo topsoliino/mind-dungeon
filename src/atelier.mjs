@@ -3,7 +3,7 @@ import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=050';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=051';
 import {FARM_RECIPES,recipeText} from './farm-recipes.mjs';
-import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04b';
+import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04c';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];

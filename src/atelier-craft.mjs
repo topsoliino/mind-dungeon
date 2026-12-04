@@ -1,7 +1,7 @@
 // Phase 04: atelier-only illustrations and deterministic preview effects.
 export const CRAFT_ART=Object.freeze({
  saegewerk:{name:'Sägewerk',width:300,height:267,duration:2800,inputs:['Rohholz'],outputs:['Bretter'],description:'Blaues Schieferdach, Wasserrad und Kreissäge. Langsam drehendes Wasserrad, Wasserreflexe, Sägeblattreflexe und Holzspäne.',origin:[.73,.53],palette:['#e9b568','#b77b35','#f8d699']},
- koehlerei:{name:'Köhlerei',width:320,height:221,duration:3400,inputs:['Rohholz'],outputs:['Holzkohle'],description:'Natürliches Rohholz, Kohlenmeiler mit aufglühenden Kohlen und dunklem Schornsteinrauch.',origin:[.49,.66],palette:['#3d3834','#57504b','#2d2b29']},
+ koehlerei:{name:'Köhlerei',file:'koehlerei-classic.webp',width:320,height:304,duration:4200,inputs:['Rohholz'],outputs:['Holzkohle'],description:'Handgezeichnete Messingkuppel, natürlich gemaserte Holzschnittflächen, glühende Kohlen und weich verwirbelter Schornsteinrauch.',origin:[.70,.59],palette:['#39332f','#514943','#292726']},
  steinbruch:{name:'Steinbruch',width:300,height:273,duration:3000,inputs:[],outputs:['Feldstein'],description:'Türkisfarbenes Tuch, violette Blüten und Kran. Pendelnde Steinlast mit durchgängigen Kranseilen, ohne Partikel.',origin:[.87,.37],palette:['#a49d92','#d1c8b7','#777b77']},
  steinmetz:{name:'Steinmetz',width:287,height:275,duration:2900,inputs:['Feldstein'],outputs:['Werkstein'],description:'Terrakottadach, violetter Blauregen und Werkbank. Warm aufflackernde Laterne, ohne Partikel.',origin:[.52,.62],palette:['#e1d7c6','#b0a698','#f6e8d1']}
 });
@@ -16,9 +16,9 @@ function pulse(el,g,line,t){if(t<=0||t>=1)return;const x=line.start+(line.end-li
 export function createCraftPreview(el,type,{width=112,bottom=35}={}){
  const a=CRAFT_ART[type],w=width,h=w*a.height/a.width,x=-w/2,y=bottom-h,s=w/a.width;
  const g=el('g',{'data-layer':'craft-preview','pointer-events':'none'}),imageLayer=el('g',{transform:'translate('+x+' '+y+') scale('+s+')','data-layer':'craft-static'}),fx=el('g',{'data-layer':'craft-effects','pointer-events':'none'});
- const href=new URL('../assets/memento/agrar/wood-stone/'+type+'.webp',import.meta.url).href,attrs={href,x:0,y:0,width:a.width,height:a.height,preserveAspectRatio:'none'};
+ const href=new URL('../assets/memento/agrar/wood-stone/'+(a.file??type+'.webp'),import.meta.url).href,attrs={href,x:0,y:0,width:a.width,height:a.height,preserveAspectRatio:'none'};
  g.append(el('ellipse',{cx:0,cy:bottom-4,rx:w*.43,ry:6,fill:'#58462c',opacity:.14}),imageLayer);
- let load=null,blade=null,wheel=null,glow=null;
+ let load=null,blade=null,wheel=null,glow=null,smoke=null;
  if(type==='steinbruch'){
   // All pixels in this region belong to the isolated hanging load or transparent air.
   // The crane, hook above y=40, wagon and ground are outside the cutout.
@@ -54,18 +54,24 @@ export function createCraftPreview(el,type,{width=112,bottom=35}={}){
    defs.append(gradient);imageLayer.append(defs);
    glow=el('g',{'data-layer':kiln?'coal-glow':'lantern-glow',opacity:0});
    if(kiln){
-    glow.append(el('ellipse',{cx:155,cy:144,rx:22,ry:20,fill:'url(#'+id+')'}));
-    for(const [cx,cy,rx,ry] of [[144,146,4,2],[151,151,5,2.4],[160,145,3.8,2],[166,151,4.2,2],[155,156,3,1.7]])glow.append(el('ellipse',{cx,cy,rx,ry,fill:'#ff7b26',opacity:.74}));
+    glow.append(el('ellipse',{cx:222,cy:174,rx:17,ry:18,fill:'url(#'+id+')'}));
+    for(const [cx,cy,rx,ry] of [[215,178,3,1.5],[221,181,4,1.8],[228,178,3,1.5],[233,181,2.4,1.5]])glow.append(el('ellipse',{cx,cy,rx,ry,fill:'#ff7b26',opacity:.6}));
+    // Smoke is a single blended, turbulent volume rather than solid particle circles.
+    const sid='kiln-smoke-'+(++serial),sd=el('defs'),grad=el('radialGradient',{id:sid+'-fill',cx:'.43',cy:'.53',r:'.57'});
+    for(const [offset,color,opacity] of [['0%','#2b2623',.96],['43%','#39322e',.86],['78%','#5b514a',.42],['100%','#665c55',0]])grad.append(el('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
+    const filter=el('filter',{id:sid,filterUnits:'userSpaceOnUse',x:-100,y:-190,width:260,height:240,'color-interpolation-filters':'sRGB'});
+    filter.append(el('feTurbulence',{type:'fractalNoise',baseFrequency:'.13 .19',numOctaves:3,seed:19,result:'noise'}),el('feDisplacementMap',{in:'SourceGraphic',in2:'noise',scale:4.2,xChannelSelector:'R',yChannelSelector:'G',result:'billows'}),el('feGaussianBlur',{in:'billows',stdDeviation:.85}));
+    sd.append(grad,filter);g.append(sd);smoke={id:sid,sourceX:x+w*.748,sourceY:y+h*.052};
    }else{
     glow.append(el('ellipse',{cx:221,cy:94,rx:19,ry:23,fill:'url(#'+id+')'}),el('path',{d:'M216 88 L225 88 225 98 216 99Z',fill:'#ffe6a2',opacity:.75}));
    }
    imageLayer.append(glow);
   }
  }
- g.append(fx);return {g,fx,load,blade,wheel,glow,el,type,a,x,y,w,h,s};
+ g.append(fx);return {g,fx,load,blade,wheel,glow,smoke,el,type,a,x,y,w,h,s};
 }
 export function updateCraftPreview(sprite,phase,{showParticles=true,reduced=false}={}){
- const {el,fx,load,blade,wheel,glow,type,a,x,y,w,h,s}=sprite;fx.replaceChildren();const active=phase!==null,t=active?clamp(phase):0,fade=active?Math.sin(Math.PI*t):0;
+ const {el,fx,load,blade,wheel,glow,smoke,type,a,x,y,w,h,s}=sprite;fx.replaceChildren();const active=phase!==null,t=active?clamp(phase):0,fade=active?Math.sin(Math.PI*t):0;
  if(load){const angle=active&&!reduced?Math.sin(t*Math.PI*4)*fade*5:0;load.setAttribute('transform','rotate('+angle+' 260 40)')}
  if(blade){blade.setAttribute('opacity',active&&!reduced?fade:0);blade.setAttribute('transform','rotate('+(active&&!reduced?t*1080:0)+')')}
  if(wheel){wheel.face.setAttribute('opacity',active&&!reduced?Math.min(1,t*8,(1-t)*8):0);wheel.rotor.setAttribute('transform','rotate('+(active&&!reduced?60*t*t*(3-2*t):0)+')')}
@@ -74,13 +80,19 @@ export function updateCraftPreview(sprite,phase,{showParticles=true,reduced=fals
  if(!active||type==='steinbruch'||type==='steinmetz'||!showParticles)return;
  const unit=w/112;
  if(type==='koehlerei'){
-  // Smoke originates at the chimney lip, rises and disperses; never baked into the image.
-  for(let i=0;i<(reduced?4:18);i++){
-   const p=(t-i*.027)/(.46+rand(i,2)*.2);if(p<=0||p>=1)continue;
-   const px=x+w*(.55+.10*p)+Math.sin(i*2.7+p*5)*2.8*unit,py=y+h*.018-p*26*unit;
-   const r=(1.6+p*6.4+rand(i,3)*1.5)*unit,opacity=Math.sin(Math.PI*p)*(.46+rand(i,4)*.21)*Math.min(1,fade*3);
-   fx.append(el('ellipse',{cx:px,cy:py,rx:r*1.17,ry:r*.88,fill:a.palette[i%3],opacity,'data-particle':'smoke'}));
+  // Advect overlapping irregular lobes upward from the chimney opening, expand and dissolve.
+  const cloud=el('g',{'data-particle':'smoke','data-layer':'smoke-plume',filter:'url(#'+smoke.id+')',opacity:Math.min(1,fade*2.7)});
+  const count=reduced?6:20;
+  for(let i=count-1;i>=0;i--){
+   const born=i/(count-1)*.62,p=(t-born)/.65;if(p<=0||p>=1)continue;
+   const drift=(3*p+18*p*p+Math.sin(p*8+i*.34)*2.5*p)*unit;
+   const cx=smoke.sourceX+drift,cy=smoke.sourceY-(2+39*p)*unit;
+   const r=(2.7+8.8*p+rand(i,3)*1.6*p)*unit,ry=r*(1.1-.22*p);
+   const opacity=Math.min(1,p*12)*(1-p)*(.72+rand(i,4)*.22);
+   const d='M-1 .04 C-1.10 -.45 -.65 -.88 -.30 -.80 C-.13 -1.13 .43 -1.05 .56 -.75 C1 -.75 1.17 -.23 .92 .02 C1.13 .44 .68 .93 .31 .82 C-.01 1.17 -.53 .92 -.64 .65 C-1.04 .63 -1.2 .22 -1 .04Z';
+   cloud.append(el('path',{d,transform:'translate('+cx+' '+cy+') rotate('+(i*29+12*p)+') scale('+r+' '+ry+')',fill:'url(#'+smoke.id+'-fill)',opacity}));
   }
+  if(cloud.children.length>0)fx.append(cloud);
   return;
  }
  for(let i=0;i<(reduced?5:14);i++){const p=(t*2+i/14)%1,px=x+w*(.16-.05*p)+Math.sin(i*12)*1.5*unit,py=y+h*(.43+.28*p);fx.append(el('ellipse',{cx:px,cy:py,rx:.55*unit,ry:2.1*unit,fill:i%2?'#e7ffff':'#82cbd9',opacity:fade*.8,'data-particle':'water'}))}
