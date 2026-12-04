@@ -6,7 +6,7 @@ const uri=file=>new URL('../assets/memento/agrar/sources/'+file,import.meta.url)
 let serial=0;
 const PAD=8;
 export const FOREST_LEAF_ORIGINS=Object.freeze([[35,86],[65,53],[110,25],[142,48],[169,82],[171,110],[37,127],[272,83],[293,121],[256,108],[105,76],[65,105],[281,99]]);
-export function forestWind(t,reduced=false){if(t===null||reduced)return 0;t=clamp(t);const envelope=smooth(t/.16)*smooth((1-t)/.23);return envelope*(6.4*Math.sin(t*Math.PI*3.6)+1.2*Math.sin(t*Math.PI*10.4));}
+export function forestWind(t,reduced=false){if(t===null||reduced)return 0;t=clamp(t);if(t===0||t===1)return 0;const envelope=smooth(t/.16)*smooth((1-t)/.23);return envelope*(6.4*Math.sin(t*Math.PI*3.6)+1.2*Math.sin(t*Math.PI*10.4));}
 export function createForestSprite(el,{width=104,bottom=35}={}){
  width*=FOREST_ART.displayScale;
  const a=FOREST_ART,scale=width/a.width,h=a.height*scale,id='forest-wind-'+(++serial);
