@@ -1,6 +1,6 @@
 // Phase 04: atelier-only illustrations and deterministic preview effects.
 export const CRAFT_ART=Object.freeze({
- saegewerk:{name:'Sägewerk',file:'saegewerk-063.webp',width:320,height:217,duration:4200,inputs:['Rohholz'],outputs:['Bretter'],description:'Asymmetrische Werkhalle mit durchgehendem Stamm. Rotierende Stahltextur und Sägespäne am Schnittpunkt.',origin:[150/320,112/217],palette:['#d6a363','#b9864e','#efd1a0']},
+ saegewerk:{name:'Sägewerk',file:'saegewerk-063.webp',width:320,height:217,duration:4200,inputs:['Rohholz'],outputs:['Bretter'],description:'Asymmetrische Werkhalle mit durchgehendem Stamm. Rotierendes Sägeblatt einschließlich Zahnkranz; feine, weich auslaufende Sägestaubwolke.',origin:[149/320,112/217],palette:['#d6a363','#b9864e','#efd1a0']},
  koehlerei:{name:'Köhlerei',file:'koehlerei-063.webp',width:320,height:218,duration:4800,inputs:['Rohholz'],outputs:['Holzkohle'],description:'Rauchfreier Meiler ohne Holzstapel. Warme Glut und weich verwirbelter Rauch aus der Öffnung.'},
  steinbruch:{name:'Steinbruch',file:'steinbruch-063.webp',width:320,height:263,duration:4000,inputs:[],outputs:['Feldstein'],description:'Natürliche Felsformationen. Behutsam pendelnde Steinlast mit durchgängigen Seilen, keine Partikel.'},
  steinmetz:{name:'Steinmetz',file:'steinmetz-063.webp',width:320,height:254,duration:3800,inputs:['Feldstein'],outputs:['Götzen'],description:'Kleine runde Steinhütte mit handgefertigten Götzen. Warm flackernde Laterne, keine Partikel.'}
@@ -19,22 +19,29 @@ export function createCraftPreview(el,type,{width=112,bottom=35}={}){
  const href=new URL('../assets/memento/agrar/wood-stone/'+(a.file??type+'.webp'),import.meta.url).href,attrs={href,x:0,y:0,width:a.width,height:a.height,preserveAspectRatio:'none'};
  g.append(el('ellipse',{cx:0,cy:bottom-4,rx:w*.43,ry:6,fill:'#58462c',opacity:.14}),imageLayer);
  const idle=el('image',attrs);imageLayer.append(idle);
- let load=null,blade=null,wheel=null,glow=null,smoke=null,working=null;
+ let load=null,blade=null,wheel=null,glow=null,smoke=null,working=null,quarryMask=null,dust=null;
  const asset=file=>new URL('../assets/memento/agrar/wood-stone/'+file,import.meta.url).href;
  if(type==='steinbruch'){
-  working=el('g',{'data-layer':'quarry-working',opacity:0});
-  working.append(el('image',{...attrs,href:asset('steinbruch-063-base.webp')}));
+  // Replace only the repaired rectangle, never overlay the old cutout. The remainder of the illustration stays bit-identical.
+  const id='quarry-patch-'+(++serial),defs=el('defs'),mask=el('mask',{id,maskUnits:'userSpaceOnUse',x:0,y:0,width:a.width,height:a.height,'mask-type':'luminance'});
+  mask.append(el('rect',{x:0,y:0,width:a.width,height:a.height,fill:'white'}),el('rect',{x:153,y:25,width:59,height:80,fill:'black'}));defs.append(mask);imageLayer.append(defs);quarryMask='url(#'+id+')';
+  const region={x:153,y:25,width:59,height:80,preserveAspectRatio:'none'};
+  working=el('g',{'data-layer':'quarry-working',opacity:0});working.append(el('image',{...region,href:asset('quarry-base064.webp')}));
   load=el('g',{'data-layer':'quarry-load',transform:'rotate(0 184 27)'});
-  load.append(el('image',{...attrs,href:asset('steinbruch-063-load.webp')}));working.append(load);imageLayer.append(working);
+  load.append(el('image',{...region,href:asset('quarry-load064.webp')}));working.append(load);imageLayer.append(working);
  }else{
   if(type==='saegewerk'){
-   // Only the visible steel face is animated; log and silhouette remain untouched.
+   // Restore the wood behind the old teeth. Clip the complete rotor only at the log edge, not its toothed perimeter.
    const id='saw-face-'+(++serial),defs=el('defs'),clip=el('clipPath',{id});
-   clip.append(el('path',{d:'M132 111 Q131 101 138 96 Q147 89 155 94 Q164 98 166 106 L132 111Z'}));defs.append(clip);imageLayer.append(defs);
-   const area=el('g',{'clip-path':'url(#'+id+')','data-layer':'exposed-steel',opacity:0}),plane=el('g',{transform:'translate(150.5 112) scale(20 22)'});
-   blade=el('g',{'data-layer':'saw-texture',transform:'rotate(0)'});
-   blade.append(el('image',{href:asset('saegewerk-063-rotor.webp'),x:-1,y:-1,width:2,height:2,preserveAspectRatio:'none'}));
-   plane.append(blade);area.append(plane);imageLayer.append(area);wheel={face:area,rotor:blade};
+   clip.append(el('path',{d:'M122 84 H175 V109 L128 114.5 L122 115 Z'}));defs.append(clip);imageLayer.append(defs);
+   const area=el('g',{'data-layer':'saw-working',opacity:0}),occlusion=el('g',{'clip-path':'url(#'+id+')'});
+   area.append(el('image',{href:asset('saw-base064.webp'),x:124,y:85,width:50,height:32,preserveAspectRatio:'none'}));
+   const plane=el('g',{transform:'translate(149.2 112) scale(21 23)'});
+   blade=el('g',{'data-layer':'saw-rotor-with-teeth',transform:'rotate(0)'});
+   blade.append(el('image',{href:asset('saw-rotor064.webp'),x:-1,y:-1,width:2,height:2,preserveAspectRatio:'none'}));
+   plane.append(blade);occlusion.append(plane);area.append(occlusion);imageLayer.append(area);wheel={face:area,rotor:blade};
+   const did='sawdust-'+(++serial),dd=el('defs'),dg=el('radialGradient',{id:did});
+   dg.append(el('stop',{offset:'0%','stop-color':'#e5bf88','stop-opacity':.53}),el('stop',{offset:'45%','stop-color':'#dcb37c','stop-opacity':.28}),el('stop',{offset:'100%','stop-color':'#e7c89b','stop-opacity':0}));dd.append(dg);g.append(dd);dust={fill:'url(#'+did+')'};
   }
   if(type==='koehlerei'||type==='steinmetz'){
    const kiln=type==='koehlerei',id='craft-glow-'+(++serial),defs=el('defs'),gradient=el('radialGradient',{id});
@@ -55,12 +62,12 @@ export function createCraftPreview(el,type,{width=112,bottom=35}={}){
    imageLayer.append(glow);
   }
  }
- g.append(fx);return {g,fx,load,blade,wheel,glow,smoke,working,idle,el,type,a,x,y,w,h,s};
+ g.append(fx);return {g,fx,load,blade,wheel,glow,smoke,working,idle,quarryMask,dust,el,type,a,x,y,w,h,s};
 }
 export function updateCraftPreview(sprite,phase,{showParticles=true,reduced=false}={}){
- const {el,fx,load,blade,wheel,glow,smoke,working,idle,type,a,x,y,w,h,s}=sprite;fx.replaceChildren();const t=phase===null?0:clamp(phase),active=phase!==null&&t>0&&t<1,fade=active?Math.sin(Math.PI*t):0;
- if(load){const angle=active&&!reduced?Math.sin(t*Math.PI*4)*fade*2.7:0,moving=active&&!reduced&&Math.abs(angle)>.01;load.setAttribute('transform','rotate('+angle+' 184 27)');working.setAttribute('opacity',moving?1:0);idle.setAttribute('opacity',moving?0:1)}
- if(blade){wheel.face.setAttribute('opacity',active&&!reduced?fade:0);blade.setAttribute('transform','rotate('+(active&&!reduced?1440*t*t*(3-2*t):0)+')')}
+ const {el,fx,load,blade,wheel,glow,smoke,working,idle,quarryMask,dust,type,a,x,y,w,h,s}=sprite;fx.replaceChildren();const t=phase===null?0:clamp(phase),active=phase!==null&&t>0&&t<1,fade=active?Math.sin(Math.PI*t):0;
+ if(load){const angle=active&&!reduced?Math.sin(t*Math.PI*4)*fade*2.4:0,moving=active&&!reduced;load.setAttribute('transform','rotate('+angle+' 184 27)');working.setAttribute('opacity',moving?1:0);idle.setAttribute('mask',moving?quarryMask:'none')}
+ if(blade){wheel.face.setAttribute('opacity',active&&!reduced?1:0);blade.setAttribute('transform','rotate('+(active&&!reduced?1440*t*t*(3-2*t):0)+')')}
  if(glow){const flicker=reduced?.7:.65+.18*Math.sin(t*37)+.12*Math.sin(t*79+1.3);glow.setAttribute('opacity',active?fade*flicker:0);}
  // Stone processing intentionally has no particle emission.
  if(!active||type==='steinbruch'||type==='steinmetz'||!showParticles)return;
@@ -81,13 +88,21 @@ export function updateCraftPreview(sprite,phase,{showParticles=true,reduced=fals
   if(cloud.children.length>0)fx.append(cloud);
   return;
  }
- const ox=x+w*a.origin[0],oy=y+h*a.origin[1];
- for(let i=0;i<(reduced?6:28);i++){
-  const p=(t-rand(i,1)*.52)/(.35+rand(i,2)*.14);if(p<=0||p>=1)continue;
-  const r=rand(i,3),v=rand(i,4),side=i%2?1:-1,arch=Math.sin(Math.PI*p),px=ox+s*((r-.5)*5+(4+v*16)*p),py=oy+s*(-(2+v*10)*p+(19+r*24)*p*p),size=(.40+rand(i,5)*.62)*unit;
-  const chip=el('g',{transform:'translate('+px+' '+py+') rotate('+(i*37+side*p*190)+') scale('+size+')',opacity:Math.min(1,arch*1.6)*.88,'data-particle':'wood-chip'});
-  chip.append(el('path',{d:'M-.65 -2.3 Q1 -.9 .65 1.8 L-.8 2.2 -.95 -.2Z',fill:a.palette[i%3],stroke:'#976132','stroke-width':.23,'stroke-linejoin':'round'}));fx.append(chip);
+ const ox=x+w*a.origin[0],oy=y+h*a.origin[1],cloud=el('g',{'data-particle':'saw-dust','data-layer':'sawdust-plume',opacity:fade});
+ // Fine suspended dust follows a tapered stream, expands and fades. No thick outlined chips.
+ for(let i=11;i>=0;i--){
+  const born=.10+i*.052,p=(t-born)/.39;if(p<=0||p>=1)continue;
+  const r=rand(i,3),v=rand(i,4),px=ox+s*(4+22*p),py=oy+s*(2+3*p+18*p*p),size=s*(2+7*p);
+  cloud.append(el('ellipse',{cx:px,cy:py,rx:size*1.35,ry:size*.78,fill:dust.fill,opacity:Math.sin(Math.PI*p)*(.48+r*.24),'data-layer':'dust-haze'}));
  }
+ const count=reduced?24:100;
+ for(let i=0;i<count;i++){
+  const p=(t-(.08+rand(i,1)*.66))/(.18+rand(i,2)*.25);if(p<=0||p>=1)continue;
+  const r=rand(i,3),v=rand(i,4),j=rand(i,5),spread=(r-.5)*(3+11*p);
+  const px=ox+s*(spread+(6+v*22)*p),py=oy+s*(-(1+v*8)*p+(12+j*23)*p*p+(r-.5)*5*p),size=s*(.17+.47*rand(i,6)),op=Math.sin(Math.PI*p)*(.26+.52*j);
+  cloud.append(el('ellipse',{cx:px,cy:py,rx:size,ry:size*.70,fill:a.palette[i%3],opacity:op,'data-layer':'fine-dust'}));
+ }
+ if(cloud.children.length)fx.append(cloud);
 }
 
 export function drawCraftArt({el,g,type,time,showPorts=true,showStrands=true,showParticles=true,reduced=false}){
