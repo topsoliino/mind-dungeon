@@ -1,13 +1,14 @@
-// Atelier-only mixed woodland: transparent crown gaps, local wind deformation, separate leaves.
-export const FOREST_ART=Object.freeze({name:'Gehölz',file:'gehoelz-mixed060.webp',windFile:'gehoelz-mixed060-wind.png',width:320,height:348,integratedTile:true,effect:'wood',previewOnly:true,workDuration:1900,duration:2700,description:'Natürlicher Mischwald mit alter Eiche, Birke, Nadelbaum, Jungwuchs, Strauch-, Kraut- und Moosschicht. Die Kronen rauschen sanft, einzelne Blätter taumeln herab.'});
+// Shared mixed woodland: transparent crown gaps, local wind deformation, separate leaves.
+export const FOREST_ART=Object.freeze({name:'Gehölz',file:'gehoelz-compact061.webp',windFile:'gehoelz-compact061-wind.png',width:320,height:355,integratedTile:true,effect:'wood',motion:'forest',displayScale:.86,workDuration:1900,duration:2700,description:'Natürlicher Mischwald mit alter Eiche, Birke, Nadelbaum, Jungwuchs, Strauch-, Kraut- und Moosschicht. Die Kronen rauschen sanft, einzelne Blätter taumeln herab.'});
 const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const rand=(i,k)=>{const a=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return a-Math.floor(a)};
 const uri=file=>new URL('../assets/memento/agrar/sources/'+file,import.meta.url).href;
 let serial=0;
 const PAD=8;
-export const FOREST_LEAF_ORIGINS=Object.freeze([[35,85],[61,54],[112,33],[143,51],[169,85],[182,110],[46,125],[277,76],[294,120],[260,104],[128,79],[65,100],[284,99]]);
+export const FOREST_LEAF_ORIGINS=Object.freeze([[35,86],[65,53],[110,25],[142,48],[169,82],[171,110],[37,127],[272,83],[293,121],[256,108],[105,76],[65,105],[281,99]]);
 export function forestWind(t,reduced=false){if(t===null||reduced)return 0;t=clamp(t);const envelope=smooth(t/.16)*smooth((1-t)/.23);return envelope*(6.4*Math.sin(t*Math.PI*3.6)+1.2*Math.sin(t*Math.PI*10.4));}
 export function createForestSprite(el,{width=104,bottom=35}={}){
+ width*=FOREST_ART.displayScale;
  const a=FOREST_ART,scale=width/a.width,h=a.height*scale,id='forest-wind-'+(++serial);
  const g=el('g',{class:'source-art','pointer-events':'none','data-motion':'woodland'}),local=el('g',{transform:'translate('+(-width/2)+' '+(bottom-h)+') scale('+scale+')'}),defs=el('defs');
  const filter=el('filter',{id,filterUnits:'userSpaceOnUse',primitiveUnits:'userSpaceOnUse',x:-PAD,y:-PAD,width:a.width+2*PAD,height:a.height+2*PAD,'color-interpolation-filters':'sRGB'});
@@ -19,7 +20,7 @@ export function createForestSprite(el,{width=104,bottom=35}={}){
 export function updateForestSprite(s,phase,{reduced=false,showParticles=true}={}){
  const {image,displacement,fx,id,el}=s,t=phase===null?0:clamp(phase),wind=forestWind(phase,reduced);fx.replaceChildren();displacement.setAttribute('scale',wind);image.setAttribute('filter',Math.abs(wind)>.001?'url(#'+id+')':'none');
  if(phase===null||!showParticles||t<=0||t>=1)return;
- const palette=['#a0a64b','#c4b557','#829343','#bd9c45','#70843c'];
+ const palette=['#92984f','#b7ab69','#849052','#b29c65','#78854c'];
  for(let i=0;i<(reduced?5:FOREST_LEAF_ORIGINS.length);i++){
   const [ox,oy]=FOREST_LEAF_ORIGINS[i],delay=.05+rand(i,1)*.39,life=.46+rand(i,2)*.13,p=(t-delay)/life;if(p<=0||p>=1)continue;
   const side=i%2?1:-1,r=rand(i,3),v=rand(i,4),drift=side*(8+v*18)*p+Math.sin(p*Math.PI*3+i)*3.3*p;

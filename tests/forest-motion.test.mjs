@@ -4,8 +4,8 @@ import {FOREST_ART,FOREST_LEAF_ORIGINS,forestWind,createForestSprite,updateFores
 function el(tag,attrs={},text){return {tag,attrs,text,children:[],append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},setAttribute(k,v){this.attrs[k]=v}}}
 const walk=n=>[n,...n.children.flatMap(walk)];
 test('mixed woodland references transparent illustration and padded local wind map',()=>{
- const s=createForestSprite(el);assert.equal(s.a.previewOnly,true);assert.equal(s.a.width,320);assert.equal(s.a.height,348);assert.equal(s.a.integratedTile,true);assert.equal(s.a.file,'gehoelz-mixed060.webp');assert.ok(s.image.attrs.href.endsWith(s.a.file));
- const filter=walk(s.g).find(n=>n.tag==='filter'),map=walk(s.g).find(n=>n.tag==='feImage');assert.equal(filter.attrs.width,336);assert.equal(filter.attrs.height,364);assert.equal(map.attrs.width,336);assert.equal(map.attrs.height,364);assert.ok(map.attrs.href.endsWith(s.a.windFile));assert.equal(s.displacement.attrs.in2,'windMap');
+ const s=createForestSprite(el);assert.equal(s.a.motion,'forest');assert.equal(s.a.displayScale,.86);assert.equal(s.a.width,320);assert.equal(s.a.height,355);assert.equal(s.a.integratedTile,true);assert.equal(s.a.file,'gehoelz-compact061.webp');assert.ok(s.image.attrs.href.endsWith(s.a.file));
+ const filter=walk(s.g).find(n=>n.tag==='filter'),map=walk(s.g).find(n=>n.tag==='feImage');assert.equal(filter.attrs.width,336);assert.equal(filter.attrs.height,371);assert.equal(map.attrs.width,336);assert.equal(map.attrs.height,371);assert.ok(map.attrs.href.endsWith(s.a.windFile));assert.equal(s.displacement.attrs.in2,'windMap');
 });
 test('wind gently reverses and returns to exact rest',()=>{
  assert.equal(forestWind(null),0);assert.equal(forestWind(0),0);assert.equal(forestWind(1),0);assert.equal(forestWind(.45,true),0);const samples=Array.from({length:101},(_,i)=>forestWind(i/100));assert.ok(samples.some(x=>x>3));assert.ok(samples.some(x=>x< -3));assert.ok(samples.every(x=>Math.abs(x)<=7.6));

@@ -16,3 +16,5 @@ Ab 0.4.8 alle sieben Quellen für Level I freigegeben; neue Ressourcen Rohholz, 
 0.4.13: freigegebene `*-refined.webp` (Gehölz 300 × 315, Steinvorkommen 300 × 236, Lehmgrube 300 × 213, Humusvorrat 300 × 223). Alpha-Freistellung mit bereinigten Randpixeln; alle Kacheln integriert. Komposter verwendet das neue Humusmotiv mit derselben Breite.
 
 Atelier 060: `gehoelz-mixed060.webp` (320×348, Alpha), `gehoelz-mixed060-wind.png` (336×364, RGB; 8px Rand). Windkarte neutral in unteren Bereichen, lokale Kronenbewegung über SVG-Displacement. Kein Hintergrundwald, kein statischer Partikelstrom. Nur Atelier.
+
+0.4.17: `gehoelz-compact061.webp` (320×355, Alpha), `gehoelz-compact061-wind.png` (336×371, RGB), gemeinsame freigegebene Waldgrafik in Spiel und Atelier; 86% Darstellungsbreite.

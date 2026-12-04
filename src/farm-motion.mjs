@@ -1,4 +1,4 @@
-// Atelier-only phase 03 motion study. Native painted textures; fixed orthographic wheel planes.
+// Shared phase 03 motion renderer. Native painted textures; fixed orthographic wheel planes.
 export const FARM_MOTION=Object.freeze({
  dreschwerk:{name:'Dreschwerk',file:'dreschwerk-classic059.webp',width:320,height:320,duration:4500,description:'Ruhig anlaufendes Schwungrad; Stroh gleitet aus dem Schacht, Körner fallen aus dem Auslauf in die Holzkiste.',wheel:{file:'dreschwerk-classic059-rig.webp',box:[174,104,75,90],center:[215.4,148],r:[24,34.6],tilt:9,turns:2}},
  saatgutsortierer:{name:'Saatgutreiniger',file:'saatgutsortierer-character.webp',width:320,height:258,duration:4200,description:'Originale Handkurbel mit umlaufendem Griff; Körner wandern über das Sieb und in die Lade.',wheel:{box:[175,72,81,73],center:[204.5,105.5],r:[15.4,19.5],tilt:12,turns:1,grip:[219.5,125]}},
