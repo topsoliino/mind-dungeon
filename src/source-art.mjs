@@ -3,13 +3,13 @@ export const SOURCE_ART=Object.freeze({
  urquelle:{name:'Urbrunnen',file:'urbrunnen.webp',width:215,height:171,effect:'well',description:'Wasser sprudelt auf, Ringe breiten sich aus, Wasser fließt anschließend ab.'},
  quelleX:{name:'Wildgetreide',file:'wildgetreide.webp',width:159,height:138,effect:'wheat',description:'Halme wiegen sich sanft; einzelne goldene Spreupartikel lösen sich.'},
  quelleY:{name:'Flachswiese',file:'flachswiese.webp',width:161,height:130,effect:'flax',description:'Blüten und Halme wiegen sich; feine Blütenpartikel begleiten die Aktivierung.'},
- quelleZ:{name:'Lehmgrube',file:'lehmgrube.webp',width:169,height:142,effect:'clay',description:'Kleine Erdpartikel steigen auf; eine dezente Staubwolke klingt ab.'}
+ quelleZ:{name:'Lehmgrube',file:'lehmgrube-classic.webp',integratedTile:true,width:230,height:195,effect:'clay',description:'Kleine Erdpartikel steigen auf; eine dezente Staubwolke klingt ab.'}
 });
 
 // Additional natural sources approved for Level I.
 export const NATURAL_SOURCE_ART=Object.freeze({
- gehoelz:{name:'Gehölz',file:'gehoelz.webp',groundTile:true,width:249,height:190,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
- steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen.webp',groundTile:true,width:249,height:183,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
+ gehoelz:{name:'Gehölz',file:'gehoelz-classic.webp',integratedTile:true,width:260,height:254,effect:'wood',description:'Rohholzquelle. Grüne und goldgrüne Blätter lösen sich aus der Krone und taumeln herab.'},
+ steinvorkommen:{name:'Steinvorkommen',file:'steinvorkommen-classic.webp',integratedTile:true,width:260,height:173,effect:'stone',description:'Feldsteinquelle. Kleine Gesteinssplitter springen auf; dezenter Steinstaub klingt ab.'},
  humuslager:{name:'Humusvorrat',file:'humuslager.webp',groundTile:true,width:249,height:162,effect:'humus',description:'Humusquelle. Trockene, eingerollte Blätter und feine Erdpartikel steigen auf und sinken zurück.'}
 });
 

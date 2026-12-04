@@ -10,3 +10,5 @@ Gehölz, Steinvorkommen und Humuslager (WebP, Alpha-Masken) sind zur visuellen A
 Die drei zusätzlichen Quellen nutzen die gemeinsame statische `bodenkachel.svg` unter den transparenten Motivsprites. Partikel bleiben unverändert separate Effekte.
 
 Ab 0.4.8 alle sieben Quellen für Level I freigegeben; neue Ressourcen Rohholz, Feldstein und Humus. Die gemeinsame Kachel bleibt erhalten.
+
+0.4.12: `lehmgrube-classic.webp` (230 × 195), `gehoelz-classic.webp` (260 × 254), `steinvorkommen-classic.webp` (260 × 173). Transparente Motive mit vollständig integrierten Kacheln; kein zusätzlicher Sockel. Originale Dateien bleiben erhalten.

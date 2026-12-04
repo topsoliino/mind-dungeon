@@ -23,7 +23,7 @@ for(const [type,resource,rank,amount] of types){
   assert.equal(g.entities.reduce((sum,n)=>sum+(n.stock[resource]??0),0),2);
   assert.equal(g.entities.reduce((sum,n)=>sum+(n.stock.Z??0),0),3);
   assert.deepEqual(normalizeGuild(g),g);
-  assert.ok(sourceArtFor(type,1).groundTile);
+  assert.ok(sourceArtFor(type,1).groundTile || sourceArtFor(type,1).integratedTile);
  });
  test(type+' has rank-gated finite copies and no new level II draws',()=>{
   let g=freshGuild(5);g.draftCredits=1;
