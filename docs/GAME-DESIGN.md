@@ -127,3 +127,6 @@ Ausschließlich Atelier, Beta 0.4.16 unverändert. Dreschwerk: vorhandene Illust
 
 ### Atelier 058 – Neues Dreschwerk
 Freigegebene Inspirationssilhouette mit offener Holzhütte, abgetöntem Aquarellkolorit und weniger Dekoration. Neue freigestellte 320×320-Grafik, statisch eingezeichneter Kornstrom lokal retuschiert. Passender separater Radatlas aus denselben Holztexturen, unveränderliche Achsaufhängung; Korn- und Strohauswurf neu positioniert. Keine Änderung der anderen Entitäten oder der Spielversion.
+
+### Atelier 059 – Dreschwerk Farbkorrektur
+Freigegebene farbigere Aquarellillustration mit leerem Auswurfschacht in Ruhe. Keine weitere Entsättigung. Neues Rad-Rig direkt aus der aktuellen Illustration, feste Nabe, fester Achsträger und Außenring; sechs texturierte Speichen in perspektivisch korrekter Rotation. Körner entstehen ausschließlich während der Aktivierung und fallen beschleunigt vom Auslauf in die Holzkiste. Andere Entitäten, Spielversion und Produktionslogik unverändert.

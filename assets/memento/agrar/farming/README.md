@@ -13,3 +13,5 @@ Acker-Spritesheet sowie fünf freigestellte WebP-Illustrationen. Bodenkacheln si
 Atelier 057: `dreschwerk-workplace.webp` (320×259), `dreschwerk-rig.webp` (470×119), `saatgutsortierer-rig.webp` (405×73), `kornmuehle-rig.webp` (365×113). Je Rig fünf horizontale Zellen: statische Reparatur, texturierter Rotor, Vordergrund, Kurbelarm, Griff. Native Ausschnittskoordinaten in farm-motion.mjs. Nur Atelier bis zur Abnahme.
 
 Atelier 058: `dreschwerk-classic058.webp` (320×320) und `dreschwerk-classic058-rig.webp` (375×90; fünf Zellen à 75×90), neue gedämpfte Aquarellsilhouette. Nur Atelier.
+
+Atelier 059: `dreschwerk-classic059.webp` (320×320) und `dreschwerk-classic059-rig.webp` (375×90), farbigere freigegebene Vorlage ohne statischen Kornstrom, neuer Texturatlas. Nur Atelier.
