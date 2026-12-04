@@ -1,8 +1,8 @@
 // Phase 04: atelier-only illustrations and deterministic preview effects.
 export const CRAFT_ART=Object.freeze({
- saegewerk:{name:'Sägewerk',file:'saegewerk-063.webp',width:320,height:217,duration:4200,inputs:['Rohholz'],outputs:['Bretter'],description:'Asymmetrische Werkhalle mit durchgehendem Stamm. Rotierendes Sägeblatt einschließlich Zahnkranz; feine, weich auslaufende Sägestaubwolke.',origin:[149/320,112/217],palette:['#d6a363','#b9864e','#efd1a0']},
+ saegewerk:{name:'Sägewerk',file:'saegewerk-063.webp',width:320,height:217,duration:4200,inputs:['Rohholz'],outputs:['Bretter'],description:'Asymmetrische Werkhalle mit durchgehendem Stamm. Originales Sägeblatt mit gemaltem Zahnkranz; feine, weich auslaufende Sägestaubwolke.',origin:[149/320,112/217],palette:['#d6a363','#b9864e','#efd1a0']},
  koehlerei:{name:'Köhlerei',file:'koehlerei-063.webp',width:320,height:218,duration:4800,inputs:['Rohholz'],outputs:['Holzkohle'],description:'Rauchfreier Meiler ohne Holzstapel. Warme Glut und weich verwirbelter Rauch aus der Öffnung.'},
- steinbruch:{name:'Steinbruch',file:'steinbruch-063.webp',width:320,height:263,duration:4000,inputs:[],outputs:['Feldstein'],description:'Natürliche Felsformationen. Behutsam pendelnde Steinlast mit durchgängigen Seilen, keine Partikel.'},
+ steinbruch:{name:'Steinbruch',file:'steinbruch-063.webp',width:320,height:263,duration:4000,inputs:[],outputs:['Feldstein'],description:'Natürliche Felsformationen. Deutlich pendelnde Steinlast mit sanftem Ausklingen und durchgängigen Seilen, keine Partikel.'},
  steinmetz:{name:'Steinmetz',file:'steinmetz-063.webp',width:320,height:254,duration:3800,inputs:['Feldstein'],outputs:['Götzen'],description:'Kleine runde Steinhütte mit handgefertigten Götzen. Warm flackernde Laterne, keine Partikel.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -31,14 +31,22 @@ export function createCraftPreview(el,type,{width=112,bottom=35}={}){
   load.append(el('image',{...region,href:asset('quarry-load064.webp')}));working.append(load);imageLayer.append(working);
  }else{
   if(type==='saegewerk'){
-   // Restore the wood behind the old teeth. Clip the complete rotor only at the log edge, not its toothed perimeter.
-   const id='saw-face-'+(++serial),defs=el('defs'),clip=el('clipPath',{id});
-   clip.append(el('path',{d:'M122 84 H175 V109 L128 114.5 L122 115 Z'}));defs.append(clip);imageLayer.append(defs);
+   // Trace the actual visible tooth contour, sampling the approved original art directly.
+   // The hidden half is a 180-degree copy of the same pixels; no replacement blade asset.
+   const id='saw-face-'+(++serial),defs=el('defs'),clip=el('clipPath',{id,clipPathUnits:'userSpaceOnUse'}),sector=el('clipPath',{id:id+'-original',clipPathUnits:'userSpaceOnUse'});
+   clip.append(el('path',{d:'M124 85 H174 V109.1 L124 116.1 Z'}));
+   sector.append(el('path',{d:'M128 115.1 L128.2 112.6 Q126.7 111.2 127.9 110.2 L129.3 110 Q131.5 108.4 130.6 106.7 L129.2 104.8 Q129.1 103.4 130.5 103.4 L132.2 104.2 Q134 103.1 133.2 101 L132.4 99.6 Q132.5 98.1 133.9 98.3 L135.3 100 Q137.1 99.8 136.8 97 L136.5 95.4 Q137 93.9 138.4 94.3 L140 96.5 Q141.5 96.6 142.1 93.8 L142.5 92 Q143.3 90.7 144.8 91.2 L145.5 93.5 Q146.4 95 148 92.6 L149.4 90 Q150.3 89.2 151.2 90.2 L151.6 92.8 Q152.4 94.4 154.1 92.8 L155.4 91.7 Q157 91 157 92.8 L156.4 95 Q157 96.6 159 95.2 L160.7 93.9 Q162.3 93.6 162.1 95.3 L161.3 97.9 Q161.8 99 163.6 98 L165.1 97.7 Q166.3 98.1 165.8 99.6 L164.9 101.1 Q165.1 102.7 167 103.1 L168.1 103.3 Q169 104.4 168.1 105.5 L167.3 106.9 Q167.6 108.1 169.6 108.4 L170.1 109.7 Z'}));
+   defs.append(clip,sector);imageLayer.append(defs);
    const area=el('g',{'data-layer':'saw-working',opacity:0}),occlusion=el('g',{'clip-path':'url(#'+id+')'});
    area.append(el('image',{href:asset('saw-base064.webp'),x:124,y:85,width:50,height:32,preserveAspectRatio:'none'}));
-   const plane=el('g',{transform:'translate(149.2 112) scale(21 23)'});
+   const plane=el('g',{transform:'translate(149.2 112.1) scale(21 23)'});
    blade=el('g',{'data-layer':'saw-rotor-with-teeth',transform:'rotate(0)'});
-   blade.append(el('image',{href:asset('saw-rotor064.webp'),x:-1,y:-1,width:2,height:2,preserveAspectRatio:'none'}));
+   const originalSector=()=>{const cut=el('g',{'clip-path':'url(#'+id+'-original)'});cut.append(el('image',{...attrs,'data-layer':'original-saw-pixels'}));return cut};
+   for(const angle of [180,0]){
+    const half=el('g',{transform:'rotate('+angle+')','data-layer':angle?'hidden-half-copy':'visible-original-half'});
+    const native=el('g',{transform:'scale('+(1/21)+' '+(1/23)+') translate(-149.2 -112.1)'});
+    native.append(originalSector());half.append(native);blade.append(half);
+   }
    plane.append(blade);occlusion.append(plane);area.append(occlusion);imageLayer.append(area);wheel={face:area,rotor:blade};
    const did='sawdust-'+(++serial),dd=el('defs'),dg=el('radialGradient',{id:did});
    dg.append(el('stop',{offset:'0%','stop-color':'#e5bf88','stop-opacity':.53}),el('stop',{offset:'45%','stop-color':'#dcb37c','stop-opacity':.28}),el('stop',{offset:'100%','stop-color':'#e7c89b','stop-opacity':0}));dd.append(dg);g.append(dd);dust={fill:'url(#'+did+')'};
@@ -66,7 +74,7 @@ export function createCraftPreview(el,type,{width=112,bottom=35}={}){
 }
 export function updateCraftPreview(sprite,phase,{showParticles=true,reduced=false}={}){
  const {el,fx,load,blade,wheel,glow,smoke,working,idle,quarryMask,dust,type,a,x,y,w,h,s}=sprite;fx.replaceChildren();const t=phase===null?0:clamp(phase),active=phase!==null&&t>0&&t<1,fade=active?Math.sin(Math.PI*t):0;
- if(load){const angle=active&&!reduced?Math.sin(t*Math.PI*4)*fade*2.4:0,moving=active&&!reduced;load.setAttribute('transform','rotate('+angle+' 184 27)');working.setAttribute('opacity',moving?1:0);idle.setAttribute('mask',moving?quarryMask:'none')}
+ if(load){const angle=active&&!reduced?Math.sin(t*Math.PI*4)*Math.sin(Math.PI*t)*7.2:0,moving=active&&!reduced;load.setAttribute('transform','rotate('+angle+' 184 27)');working.setAttribute('opacity',moving?1:0);idle.setAttribute('mask',moving?quarryMask:'none')}
  if(blade){wheel.face.setAttribute('opacity',active&&!reduced?1:0);blade.setAttribute('transform','rotate('+(active&&!reduced?1440*t*t*(3-2*t):0)+')')}
  if(glow){const flicker=reduced?.7:.65+.18*Math.sin(t*37)+.12*Math.sin(t*79+1.3);glow.setAttribute('opacity',active?fade*flicker:0);}
  // Stone processing intentionally has no particle emission.
