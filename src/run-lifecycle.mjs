@@ -12,7 +12,7 @@ export function runStatus(save){return normalizeSave(save)?.guild.runStatus??'no
 function recordEnd(save,reason){
  const {guild,progress}=save,c=progress.campaign;
  guild.runStatus='ended';guild.endReason=reason;
- if(c.lastRun?.number!==guild.runNumber){c.runsEnded++;c.lastRun={number:guild.runNumber,reason,rank:guild.rank,ticks:guild.tick,correct:guild.runCorrect,stability:guild.stability};}
+ if(c.lastRun?.number!==guild.runNumber){c.runsEnded++;c.lastRun={number:guild.runNumber,reason,rank:guild.rank,ticks:guild.tick,correct:guild.runCorrect,resilience:guild.resilience};}
  return {guild,progress};
 }
 export function endRun(raw,reason='manual'){const s=normalizeSave(raw);if(!s)throw Error('Keine Gilde vorhanden.');if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason);return recordEnd(s,reason)}

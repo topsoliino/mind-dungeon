@@ -88,3 +88,5 @@
 #auth-feedback{overflow-wrap:anywhere}#resend-confirmation{font-size:.85rem}
 
 #stability-hud{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,32vw,180px);color:var(--ink);font-size:.77rem;z-index:4;text-align:center;pointer-events:none}#stability-hud strong{font-variant-numeric:tabular-nums}.stability-track{height:5px;border-radius:4px;background:#a391702e;margin-top:5px;overflow:hidden}.stability-track i{height:100%;display:block;background:#8b9b70;width:100%;transition:width .25s ease}
+
+#stability-hud{font-size:.9rem}#stability-hud strong{font-size:1.2rem}#build-bar{display:block;text-align:center}#storage-actions{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));width:min(360px,calc(100% - 32px));text-align:center;color:#fff4dc}#storage-actions:empty{display:none}#storage-actions p{margin:0 0 10px}#empty-storage{background:var(--panel)}.impulse-dot.resource-Holz{fill:#946239}.impulse-dot.resource-Stein{fill:#adb3b2}.impulse-dot.resource-Kristall{fill:#bda4e2}#guild .grid-cell.available.rank-locked{stroke-opacity:1;pointer-events:all}

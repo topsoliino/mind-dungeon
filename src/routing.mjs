@@ -7,7 +7,7 @@ export function portDirection(n,kind,index=0){
  const f=FARM_RECIPES[n.type];
  const inputs=f?Object.keys(f.inputs).length:['schrank','spiegel2','spiegel3','waage','waageZ'].includes(n.type)?1:0;
  if(Array.isArray(n.portEdges)){const edge=n.portEdges[(kind==='in'?0:inputs)+index];return dirs[edge]??null;}
- let v=f?(kind==='in'?[dirs[2],dirs[3],dirs[1]][index]:[dirs[0],dirs[1]][index]):kind==='in'?dirs[2]:n.type==='spiegel2'?[dirs[3],dirs[1]][index]:n.type==='spiegel3'||n.type==='urquelle'?[dirs[0],dirs[3],dirs[1]][index]:['quelleX','quelleY','quelleZ','gehoelz','steinvorkommen','humuslager'].includes(n.type)?[dirs[0],dirs[2]][index]:dirs[0];
+ let v=f?(kind==='in'?[dirs[2],dirs[3],dirs[1]][index]:[dirs[0],dirs[1]][index]):kind==='in'?dirs[2]:n.type==='spiegel2'?[dirs[3],dirs[1]][index]:n.type==='spiegel3'||n.type==='urquelle'?[dirs[0],dirs[3],dirs[1]][index]:['quelleX','quelleY','quelleZ','gehoelz','steinvorkommen','humuslager','kristallvorkommen'].includes(n.type)?[dirs[0],dirs[2]][index]:dirs[0];
  if(!v)return null;for(let i=0;i<(n.rotation??0)/90;i++)v={l:v.d,d:-v.l};return v;
 }
 const cell=n=>[n.lane,n.depth], ck=p=>p.join(':'), eq=(a,b)=>a[0]===b[0]&&a[1]===b[1], add=(p,v)=>[p[0]+v.l,p[1]+v.d];

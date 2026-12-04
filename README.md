@@ -51,3 +51,5 @@ Beta 0.4.15: Aktive Ressourcen heißen Wasser, Ähren, Flachs, Lehm, Rohholz, Fe
 Beta 0.5: automatische Nachbarschaftsstränge, feldbasierte Ziehung, Fokus, Übersicht, mobile Pergamentfläche und Auth-Verbesserungen.
 
 Beta 0.5.1: feste Anschlusszahlen mit zufälligen Kanten, drei Startziehungen, Aktivierung −20 und richtige Antwort +10 Stabilitätspunkte.
+
+Beta 0.6.0: Resilienzökonomie, jederzeit angrenzend bauen, drei Grundressourcen, Lager und Wassertransport.
