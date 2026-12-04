@@ -3,7 +3,7 @@ import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection} from './routing
 import {levelDeck} from './campaign.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
-export const RULES={correct:4,wrong:8,maxNodes:32,draftEvery:3,sourceStock:12};
+export const RULES={activationCost:20,correct:10,wrong:0,startingDrafts:3,maxNodes:32,draftEvery:3,sourceStock:12};
 export const RESOURCE_TYPES=Object.freeze(['Wasser','Flachs','Lehm','Rohholz','Feldstein','Humus',...FARM_RESOURCES]);
 export const TYPES={
  urquelle:{name:'Urquelle',description:'Richtige Antwort → 1 Wasser; drei mögliche Ausgänge.',inputs:0,outputs:3,rarity:1,amount:0},
@@ -20,6 +20,9 @@ export const TYPES={
  humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
+// Physical port count is fixed by the entity's functional slots.
+export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
+function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
@@ -43,7 +46,7 @@ export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);retur
 export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||(g.fieldTokens?.[cost.kind]??0)>=cost.cost}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- g.schema=10;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
+ g.schema=11;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.stability=clamp(Math.round(Number.isFinite(g.stability)?g.stability:100),0,100);
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  const origin=entities.find(n=>n.id==='origin');entities=[origin,...entities.filter(n=>n.id!=='origin')];const used=new Set(),ids=new Set();g.entities=[];
  const legacyDepth=new Map(entities.map(n=>[n.id,n.id==='origin'?0:1]));if(legacy){const links=Array.isArray(g.strands)?g.strands:[];for(let pass=0;pass<7;pass++){let changed=false;for(const s of links){if(!legacyDepth.has(s.from)||!legacyDepth.has(s.to)||s.to==='origin')continue;const d=Math.min(7,legacyDepth.get(s.from)+1);if(d>legacyDepth.get(s.to)){legacyDepth.set(s.to,d);changed=true}}if(!changed)break}entities.sort((a,b)=>legacyDepth.get(a.id)-legacyDepth.get(b.id))}
@@ -52,7 +55,7 @@ export function normalizeGuild(raw={}){
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:8-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [1,2,0,3]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
-  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
+  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
  // Legacy free-position test networks are mapped to cells; retain valid links only.
@@ -65,9 +68,10 @@ export function normalizeGuild(raw={}){
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.stability===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.stability===0?'stability':'manual';
- const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
+ const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);g.draftCredits=count(g.draftCredits);g.pendingActivation=g.runStatus!=='ended'&&typeof g.pendingActivation?.key==='string'&&g.pendingActivation.key.length>0?{key:g.pendingActivation.key,...(typeof g.pendingActivation.correct==='boolean'?{correct:g.pendingActivation.correct}:{})}:null;g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:10,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:11,seed,entities:[{id:'origin',type:'urquelle',lane:1,depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent',draftCredits:RULES.startingDrafts})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
@@ -101,7 +105,8 @@ export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='a
  if(g.draftIndex===0&&pool.includes('quelleX')){offers.push('quelleX');pool.splice(pool.indexOf('quelleX'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),cursor:0,stock:{...(TYPES[type].farmRecipe?.starter??{})},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent'){const cost=fieldCost(g,lane,depth);if(cost){g.fieldTokens[cost.kind]-=cost.cost;g.unlockedFields.push(key(lane,depth))}g.strands=adjacentStrands(g.entities)}g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
+export function draftPortEdges(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,1597334677)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3812015801))>>>0),edges=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[edges[i],edges[j]]=[edges[j],edges[i]]}return edges.slice(0,portCount(type))}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld in einem freigeschalteten Rang oder im nächsten Rang.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type),cursor:0,stock:{...(TYPES[type].farmRecipe?.starter??{})},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent'){const cost=fieldCost(g,lane,depth);if(cost){g.fieldTokens[cost.kind]-=cost.cost;g.unlockedFields.push(key(lane,depth))}g.strands=adjacentStrands(g.entities)}g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftCredits--;g.draftIndex++;return g}
 // Every earned draft must be placed or consumed with an absolute point penalty.
 export const PLACEMENT_PENALTIES=Object.freeze([50,75,100]);
 export function nextPlacementPenalty(raw){return PLACEMENT_PENALTIES[Math.min(2,normalizeGuild(raw).placementFailures)]}
@@ -136,4 +141,34 @@ export function nextQuestion(packs,progress={},avoid=null){
 export const normalizeAnswer=v=>String(v??'').toLowerCase().trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 export function isCorrect(q,v){if(q.type==='single-choice')return Number.isInteger(v)&&v===q.correctIndex;if(q.type==='multiple-choice')return Array.isArray(v)&&v.length===q.correctIndices.length&&new Set(v).size===v.length&&v.every(i=>q.correctIndices.includes(i));if(q.type==='free-text'){const n=normalizeAnswer(v);return !!n&&q.answers.some(a=>normalizeAnswer(a)===n)}return false}
 
-export function recordAnswer(raw,progress,key,correct,rating=null){const guild=normalizeGuild(raw),p=copy(progress??{});if(rating!==null&&!Object.hasOwn(REVIEW_CHOICES,rating))throw Error('Ungültige Lernampel.');if(guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');if(guild.draftCredits>0)throw Error('Platziere oder verwerfe zuerst die offene Ziehung.');p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};guild.stability=clamp(guild.stability+(correct?RULES.correct:-RULES.wrong),0,100);if(correct){guild.resources.Wasser++;guild.runCorrect++;if(guild.runCorrect===1||(guild.runCorrect-1)%RULES.draftEvery===0)guild.draftCredits++}if(guild.stability===0){guild.runStatus='ended';guild.endReason='stability'}return {guild,progress:p}}
+// Pay on activation, persist the exact card, then settle it once. A reload cannot refund a debit.
+export function beginActivation(raw,key){
+ const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');if(g.draftCredits>0)throw Error('Platziere oder verwerfe zuerst die offene Ziehung.');if(typeof key!=='string'||!key)throw Error('Keine Karte verfügbar.');
+ if(g.pendingActivation){if(g.pendingActivation.key!==key)throw Error('Eine andere Karte ist bereits aktiviert.');return g}
+ g.stability=Math.max(0,g.stability-RULES.activationCost);
+ if(g.stability===0){g.runStatus='ended';g.endReason='stability';g.pendingActivation=null}else g.pendingActivation={key};
+ return g;
+}
+export function submitActivation(raw,key,correct){
+ const g=normalizeGuild(raw);if(g.runStatus!=='active'||g.pendingActivation?.key!==key)throw Error('Keine passende aktivierte Karte.');
+ if(typeof g.pendingActivation.correct==='boolean')return g;
+ g.pendingActivation.correct=!!correct;return g;
+}
+export function cancelActivation(raw){
+ const g=normalizeGuild(raw);if(g.pendingActivation&&typeof g.pendingActivation.correct==='boolean')throw Error('Bewerte zuerst die beantwortete Karte.');g.pendingActivation=null;return g;
+}
+export function recordAnswer(raw,progress,key,correct,rating=null){
+ let guild=normalizeGuild(raw);const p=copy(progress??{});if(rating!==null&&!Object.hasOwn(REVIEW_CHOICES,rating))throw Error('Ungültige Lernampel.');
+ if(guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');if(guild.draftCredits>0)throw Error('Platziere oder verwerfe zuerst die offene Ziehung.');
+ // Model callers may settle an answer atomically. Interactive clients debit before revealing the card.
+ if(!guild.pendingActivation)guild=beginActivation(guild,key);
+ if(guild.runStatus==='ended')return {guild,progress:p};
+ if(guild.pendingActivation?.key!==key)throw Error('Die Karte stimmt nicht mit der Aktivierung überein.');
+ if(typeof guild.pendingActivation.correct==='boolean')correct=guild.pendingActivation.correct;
+ guild.pendingActivation=null;
+ p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};
+ p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};
+ guild.stability=clamp(guild.stability+(correct?RULES.correct:0),0,100);
+ if(correct){guild.resources.Wasser++;guild.runCorrect++;if(guild.runCorrect===1||(guild.runCorrect-1)%RULES.draftEvery===0)guild.draftCredits++}
+ return {guild,progress:p}
+}

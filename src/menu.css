@@ -86,3 +86,5 @@
 #guild .port{cursor:pointer}#guild [data-strand]{pointer-events:none}
 #focus-panel{position:absolute;inset:0;display:grid;place-items:center;z-index:15;background:#31271c70;backdrop-filter:blur(4px)}#focus-art{width:min(76vw,480px);height:min(68dvh,520px);overflow:visible;filter:drop-shadow(0 12px 20px #0002)}#focus-close{position:absolute;right:calc(18px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));width:44px;text-align:center;padding:0;background:var(--panel);font-size:1.5rem}
 #auth-feedback{overflow-wrap:anywhere}#resend-confirmation{font-size:.85rem}
+
+#stability-hud{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,32vw,180px);color:var(--ink);font-size:.77rem;z-index:4;text-align:center;pointer-events:none}#stability-hud strong{font-variant-numeric:tabular-nums}.stability-track{height:5px;border-radius:4px;background:#a391702e;margin-top:5px;overflow:hidden}.stability-track i{height:100%;display:block;background:#8b9b70;width:100%;transition:width .25s ease}
