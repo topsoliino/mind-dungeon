@@ -23,7 +23,7 @@ for(const [type,a] of Object.entries(FARM_MOTION)){
    for(const v of [0,.5,1.3,2.1]){const x=cx+rx*Math.cos(v)*c-ry*Math.sin(v)*s,y=cy+rx*Math.cos(v)*s+ry*Math.sin(v)*c;const [px,py]=apply(m,x,y),u=((px-cx)*c+(py-cy)*s)/rx,z=(-(px-cx)*s+(py-cy)*c)/ry;near(u*u+z*z,1);}
   }
   updateFarmMotion(sprite,.43);assert.deepEqual(sprite.g.children.filter(n=>n!==sprite.rotor&&n!==sprite.arm&&n!==sprite.grip).map(n=>n.attrs.transform),still);
-  assert.ok(walk(sprite.rotor).some(n=>n.tag==='image'&&n.attrs.href.endsWith(type+'-rig.webp')));
+  assert.ok(walk(sprite.rotor).some(n=>n.tag==='image'&&n.attrs.href.endsWith(w.file??type+'-rig.webp')));
   updateFarmMotion(sprite,null);assert.equal(sprite.rotor.attrs.transform,'matrix(1 0 0 1 0 0)');
  });
 }
@@ -39,3 +39,5 @@ test('atelier work and output phases have distinct timing and named ports',()=>{
  const g=el('g'),opts={el,g,type:'backofen',ports:[{kind:'out',index:0,x:48,y:0}],portNames:{out:['Brot']},showStrands:false};
  assert.ok(drawFarmMotion({...opts,time:2400}).startsWith('Aktivierung'));assert.ok(walk(g).some(n=>n.attrs['aria-label']==='Brot'));assert.ok(drawFarmMotion({...opts,time:4500}).startsWith('Output'));
 });
+
+test('new thresher uses matching classic illustration and rotor atlas',()=>{const s=createFarmMotion(el,'dreschwerk');assert.equal(s.a.height,320);assert.equal(s.a.file,'dreschwerk-classic058.webp');assert.deepEqual(s.a.wheel.box,[174,104,75,90]);assert.ok(walk(s.rotor).some(n=>n.attrs.href?.endsWith('dreschwerk-classic058-rig.webp')));updateFarmMotion(s,.43);assert.ok(s.parts.children.length>0)});

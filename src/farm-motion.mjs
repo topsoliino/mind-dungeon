@@ -1,6 +1,6 @@
 // Atelier-only phase 03 motion study. Native painted textures; fixed orthographic wheel planes.
 export const FARM_MOTION=Object.freeze({
- dreschwerk:{name:'Dreschwerk',file:'dreschwerk-workplace.webp',width:320,height:259,duration:4500,description:'Ruhig anlaufendes Schwungrad; Stroh gleitet aus dem Schacht, Körner fallen in den Korb.',wheel:{box:[43,74,94,119],center:[86.5,131.5],r:[33,47.5],tilt:-4,turns:2}},
+ dreschwerk:{name:'Dreschwerk',file:'dreschwerk-classic058.webp',width:320,height:320,duration:4500,description:'Ruhig anlaufendes Schwungrad; Stroh gleitet aus dem Schacht, Körner fallen aus dem Auslauf in die Holzkiste.',wheel:{file:'dreschwerk-classic058-rig.webp',box:[174,104,75,90],center:[215.67,148.44],r:[24.31,32.95],tilt:7.39,turns:2}},
  saatgutsortierer:{name:'Saatgutreiniger',file:'saatgutsortierer-character.webp',width:320,height:258,duration:4200,description:'Originale Handkurbel mit umlaufendem Griff; Körner wandern über das Sieb und in die Lade.',wheel:{box:[175,72,81,73],center:[204.5,105.5],r:[15.4,19.5],tilt:12,turns:1,grip:[219.5,125]}},
  kornmuehle:{name:'Kornmühle',file:'kornmuehle-character.webp',width:320,height:286,duration:4400,description:'Texturiertes Mühlrad mit festem Achsträger; Mehl fließt entlang der Rinne in den Sack.',wheel:{box:[205,65,73,113],center:[246.5,117],r:[22,42],tilt:7,turns:1}},
  backofen:{name:'Backofen',file:'backofen-character.webp',width:320,height:281,duration:4800,description:'Warmes Feuer hinter den Broten und weich aufsteigender, sich verflüchtigender Schornsteinrauch.'}
@@ -16,7 +16,7 @@ export function wheelMatrix(w,deg){
  return [A,B,C,D,cx-A*cx-C*cy,cy-B*cx-D*cy];
 }
 const transform=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
-function atlasCell(el,type,w,i){const [x,y,cw,ch]=w.box,cell=el('svg',{x,y,width:cw,height:ch,viewBox:(i*cw)+' 0 '+cw+' '+ch,overflow:'hidden','data-part':i});cell.append(el('image',{href:uri(type+'-rig.webp'),x:0,y:0,width:cw*5,height:ch,preserveAspectRatio:'none'}));return cell;}
+function atlasCell(el,type,w,i){const [x,y,cw,ch]=w.box,cell=el('svg',{x,y,width:cw,height:ch,viewBox:(i*cw)+' 0 '+cw+' '+ch,overflow:'hidden','data-part':i});cell.append(el('image',{href:uri(w.file??type+'-rig.webp'),x:0,y:0,width:cw*5,height:ch,preserveAspectRatio:'none'}));return cell;}
 export function createFarmMotion(el,type){
  const a=FARM_MOTION[type],id='farm-motion-'+(++serial),g=el('g',{'pointer-events':'none','data-motion':type}),parts=el('g',{'data-layer':'material-flow'}),smoke=el('g',{'data-layer':'chimney-smoke'});let rotor=null,arm=null,grip=null,fire=null;
  g.append(el('image',{href:uri(a.file),width:a.width,height:a.height,x:0,y:0}));
@@ -49,8 +49,8 @@ export function updateFarmMotion(s,phase,{reduced=false,showParticles=true}={}){
  const count=reduced?10:34;for(let i=0;i<count;i++){
   const p=(t-(.12+rand(i,1)*.54))/(.19+rand(i,2)*.14);if(p<0||p>1)continue;const r=rand(i,3)-.5,v=rand(i,4),op=fade*smooth(p/.12)*smooth((1-p)/.15),fall=p*p;
   if(type==='dreschwerk'){
-   if(i%3===0){const x=175+r*19+6*p,y=115+17*p+19*fall;parts.append(el('path',{d:'M'+x+' '+y+'q'+(3+v*5)+' '+(4+v*5)+' '+(8+v*8)+' '+(12+v*8),stroke:['#bd8e42','#e2c36e','#cfa557'][i%3],fill:'none','stroke-width':.85+v*.5,'stroke-linecap':'round',opacity:op}));}
-   else{const x=164+r*18+2*p,y=149+27*fall;parts.append(grain(el,x,y,20+i*37+p*150,1.15+v*.6,op,'#cfa95d'));}
+   if(i%3===0){const x=248+r*12+12*p,y=185+14*p+11*fall;parts.append(el('path',{d:'M'+x+' '+y+'q'+(3+v*5)+' '+(4+v*5)+' '+(8+v*8)+' '+(12+v*8),stroke:['#bd8e42','#e2c36e','#cfa557'][i%3],fill:'none','stroke-width':.85+v*.5,'stroke-linecap':'round',opacity:op}));}
+   else{const x=187+r*7+6*p,y=208+17*fall;parts.append(grain(el,x,y,20+i*37+p*150,1.15+v*.6,op,'#cfa95d'));}
   }else if(type==='saatgutsortierer'){
    const x=145-49*p+r*20,y=66+61*p+2*Math.sin(p*22+i);parts.append(grain(el,x,y,i*37+p*90,1.1+v*.5,op,i%3?'#d9b670':'#f0d99c'));
    if(i%3===0&&p>.6){const f=(p-.6)/.4;parts.append(grain(el,100-9*f+r*10,137+27*f*f,i*57,1.05,op,'#d7ad64'));}
