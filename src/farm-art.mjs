@@ -1,14 +1,14 @@
 // Shared phase 03 illustration layer. No production state is modified here.
 import {FARM_RECIPES,resourceName,farmPorts} from './farm-recipes.mjs';
 import {createWheel,updateWheel,createFarmBaseImage} from './wheel-art.mjs?v=051';
-import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=052';
+import {NATURAL_SOURCE_ART,createSourceSprite} from './source-art.mjs?v=053';
 export const FARM_ART=Object.freeze({
  acker:{width:276,height:210,frames:3,file:'acker-stages.webp',effect:'field',duration:3200,description:'Bewässerung, Keimung, reife Ähren und Erntepartikel.'},
  dreschwerk:{width:300,height:242,file:'dreschwerk.webp',effect:'thresh',duration:2600,description:'Rotierendes Schwungrad, Dreschbewegung, Getreide und Spreu.'},
  saatgutsortierer:{width:270,height:245,file:'saatgutsortierer.webp',effect:'sort',duration:2500,description:'Schwungrad und goldene, über das Sieb rieselnde Körner.'},
  kornmuehle:{width:267,height:245,file:'kornmuehle.webp',effect:'mill',duration:2600,description:'Rotierendes Antriebsrad, rieselndes Mehl und feiner Mehlstaub.'},
  backofen:{width:283,height:245,file:'backofen.webp',effect:'oven',duration:2900,description:'Pulsierendes Ofenlicht, Funken, Wärme und Rauch.'},
- komposter:{width:249,height:162,file:'humuslager.webp',effect:'compost',duration:2700,description:'Freigegebene Humus-Illustration auf Bodenkachel; aufgewirbelte trockene Blätter und Erde.'}
+ komposter:{width:NATURAL_SOURCE_ART.humuslager.width,height:NATURAL_SOURCE_ART.humuslager.height,file:NATURAL_SOURCE_ART.humuslager.file,effect:'compost',duration:2700,description:'Freigegebene Humus-Illustration auf Bodenkachel; aufgewirbelte trockene Blätter und Erde.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>{t=clamp(t);return t*t*(3-2*t)};
@@ -17,7 +17,7 @@ export function farmFrame(phase){if(phase===null)return [1,0,0];const t=clamp(ph
 export function craftPhase(crafts,id,elapsed,reduced=false){const c=(crafts??[]).find(c=>c.id===id&&elapsed>=c.at&&elapsed<c.at+c.duration);return c?(reduced?.5:clamp((elapsed-c.at)/c.duration)):null}
 export function createFarmSprite(el,type,{width=82,bottom=34}={}){
  const art=FARM_ART[type];
- if(type==='komposter'){const base=createSourceSprite(el,NATURAL_SOURCE_ART.humuslager,{width,bottom}),w=width*.855,h=base.h,x=-w/2,y=base.y;return {g:base.g,fx:base.fx,frames:[],wheel:null,art,el,x,y,w,h,scale:base.scale,last:null,lastReduced:false,lastParticles:true};}
+ if(type==='komposter'){const base=createSourceSprite(el,NATURAL_SOURCE_ART.humuslager,{width,bottom}),w=width*(NATURAL_SOURCE_ART.humuslager.groundTile ? .855 : 1),h=base.h,x=-w/2,y=base.y;return {g:base.g,fx:base.fx,frames:[],wheel:null,art,el,x,y,w,h,scale:base.scale,last:null,lastReduced:false,lastParticles:true};}
  const w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,scale=w/104;
  const g=el('g',{class:'farm-art','pointer-events':'none'}),fx=el('g',{'pointer-events':'none','aria-hidden':'true','data-layer':'farm-effects'}),frames=[];
  const href=new URL('../assets/memento/agrar/farming/'+art.file,import.meta.url).href;

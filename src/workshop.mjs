@@ -4,8 +4,8 @@ import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQues
 import {project,portPoint,strandPoints,fitCamera,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs';
 import {originComponent} from './flow.mjs';
 import {produce} from './production.mjs';
-import {sourceArtFor,sourceName,sourcePhase,createSourceSprite,updateSourceSprite} from './source-art.mjs?v=052';
-import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=052';
+import {sourceArtFor,sourceName,sourcePhase,createSourceSprite,updateSourceSprite} from './source-art.mjs?v=053';
+import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=053';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}

@@ -1,7 +1,7 @@
 import {TYPES} from './guild-model.mjs';
 import {project,portPoint} from './grid-layout.mjs';
-import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=052';
-import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=052';
+import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt} from './atelier-sources.mjs?v=053';
+import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=053';
 import {FARM_RECIPES,recipeText} from './farm-recipes.mjs';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=04c';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
