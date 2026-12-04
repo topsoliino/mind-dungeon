@@ -45,3 +45,5 @@ Beta 0.4.9: Landwirtschaft & Ernährung mit sechs Rezeptentitäten und erweitert
 Beta 0.4.10: stabile Radanimationen, Saatgutreiniger und Humusvorrat; Komposter mit freigegebener Humus-Optik.
 
 Beta 0.4.11: Saatgutreiniger mit vollständig beweglicher Kurbel.
+
+Beta 0.4.15: Aktive Ressourcen heißen Wasser, Ähren, Flachs, Lehm, Rohholz, Feldstein, Humus, Saatgut, Getreide, Stroh, Mehl und Brot. Acker und Komposter sind nicht mehr neu ziehbar. Alte Ressourcenbezeichnungen in früheren Versionsnotizen sind historisch; gespeicherte Bestände werden automatisch migriert.
