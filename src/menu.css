@@ -90,3 +90,15 @@
 #stability-hud{position:absolute;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(96px,32vw,180px);color:var(--ink);font-size:.77rem;z-index:4;text-align:center;pointer-events:none}#stability-hud strong{font-variant-numeric:tabular-nums}.stability-track{height:5px;border-radius:4px;background:#a391702e;margin-top:5px;overflow:hidden}.stability-track i{height:100%;display:block;background:#8b9b70;width:100%;transition:width .25s ease}
 
 #stability-hud{font-size:.9rem}#stability-hud strong{font-size:1.2rem}#build-bar{display:block;text-align:center}#storage-actions{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom));width:min(360px,calc(100% - 32px));text-align:center;color:#fff4dc}#storage-actions:empty{display:none}#storage-actions p{margin:0 0 10px}#empty-storage{background:var(--panel)}.impulse-dot.resource-Holz{fill:#946239}.impulse-dot.resource-Stein{fill:#adb3b2}.impulse-dot.resource-Kristall{fill:#bda4e2}#guild .grid-cell.available.rank-locked{stroke-opacity:1;pointer-events:all}
+
+/* 0.6.4: matching preview sockets, accessible pictographic focus inventory. */
+#guild .draft-port-preview .port.draft-matching-port{fill:#8bc0b9;stroke:#527b75;stroke-width:2.4}
+#focus-panel{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:calc(48px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#focus-art{flex:0 1 auto;min-height:0;max-width:100%;height:min(68dvh,520px)}
+#storage-actions{position:static;flex:0 0 auto;width:min(400px,100%);max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+#focus-stock{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;margin:0 0 10px;padding:4px;color:#fff4dc}
+.focus-resource{display:flex;align-items:center;gap:4px;min-height:44px;padding:2px 9px 2px 3px;border:1px solid #cbb38a;background:#44372bee;border-radius:8px;color:#fff4dc}
+.focus-resource-icon{display:block;width:40px;height:40px;flex:none;overflow:visible}
+.focus-resource-count{font:650 16px system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:180px}
+.focus-stock-empty{font-size:.85rem;color:#fff4dc;text-shadow:0 1px 3px #31271c}
+@media(max-height:500px){#focus-panel{padding-top:40px;gap:4px}#focus-art{height:min(54dvh,350px)}#storage-actions{max-height:45dvh}#focus-stock{gap:4px;margin-bottom:4px}.focus-resource-icon{width:32px;height:32px}.focus-resource{min-height:34px}}

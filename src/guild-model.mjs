@@ -104,14 +104,38 @@ export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}
-export function adjacentField(g,lane,depth){return validCell(lane,depth)&&!g.entities.some(n=>n.lane===lane&&n.depth===depth)&&g.entities.some(n=>Math.abs(n.lane-lane)+Math.abs(n.depth-depth)===1)}
+// The required edge is expressed in the new cell's coordinates, not its neighbor's.
+// Physical ports remain neutral.
+const BUILD_EDGES=[{l:0,d:1},{l:1,d:0},{l:0,d:-1},{l:-1,d:0}];
+export function incomingBuildEdges(g,lane,depth){
+ if(!validCell(lane,depth)||g.entities.some(n=>n.lane===lane&&n.depth===depth))return [];
+ const result=[];
+ for(let edge=0;edge<BUILD_EDGES.length;edge++){
+  const v=BUILD_EDGES[edge],n=g.entities.find(n=>n.lane===lane+v.l&&n.depth===depth+v.d);
+  if(!n)continue;const spec=TYPES[n.type];if(!spec)continue;
+  const facing=['in','out'].some(kind=>Array.from({length:kind==='in'?spec.inputs:spec.outputs},(_,i)=>portDirection(n,kind,i)).some(p=>p&&p.l===-v.l&&p.d===-v.d));
+  if(facing)result.push(edge);
+ }
+ return result;
+}
+export function adjacentField(g,lane,depth){return incomingBuildEdges(g,lane,depth).length>0}
+export function hasBuildField(g){for(let d=0;d<GRID.depths;d++)for(let l=0;l<GRID.lanes;l++)if(adjacentField(g,l,d))return true;return false}
 export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)}
-export function draftOffers(raw){const g=normalizeGuild(raw);if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
+export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&!adjacentField(g,lane,depth))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
  if(g.draftIndex===0&&pool.includes('gehoelz')){offers.push('gehoelz');pool.splice(pool.indexOf('gehoelz'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
-export function draftPortEdges(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,1597334677)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3812015801))>>>0),edges=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[edges[i],edges[j]]=[edges[j],edges[i]]}return edges.slice(0,portCount(type))}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!draftOffers(g).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies, orthogonal angrenzendes Feld.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
+export function draftPortEdges(raw,type,lane,depth){
+ const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,1597334677)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3812015801))>>>0),edges=[0,1,2,3],count=portCount(type);
+ for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[edges[i],edges[j]]=[edges[j],edges[i]]}
+ // Keep the original randomized layout if it already fits; otherwise swap one slot.
+ if(lane!==undefined||depth!==undefined){
+  const required=incomingBuildEdges(g,lane,depth);if(!required.length)throw Error('Dieses Feld hat keinen zuführenden Verbindungspunkt.');
+  if(!edges.slice(0,count).some(e=>required.includes(e))){const from=edges.findIndex(e=>required.includes(e)),to=Math.floor(r()*count);[edges[from],edges[to]]=[edges[to],edges[from]]}
+ }
+ return edges.slice(0,count)
+}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
 export function spendResilience(g,points){g.resilience=Math.max(0,g.resilience-points);if(g.resilience===0){g.runStatus='ended';g.endReason='resilience';g.pendingActivation=null}return g}
 // No draft credits or rejection penalty: free fields may be inspected or left unbuilt.
 export function resolveBlockedDrafts(raw){return normalizeGuild(raw)}
