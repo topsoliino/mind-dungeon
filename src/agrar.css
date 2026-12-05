@@ -81,3 +81,9 @@
 #guild[data-level="1"] .cargo-dot.resource-Kristall{fill:#a88bc4}
 #guild[data-level="1"] .cargo-dot.resource-Flachs{fill:#a9cbb1}
 #guild[data-level="1"] .cargo-dot.resource-Lehm{fill:#bb7958}
+
+/* Build markers have a soft painted gold glow, without changing inactive cells. */
+#guild[data-level="1"] .grid-cell.available{fill:#efd69d55;stroke:#c09b50;stroke-dasharray:none;stroke-width:1.5;filter:drop-shadow(0 0 4px #d4ae5a44)}
+#guild[data-level="1"] .grid-cell.available:hover,#guild[data-level="1"] .grid-cell.available:focus{fill:#f1d38c99;stroke-opacity:1}
+#guild[data-level="1"] .build-plus-disc{fill:#f4e3ba;stroke:#b59a61}
+#guild[data-level="1"] .build-plus-mark{stroke:#94733c}

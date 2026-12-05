@@ -131,3 +131,12 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 #guild-menu-panel,#quiz-panel,#draft-panel,#focus-panel{touch-action:auto}
 @media(max-width:600px){#guild-resource-hud{gap:0}#guild-resource-hud .guild-icon-slot{width:24px;height:24px}#guild-resource-hud .guild-metric{line-height:1.05}}
 @media(max-height:500px){#guild-resource-hud{gap:4px}#guild-resource-hud .guild-icon-slot{width:26px;height:26px}#guild-resource-hud .guild-metric{font-size:.8rem}}
+
+/* 0.6.7: in-world build affordance, no bottom instruction. */
+#guild .grid-cell.available{fill:#e2c47c38;stroke:#b08c45;stroke-opacity:.9;stroke-width:1.5;stroke-dasharray:none;animation:field-breathe 2.1s ease-in-out infinite}
+#guild .build-plus-disc{fill:#ead9af;fill-opacity:.72;stroke:#ad8d55;stroke-width:1.2}
+#guild .build-plus-mark{fill:none;stroke:#97733a;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#guild .grid-cell.available:hover,#guild .grid-cell.available:focus{fill:#e9ca7a70;stroke-opacity:1;outline:none}
+@keyframes field-breathe{0%,100%{fill-opacity:.65;stroke-opacity:.7}50%{fill-opacity:1;stroke-opacity:1}}
+@media(prefers-reduced-motion:reduce){#guild .grid-cell.available{animation:none}}
+:root[data-motion=reduce] #guild .grid-cell.available{animation:none}
