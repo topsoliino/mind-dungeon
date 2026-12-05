@@ -87,3 +87,6 @@
 #guild[data-level="1"] .grid-cell.available:hover,#guild[data-level="1"] .grid-cell.available:focus{fill:#f1d38c99;stroke-opacity:1}
 #guild[data-level="1"] .build-plus-disc{fill:#f4e3ba;stroke:#b59a61}
 #guild[data-level="1"] .build-plus-mark{stroke:#94733c}
+
+#guild[data-level="1"] #guild-hud{background:#f8efd9ed;border-color:#b9a07970;box-shadow:0 2px 8px #67492b12}
+#guild[data-level="1"] #guild-hud #stability-hud strong{color:#70502a}
