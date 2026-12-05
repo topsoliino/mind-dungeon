@@ -1,7 +1,7 @@
 // Crystal shore – approved illustration, atelier only until explicit gameplay release.
 export const CRYSTAL_ART=Object.freeze({
- name:'Kristallvorkommen',file:'kristallvorkommen-compact.webp',width:270,height:208,
- integratedTile:true,duration:2400,description:'Mobiloptimiertes kristallreiches Seeufer mit großen klaren Kristallfacetten, vereinfachtem kristallverkrustetem Boot, fließendem Uferübergang und ornamentierter Bodenkachel.'
+ name:'Kristallvorkommen',file:'kristallvorkommen-balanced.webp',width:270,height:188,
+ integratedTile:true,duration:2400,description:'Mobiloptimiertes kristallreiches Seeufer mit großen klaren Kristallfacetten und zusätzlichen kleinen Kristallgruppen, verkrustetem Boot, fließendem Uferübergang und ornamentierter Bodenkachel.'
 });
 const artURL=new URL('../assets/memento/agrar/sources/'+CRYSTAL_ART.file,import.meta.url).href;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -26,13 +26,13 @@ export function drawCrystalArt({el,g,time=0,ports=[],showPorts=true,showStrands=
  if(showParticles&&t>=480&&t<1680){
   const phase=clamp((t-480)/1200),envelope=Math.sin(Math.PI*phase);
   // Sparse reflections along actual crystal facets, not a global recolor or bloom.
-  const positions=[[.36,.18],[.20,.32],[.41,.35],[.57,.45],[.69,.36],[.61,.64]];
+  const positions=[[.34,.16],[.23,.29],[.47,.19],[.42,.32],[.57,.44],[.71,.37],[.57,.62],[.44,.68]];
   for(let i=0;i<positions.length;i++){
    const [px,py]=point(...positions[i]);const p=clamp((phase-i*.085)/.45),a=Math.sin(Math.PI*p)*envelope;if(a<=0)continue;
    const size=1.6+i%3*.25;
    g.append(el('path',{d:'M'+(px-size)+' '+py+'H'+(px+size)+' M'+px+' '+(py-size*1.35)+'V'+(py+size*1.35),stroke:'#fff8e4','stroke-width':.45,'stroke-linecap':'round',opacity:a*.92,fill:'none','pointer-events':'none','data-particle':'crystal-glint'}));
   }
-  if(!reduced)for(let i=0;i<3;i++){const p=clamp(phase*1.4-i*.2);if(p<=0||p>=1)continue;const [px,py]=point(.47,.54);g.append(el('ellipse',{cx:px,cy:py,rx:2+8*p,ry:.8+2.5*p,stroke:'#e1f3ea','stroke-width':.35,fill:'none',opacity:(1-p)*envelope*.58,'pointer-events':'none','data-particle':'lake-ripple'}))}
+  if(!reduced)for(let i=0;i<3;i++){const p=clamp(phase*1.4-i*.2);if(p<=0||p>=1)continue;const [px,py]=point(.67,.61);g.append(el('ellipse',{cx:px,cy:py,rx:2+8*p,ry:.8+2.5*p,stroke:'#e1f3ea','stroke-width':.35,fill:'none',opacity:(1-p)*envelope*.58,'pointer-events':'none','data-particle':'lake-ripple'}))}
  }
  if(showPorts)for(const p of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:5,class:'port connected'}));
  g.append(el('text',{x:0,y:53,'text-anchor':'middle',class:'node-caption'},CRYSTAL_ART.name));
