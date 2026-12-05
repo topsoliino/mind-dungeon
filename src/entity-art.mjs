@@ -1,5 +1,5 @@
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
-import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=056';
+import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=097';
 import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=056';
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
@@ -16,7 +16,7 @@ export function createGameFarm(el,type,{width=82,bottom=34}={}){
  local.append(s.g);g.append(el('ellipse',{cx:0,cy:bottom-4,rx:width*.44,ry:5.5,fill:'#58462c',opacity:.12}),local);updateFarmMotion(s,null);
  return {...s,g,local,kind:'farm-motion',lastGamePhase:null};
 }
-export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:420,reduced)}
+export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(sprite.art?.effect==='crystal'?sprite.art.workDuration:420),reduced)}
 export function updateGameSource(sprite,phase,reduced=false){
  if(sprite.kind!=='forest')return updateSourceSprite(sprite,phase,reduced);
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
@@ -28,9 +28,9 @@ export function updateGameFarm(sprite,crafts,id,elapsed,reduced=false){
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
  sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;updateFarmMotion(sprite,phase,{reduced});
 }
-// Visual only: allow the last forest gust to settle without altering resource arrival times or simulation.
+// Visual only: finish the approved source animations without changing simulation or transport timing.
 export function gamePulseDuration(plan,entities,reduced=false){
  if(reduced)return plan.duration;
- const forests=new Set(entities.filter(n=>n.type==='gehoelz'&&n.remaining>0).map(n=>n.id));
- return Math.max(plan.duration,...plan.nodes.filter(n=>forests.has(n.id)).map(n=>n.at+FOREST_ART.workDuration));
+ const durations=new Map(entities.filter(n=>n.remaining>0&&['gehoelz','kristallvorkommen'].includes(n.type)).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
+ return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)).map(n=>n.at+durations.get(n.id)));
 }

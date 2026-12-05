@@ -1,7 +1,7 @@
-import {createSourceSprite,updateSourceSprite} from './source-art.mjs?v=055';
+import {createSourceSprite,updateSourceSprite} from './source-art.mjs?v=097';
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
 export {FOREST_ART};
-export {SOURCE_ART,NATURAL_SOURCE_ART} from './source-art.mjs?v=055';
+export {SOURCE_ART,NATURAL_SOURCE_ART} from './source-art.mjs?v=097';
 const clamp=t=>Math.max(0,Math.min(1,t));
 export function drawSourceArt({el,g,art,time,ports,showPorts,reduced,showStrands=true,showParticles=true}){
  const source=ports.find(p=>p.x>0)||ports[0],natural=['wood','stone','humus'].includes(art.effect),work=art.workDuration??(natural?1100:700),phase=clamp(time/work),activity=time>0&&time<work,flow=time>=work&&time<work+600;

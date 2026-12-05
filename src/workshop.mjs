@@ -8,7 +8,7 @@ import {originComponent} from './flow.mjs';
 import {produce,PROCESSING_RECIPES} from './production.mjs?v=084';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=092';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=082';
-import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=062';
+import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=097';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
 import {shouldDismissFocus} from './focus-interaction.mjs?v=080';
 import {createChannelPort,extendChannelUnderArt} from './channel-port.mjs?v=083';

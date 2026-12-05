@@ -202,3 +202,6 @@ Freigegebene Illustration des übersättigten Sees: organische mineralische Ufer
 Kristallvorkommen · zweite Atelier-Version: freigegebene vereinfachte Illustration mit großflächigen Kristallfacetten und klarer Bootssilhouette, transparentes WebP 270×208. Reflex- und Wellenursprünge an die neue Bildkomposition angepasst; Vergleichsentität Steinvorkommen. Vorherige Version bleibt als ungenutztes Asset erhalten. Keine Gameplay-Änderung.
 
 Kristallvorkommen · dritte Atelier-Version: freigegebene Illustration mit zusätzlichen kleinen Kristallgruppen und bewahrter Lesbarkeit der großen Kristallfacetten. Freigestelltes, zugeschnittenes WebP 270×188 (8910 Byte). Reflexe an die neue Komposition angepasst. Vorversionen bleiben erhalten, keine Gameplay-Änderung.
+
+## Kristallvorkommen · Gameplay-Freigabe
+Die abgenommene Grafik `kristallvorkommen-balanced.webp` und die hellen, zeitversetzten Kristallblitze werden in Atelier, Spielfeld, Entitätenauswahl und Fokusansicht gemeinsam verwendet. 1200 ms visuelle Aktivierung ab Wasserankunft, statische Seeoberfläche, keine Wellenanimation. Nur die visuelle Laufzeit kann verlängert werden; Ressourcen, Portformen, Vorrat und Produktionszeitpunkte bleiben unverändert.
