@@ -189,3 +189,6 @@ Neue Partien starten vorübergehend mit 1 Glanz. Antworten geben keinen Glanz; s
 
 ## Glanzfelder: verdeckte, seed-basierte Verteilung
 Ränge 1–9 enthalten 0/0/1/2/3/4/4/4/4 Glanzfelder. Alle fünf Bahnen werden pro Rang anhand des Partieseeds unabhängig gemischt. Keine festgelegte kostenlose Mittelbahn mehr. Erst ein direkt benachbarter, zum Feld gerichteter Anschluss macht den Feldtyp sichtbar; ohne Anschluss bleiben alle unbebauten Felder neutral. Ein einmal bezahltes Feld bleibt freigeschaltet, auch wenn der Anschluss später entfällt. Alte Spielstände übernehmen die neue Verteilung, bereits errichtete Entitäten und bezahlte Felder bleiben geschützt. Sternschnuppe unverändert; heller Aquarell-Abendhimmel mit Papierkorn, weichen Wolkenlasuren und unregelmäßiger Sternverteilung. Teststart weiterhin 1 Glanz, keine Antwortbelohnung.
+
+## Illustriertes Glanzsymbol
+Freigegebene handgemalte goldene Sternschnuppe als transparentes 112×112-WebP (gleiche Zellauflösung wie der Ressourcenatlas) im gemeinsamen Icon-Renderer; HUD, Gildenmenü und weitere Ressourcenansichten nutzen dasselbe Motiv. Vorhandene Sternenhimmelkachel und Spielregeln bleiben unverändert.

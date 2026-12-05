@@ -6,7 +6,7 @@ import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} f
 import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCamera,springCamera,snapCamera,PAN_GAIN,SNAP_MS,EDGE_MS,BOARD_ART} from './board-camera.mjs?v=079';
 import {originComponent} from './flow.mjs';
 import {produce,PROCESSING_RECIPES} from './production.mjs?v=084';
-import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=082';
+import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=085';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=082';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=062';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
