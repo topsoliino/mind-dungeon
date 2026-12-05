@@ -121,3 +121,13 @@
 .guild-empty{margin:0;font-size:.8rem;color:var(--muted)}
 .guild-menu-actions{margin-top:14px}
 @media(max-width:600px){#guild-resource-hud{flex-direction:column;align-items:flex-start;gap:1px;top:calc(8px + env(safe-area-inset-top))}#guild-resource-hud .guild-icon-slot{width:26px;height:26px}#guild-resource-hud .guild-metric{font-size:.83rem}#stability-hud .guild-icon-slot{width:37px;height:37px}#stability-hud strong{font-size:1.12rem}}
+
+/* Full-screen fixed-scale board. HUD overlays never intercept board gestures. */
+html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;overscroll-behavior:none}
+#guild{touch-action:none;overscroll-behavior:none}
+#guild-board{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#guild-resource-hud,#stability-hud,#build-bar{pointer-events:none}
+#build-bar{width:max-content;max-width:calc(100% - 24px);padding:5px 10px;font-size:.7rem;opacity:.86}
+#guild-menu-panel,#quiz-panel,#draft-panel,#focus-panel{touch-action:auto}
+@media(max-width:600px){#guild-resource-hud{gap:0}#guild-resource-hud .guild-icon-slot{width:24px;height:24px}#guild-resource-hud .guild-metric{line-height:1.05}}
+@media(max-height:500px){#guild-resource-hud{gap:4px}#guild-resource-hud .guild-icon-slot{width:26px;height:26px}#guild-resource-hud .guild-metric{font-size:.8rem}}
