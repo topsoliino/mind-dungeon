@@ -1,5 +1,5 @@
 import {TYPES,PORT_SHAPES} from './guild-model.mjs';
-import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=095';
+import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=096';
 import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-sources.mjs?v=062';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';

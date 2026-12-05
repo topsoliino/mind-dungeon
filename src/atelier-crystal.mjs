@@ -24,15 +24,26 @@ export function drawCrystalArt({el,g,time=0,ports=[],showPorts=true,showStrands=
  g.append(el('ellipse',{cx:0,cy:31,rx:46,ry:7,fill:'#58462c',opacity:.14,'pointer-events':'none'}));
  g.append(el('image',{href:artURL,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet','pointer-events':'none','data-layer':'crystal-shore'}));
  if(showParticles&&t>=480&&t<1680){
-  const phase=clamp((t-480)/1200),envelope=Math.sin(Math.PI*phase);
-  // Sparse reflections along actual crystal facets, not a global recolor or bloom.
+  const phase=clamp((t-480)/1200);
+  // Individual bright, tapered light rays at the crystal facets. Stagger the peaks
+  // so the entire tile never flashes at once; no animation on the lake surface.
   const positions=[[.34,.16],[.23,.29],[.47,.19],[.42,.32],[.57,.44],[.71,.37],[.57,.62],[.44,.68]];
+  const peaks=[.16,.33,.23,.47,.58,.72,.84,.64];
   for(let i=0;i<positions.length;i++){
-   const [px,py]=point(...positions[i]);const p=clamp((phase-i*.085)/.45),a=Math.sin(Math.PI*p)*envelope;if(a<=0)continue;
-   const size=1.6+i%3*.25;
-   g.append(el('path',{d:'M'+(px-size)+' '+py+'H'+(px+size)+' M'+px+' '+(py-size*1.35)+'V'+(py+size*1.35),stroke:'#fff8e4','stroke-width':.45,'stroke-linecap':'round',opacity:a*.92,fill:'none','pointer-events':'none','data-particle':'crystal-glint'}));
+   const [px,py]=point(...positions[i]);
+   const d=phase-peaks[i],half=d<0?.075:.16;
+   const a=reduced?.55*Math.sin(Math.PI*phase):Math.pow(Math.max(0,1-Math.abs(d)/half),1.3);
+   if(a<=.015)continue;
+   const size=(i===0?5.8:i===6?5.2:3.8+(i%3)*.35)*(reduced?.72:.58+.42*a);
+   const star=el('g',{transform:'translate('+px+' '+py+')',opacity:a,'pointer-events':'none','data-particle':'crystal-glint'});
+   // Broad translucent halo, crisp four-point flare and brilliant white core.
+   star.append(el('circle',{r:size*1.14,fill:'#fff1bc',opacity:.12}),el('circle',{r:size*.65,fill:'#fff6d8',opacity:.30}));
+   const ray=(rx,ry)=>'M0 '+(-ry)+' Q'+(rx*.10)+' '+(-ry*.12)+' '+rx+' 0 Q'+(rx*.10)+' '+(ry*.12)+' 0 '+ry+' Q'+(-rx*.10)+' '+(ry*.12)+' '+(-rx)+' 0 Q'+(-rx*.10)+' '+(-ry*.12)+' 0 '+(-ry)+'Z';
+   star.append(el('path',{d:ray(size*.85,size*1.22),fill:'#fff4c6',opacity:.78}),el('path',{d:ray(size*.57,size*.95),fill:'#fffef6'}));
+   if(i%3===0)star.append(el('path',{d:ray(size*.43,size*.43),transform:'rotate(45)',fill:'#fff8e2',opacity:.76}));
+   star.append(el('circle',{r:Math.max(.5,size*.16),fill:'#ffffff'}));
+   g.append(star);
   }
-  if(!reduced)for(let i=0;i<3;i++){const p=clamp(phase*1.4-i*.2);if(p<=0||p>=1)continue;const [px,py]=point(.67,.61);g.append(el('ellipse',{cx:px,cy:py,rx:2+8*p,ry:.8+2.5*p,stroke:'#e1f3ea','stroke-width':.35,fill:'none',opacity:(1-p)*envelope*.58,'pointer-events':'none','data-particle':'lake-ripple'}))}
  }
  if(showPorts)for(const p of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:5,class:'port connected'}));
  g.append(el('text',{x:0,y:53,'text-anchor':'middle',class:'node-caption'},CRYSTAL_ART.name));
