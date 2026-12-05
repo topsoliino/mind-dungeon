@@ -42,13 +42,18 @@ export function adjacentStrands(entities){
  result.push({id:JSON.stringify([a.id,p.kind,p.index,b.id,q.kind,q.index]),from:a.id,to:b.id,fromKind:p.kind,toKind:q.kind,fromPort:p.index,toPort:q.index,neutral:true,route:[[a.lane,a.depth],[b.lane,b.depth]]})}
  return result.sort((a,b)=>a.id.localeCompare(b.id))
 }
-export const FIELD_RULES=Object.freeze({fairy:{label:'Märchen',cost:1,rank:4,lane:0},fact:{label:'Fakten',cost:1,rank:5,lane:4}});
-export function fieldKind(lane,depth){if(lane===FIELD_RULES.fairy.lane&&depth+1>=FIELD_RULES.fairy.rank)return 'fairy';if(lane===FIELD_RULES.fact.lane&&depth+1>=FIELD_RULES.fact.rank)return 'fact';return 'normal'}
+export const FIELD_RULES=Object.freeze({glanz:{label:'Glanz',cost:1,rank:4}});
+export const GLANZ_FIELDS_PER_RANK=Object.freeze([0,0,0,1,2,2,3,3,4]);
+export const GLANZ_REWARD_INTERVAL=3;
+// The middle lane always remains normal; alternate the side priority by rank.
+export function fieldKind(lane,depth){if(!validCell(lane,depth))return 'normal';const order=depth%2?[0,4,1,3]:[4,0,3,1];return order.slice(0,GLANZ_FIELDS_PER_RANK[depth]).includes(lane)?'glanz':'normal'}
 export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
-export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||(g.fieldTokens?.[cost.kind]??0)>=cost.cost}
+export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||count(g.glanz)>=cost.cost}
+export function canUnlockField(g,lane,depth){return g.runStatus==='active'&&!g.pendingActivation&&!!fieldCost(g,lane,depth)&&adjacentField(g,lane,depth)&&canAffordField(g,lane,depth)}
+export function unlockField(raw,lane,depth){const g=normalizeGuild(raw);if(!canUnlockField(g,lane,depth))throw Error('Dieses Feld kann noch nicht freigeschaltet werden oder es fehlt 1 Glanz.');g.glanz-=FIELD_RULES.glanz.cost;g.unlockedFields.push(key(lane,depth));return g}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- const oldSchema=g.schema??0;g.schema=13;g.fieldTokens={fairy:count(g.fieldTokens?.fairy),fact:count(g.fieldTokens?.fact)};g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
+ const oldSchema=g.schema??0;g.schema=14;g.glanz=Number.isSafeInteger(g.glanz)&&g.glanz>=0?g.glanz:Math.min(Number.MAX_SAFE_INTEGER,count(g.fieldTokens?.fairy)+count(g.fieldTokens?.fact));delete g.fieldTokens;g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  // Shift the old board as one unit, keeping the previous topology intact.
  if(oldSchema<13&&entities.find(n=>n.id==='origin')?.lane===1){entities=entities.map(n=>({...n,lane:Number.isInteger(n.lane)?n.lane+1:n.lane}));if(Array.isArray(g.strands))g.strands=g.strands.map(s=>({...s,route:Array.isArray(s.route)?s.route.map(p=>[p[0]+1,p[1]]):s.route}));g.unlockedFields=g.unlockedFields.map(k=>{const [l,d]=k.split(':').map(Number);return key(l+1,d)})}
@@ -74,7 +79,7 @@ export function normalizeGuild(raw={}){
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.resilience===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.resilience===0?'resilience':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);delete g.draftCredits;g.pendingActivation=oldSchema>=12&&g.runStatus!=='ended'&&typeof g.pendingActivation?.key==='string'&&g.pendingActivation.key.length>0?{key:g.pendingActivation.key,...(typeof g.pendingActivation.correct==='boolean'?{correct:g.pendingActivation.correct}:{}),...(typeof g.pendingActivation.releaseId==='string'?{releaseId:g.pendingActivation.releaseId}:{})}:null;g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:13,seed,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:Math.floor(GRID.lanes/2),depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:14,seed,glanz:0,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:Math.floor(GRID.lanes/2),depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent'})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
@@ -120,8 +125,8 @@ export function incomingBuildEdges(g,lane,depth){
 }
 export function adjacentField(g,lane,depth){return incomingBuildEdges(g,lane,depth).length>0}
 export function hasBuildField(g){for(let d=0;d<GRID.depths;d++)for(let l=0;l<GRID.lanes;l++)if(adjacentField(g,l,d))return true;return false}
-export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)}
-export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&!adjacentField(g,lane,depth))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
+export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)&&!fieldCost(g,lane,depth)}
+export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&(!adjacentField(g,lane,depth)||fieldCost(g,lane,depth)))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
  if(g.draftIndex===0&&pool.includes('gehoelz')){offers.push('gehoelz');pool.splice(pool.indexOf('gehoelz'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
 export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
@@ -178,6 +183,6 @@ export function recordAnswer(raw,progress,key,correct,rating=null){
  p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};
  p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};
  spendResilience(guild,correct?RULES.correctCost:RULES.wrongCost);
- if(correct)guild.runCorrect++;
+ if(correct){guild.runCorrect++;if(guild.runCorrect%GLANZ_REWARD_INTERVAL===0)guild.glanz=Math.min(Number.MAX_SAFE_INTEGER,guild.glanz+1)}
  return {guild,progress:p}
 }

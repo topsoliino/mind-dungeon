@@ -65,8 +65,8 @@
 @media (orientation:portrait){#guild[data-level="1"]{background-image:url("../assets/memento/agrar/pergament-portrait.svg")}}
 #guild[data-level="1"] .grid-cell:not(.available){stroke-opacity:.22}
 #guild[data-level="1"] .grid-cell.rank-locked{stroke-opacity:.10}
-#guild[data-level="1"] .grid-cell.field-fairy{fill:#bda0db35;stroke:#9170aa;stroke-opacity:.9}
-#guild[data-level="1"] .grid-cell.field-fact{fill:#78b8b936;stroke:#478b91;stroke-opacity:.9}
+
+
 #guild[data-level="1"] .grid-cell.field-cost-locked{stroke-dasharray:3 4;opacity:.65}
 
 /* Phase 09 — the port is a brass socket, dry until the water front reaches it. */
@@ -95,3 +95,13 @@
 .channel-port [data-layer="port-current"]{animation:port-current 1.8s linear infinite}
 @keyframes port-current{to{stroke-dashoffset:-22}}
 @media(prefers-reduced-motion:reduce){.channel-port [data-layer="port-current"]{animation:none}}
+
+/* Glanz gates */
+#guild .grid-cell.field-glanz{fill:#263d50;stroke:#9c8258;stroke-opacity:.55;stroke-width:1.2}
+#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer;stroke:#e3c181;stroke-opacity:1;stroke-width:2}
+#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help;stroke:#9c8258;stroke-width:1.2}
+#guild .grid-cell.field-glanz.glanz-distant{fill:#263d50;opacity:.5;cursor:default}
+#guild .glanz-field-art{pointer-events:none}
+#guild .glanz-field-art.glanz-distant{opacity:.52}
+#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.16)}
+#guild .grid-cell.glanz-reachable:focus-visible{outline:none;stroke:#fff1b6;stroke-width:3}

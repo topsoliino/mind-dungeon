@@ -1,10 +1,14 @@
 // Phase 08: approved watercolor icons, shared between transport, inventory and HUD.
-export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle','Resilienz','Münzen','Volksmärchen','Volksfakten','Geistesblitze','Anhänger']);
+export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle','Resilienz','Münzen','Glanz','Geistesblitze','Anhänger']);
 const atlas=new URL('../assets/memento/agrar/icons/phase08.webp',import.meta.url).href;
+const glanzArt=new URL('../assets/memento/agrar/icons/glanz.svg',import.meta.url).href;
+const atlasCells=Object.freeze({Geistesblitze:11,Anhänger:12,Gefolgschaft:12});
 const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger'};
 export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}
 export function illustratedIcon(svg,name,{x=-14,y=-14,size=28}={}){
- const i=iconIndex(name);if(i<0)return null;
+ const index=iconIndex(name);if(index<0)return null;
+ if(name==='Glanz'){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:glanzArt,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
+ const i=Object.hasOwn(atlasCells,name)?atlasCells[name]:index;
  const tile=svg('svg',{x,y,width:size,height:size,viewBox:(i%4*112)+' '+(Math.floor(i/4)*112)+' 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});
  tile.append(svg('image',{href:atlas,x:0,y:0,width:448,height:448,preserveAspectRatio:'none'}));return tile
 }
