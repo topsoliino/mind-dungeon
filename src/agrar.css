@@ -111,12 +111,17 @@
 
 /* Warm May-green interface: only the agricultural UI, never the parchment or grid. */
 #guild[data-level="1"]{
- --may-ui:#d8e2ad;
- --may-ui-light:#e4eac4;
- --may-ui-button:#c9d79c;
- --may-ui-edge:#9eaf76;
- --may-ui-ink:#39452a;
- --may-ui-muted:#566243;
+ --may-ui:#a9bf59;
+ --may-ui-light:#bccb73;
+ --may-ui-button:#b6c66b;
+ --may-ui-edge:#81953f;
+ --may-ui-ink:#293516;
+ --may-ui-muted:#35441c;
+ --may-ui-surface:
+  radial-gradient(ellipse at 12% 18%,#d1ca7938 0%,transparent 53%),
+  radial-gradient(ellipse at 84% 78%,#7d96332b 0%,transparent 58%),
+  radial-gradient(ellipse at 64% 4%,#d5d68b24 0%,transparent 48%),
+  linear-gradient(155deg,var(--may-ui-light),var(--may-ui) 58%,#9fb44e);
 }
 #guild[data-level="1"] #guild-hud,
 #guild[data-level="1"] #guild-menu,
@@ -128,7 +133,7 @@
 #guild[data-level="1"] #build-bar,
 #guild[data-level="1"] #storage-actions{
  --panel:var(--may-ui);--button:var(--may-ui-button);--ink:var(--may-ui-ink);
- --muted:var(--may-ui-muted);--line:var(--may-ui-edge);--metal:#66773d;
+ --muted:var(--may-ui-muted);--line:var(--may-ui-edge);--metal:#43551d;
  color:var(--ink);
 }
 #guild[data-level="1"] #guild-hud,
@@ -139,16 +144,21 @@
 #guild[data-level="1"] #placement-bar,
 #guild[data-level="1"] #draft-inspect-bar,
 #guild[data-level="1"] #build-bar{
- background:linear-gradient(145deg,var(--may-ui-light),var(--may-ui));
+ background:var(--may-ui-surface);
  border-color:var(--may-ui-edge);
 }
 #guild[data-level="1"] #guild-hud #stability-hud strong{color:var(--may-ui-ink)}
-#guild[data-level="1"] #guild-hud #stability-hud{border-right-color:#9eaf7680}
+#guild[data-level="1"] #guild-hud #stability-hud{border-right-color:#71873280}
 #guild[data-level="1"] #guild-hud #guild-resource-hud,
 #guild[data-level="1"] #guild-hud #stability-hud,
 #guild[data-level="1"] #guild-menu{color:var(--may-ui-ink)}
 #guild[data-level="1"] #focus-stock .focus-resource,
 #guild[data-level="1"] #empty-storage{
- background:linear-gradient(145deg,var(--may-ui-light),var(--may-ui));
+ background:var(--may-ui-surface);
  border-color:var(--may-ui-edge);color:var(--may-ui-ink);
 }
+/* Quiet tonal variation rather than white or glossy highlights; preserve semantic review colors. */
+#guild[data-level="1"] :is(#guild-menu-panel,#quiz-panel,#draft-panel,#placement-bar,#draft-inspect-bar) button.primary{
+ background:#c7d47c;border-color:var(--may-ui-edge);color:var(--may-ui-ink);
+}
+#guild[data-level="1"] :is(#guild-menu-panel,#quiz-panel,#draft-panel,#placement-bar,#draft-inspect-bar) button.primary span{color:inherit}
