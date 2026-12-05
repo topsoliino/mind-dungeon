@@ -205,3 +205,6 @@ Kristallvorkommen · dritte Atelier-Version: freigegebene Illustration mit zusä
 
 ## Kristallvorkommen · Gameplay-Freigabe
 Die abgenommene Grafik `kristallvorkommen-balanced.webp` und die hellen, zeitversetzten Kristallblitze werden in Atelier, Spielfeld, Entitätenauswahl und Fokusansicht gemeinsam verwendet. 1200 ms visuelle Aktivierung ab Wasserankunft, statische Seeoberfläche, keine Wellenanimation. Nur die visuelle Laufzeit kann verlängert werden; Ressourcen, Portformen, Vorrat und Produktionszeitpunkte bleiben unverändert.
+
+## Doppel- und Tripelspiegel · Atelier
+Freigegebene asymmetrische, flache Spiegelflächen auf ornamentierten Sandsteinkacheln. Zwei bzw. drei Spiegelflächen, transparente WebP-Dateien 240×178 und 240×175. Unveränderte Illustration für alle vier Anschlussrotationen, dynamische Stränge auf Basis von `rotatedPortEdges`, temporäre lokale Lichtreflexe und Sternblitze, ein Input und zwei bzw. drei Outputs. Atelier-Vergleich standardmäßig aktiv. Noch keine Gameplay-Integration.
