@@ -97,11 +97,11 @@
 @media(prefers-reduced-motion:reduce){.channel-port [data-layer="port-current"]{animation:none}}
 
 /* Glanz gates */
-#guild .grid-cell.field-glanz{fill:#263d50;stroke:#9c8258;stroke-opacity:.55;stroke-width:1.2}
-#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer;stroke:#e3c181;stroke-opacity:1;stroke-width:2}
-#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help;stroke:#9c8258;stroke-width:1.2}
-#guild .grid-cell.field-glanz.glanz-distant{fill:#263d50;opacity:.5;cursor:default}
+#guild .grid-cell.field-glanz{fill:#788b8b;stroke:#b6a17b;stroke-opacity:.55;stroke-width:1.2}
+#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer;stroke:#c6a567;stroke-opacity:1;stroke-width:2}
+#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help;stroke:#b6a17b;stroke-width:1.2}
+#guild .grid-cell.field-glanz.glanz-distant{fill:#788b8b;opacity:.8;cursor:default}
 #guild .glanz-field-art{pointer-events:none}
 #guild .glanz-field-art.glanz-distant{opacity:.52}
-#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.16)}
+#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.07)}
 #guild .grid-cell.glanz-reachable:focus-visible{outline:none;stroke:#fff1b6;stroke-width:3}

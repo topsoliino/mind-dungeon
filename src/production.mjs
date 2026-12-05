@@ -1,4 +1,4 @@
-import {normalizeGuild,TYPES} from './guild-model.mjs?v=083';
+import {normalizeGuild,TYPES} from './guild-model.mjs?v=084';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES} from './resource-rules.mjs';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};

@@ -45,12 +45,21 @@ export function adjacentStrands(entities){
  result.push({id:JSON.stringify([a.id,p.kind,p.index,b.id,q.kind,q.index]),from:a.id,to:b.id,fromKind:p.kind,toKind:q.kind,fromPort:p.index,toPort:q.index,neutral:true,route:[[a.lane,a.depth],[b.lane,b.depth]]})}
  return result.sort((a,b)=>a.id.localeCompare(b.id))
 }
-export const FIELD_RULES=Object.freeze({glanz:{label:'Glanz',cost:1,rank:4}});
-export const GLANZ_FIELDS_PER_RANK=Object.freeze([0,0,0,1,2,2,3,3,4]);
+export const FIELD_RULES=Object.freeze({glanz:{label:'Glanz',cost:1,rank:3}});
+export const GLANZ_FIELDS_PER_RANK=Object.freeze([0,0,1,2,3,4,4,4,4]);
 export const STARTING_GLANZ=1;
-// The middle lane always remains normal; alternate the side priority by rank.
-export function fieldKind(lane,depth){if(!validCell(lane,depth))return 'normal';const order=depth%2?[0,4,1,3]:[4,0,3,1];return order.slice(0,GLANZ_FIELDS_PER_RANK[depth]).includes(lane)?'glanz':'normal'}
-export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
+// Independent deterministic shuffle per rank. All five lanes participate, including the middle.
+export function glanzLanesForDepth(g,depth){
+ if(!Number.isInteger(depth)||depth<0||depth>=GRID.depths)return [];
+ const order=Array.from({length:GRID.lanes},(_,i)=>i),seed=(Number.isInteger(g?.seed)?g.seed:1831565813)>>>0;
+ const rng=random((seed^Math.imul(depth+1,0x9e3779b1)^0x85ebca6b)>>>0);
+ for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ return order.slice(0,GLANZ_FIELDS_PER_RANK[depth]);
+}
+export function fieldKind(g,lane,depth){return validCell(lane,depth)&&glanzLanesForDepth(g,depth).includes(lane)?'glanz':'normal'}
+// The actual field remains secret until an adjacent entity has a facing physical socket.
+export function visibleFieldKind(g,lane,depth){return adjacentField(g,lane,depth)?(fieldCost(g,lane,depth)?'glanz':'normal'):'hidden'}
+export function fieldCost(raw,lane,depth){const kind=fieldKind(raw,lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
 export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||count(g.glanz)>=cost.cost}
 export function canUnlockField(g,lane,depth){return g.runStatus==='active'&&!g.pendingActivation&&!!fieldCost(g,lane,depth)&&adjacentField(g,lane,depth)&&canAffordField(g,lane,depth)}
 export function unlockField(raw,lane,depth){const g=normalizeGuild(raw);if(!canUnlockField(g,lane,depth))throw Error('Dieses Feld kann noch nicht freigeschaltet werden oder es fehlt 1 Glanz.');g.glanz-=FIELD_RULES.glanz.cost;g.unlockedFields.push(key(lane,depth));return g}
@@ -75,7 +84,7 @@ export function normalizeGuild(raw={}){
  const by=new Map(g.entities.map(n=>[n.id,n]));
  for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
  g.resources={Wasser:0,Flachs:0,Lehm:0,...normalizeStock(g.resources)};
- if(g.connectionMode==='adjacent'){g.strands=adjacentStrands(g.entities);for(const n of g.entities)if(fieldKind(n.lane,n.depth)!=='normal'&&!g.unlockedFields.includes(key(n.lane,n.depth)))g.unlockedFields.push(key(n.lane,n.depth))}
+ if(g.connectionMode==='adjacent'){g.strands=adjacentStrands(g.entities);for(const n of g.entities)if(fieldKind(g,n.lane,n.depth)!=='normal'&&!g.unlockedFields.includes(key(n.lane,n.depth)))g.unlockedFields.push(key(n.lane,n.depth))}
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};

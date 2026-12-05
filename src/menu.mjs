@@ -1,9 +1,9 @@
-import {normalizeSave,runStatus,pauseRun,resumeRun,endRun,startRun,applyRunPatch,settleDrafts} from './run-lifecycle.mjs?v=083';
+import {normalizeSave,runStatus,pauseRun,resumeRun,endRun,startRun,applyRunPatch,settleDrafts} from './run-lifecycle.mjs?v=084';
 import {artifactGoal} from './campaign.mjs';
-import {Workshop} from './workshop.mjs?v=083';
+import {Workshop} from './workshop.mjs?v=084';
 import {Cloud} from './cloud.mjs?v=070';
 import {validatePack} from './learning/validate-pack.mjs';
-import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs?v=083';
+import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs?v=084';
 const $=id=>document.getElementById(id);
 let cloud,save=null,ready=false,busy=false,view='home',returnView='home',library=new Map(),builtin=null,selected=[];
 const status=(msg,error=false)=>{if(view==='account')$('auth-feedback').textContent=msg;$('status').textContent=msg;$('status').classList.toggle('error',error)};
