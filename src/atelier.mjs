@@ -1,4 +1,5 @@
-import {TYPES} from './guild-model.mjs';
+import {TYPES,PORT_SHAPES} from './guild-model.mjs';
+import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=093';
 import {project,portPoint} from './grid-layout.mjs';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-sources.mjs?v=062';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
@@ -8,17 +9,18 @@ import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=0
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
-const assets=new Map([['foundation',{name:'Grundgestaltung',status:'01 · Im Spiel',description:'Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).filter(([id])=>!['acker','komposter'].includes(id)).map(([id,t])=>{const art=id==='gehoelz'?FOREST_ART:(SOURCE_ART[id]??NATURAL_SOURCE_ART[id]),farm=FARM_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:art?'02 · Freigegeben und im Spiel':FARM_MOTION[id]?'03 · Freigegeben und im Spiel':farm?'03 · Im Spiel / visuelle Abnahme offen':'Spieltyp vorhanden · Illustration ausstehend',description:art?.description??FARM_MOTION[id]?.description??farm?.description??t.description,type:id,art,farm,natural:!!NATURAL_SOURCE_ART[id]}]}),...Object.entries(CRAFT_ART).map(([id,craft])=>[id,{name:craft.name,status:'04 · Nur Atelier / zur visuellen Abnahme',description:craft.description,type:id,craft}]),...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Platzhalter',description:'Illustration und individuelle Animation ausstehend.'}])]);
+const assets=new Map([['foundation',{name:'Grundgestaltung',status:'01 · Im Spiel',description:'Pergament, Titelgrafik, Platzierungsmarkierung, Schatten, Stranganschlüsse und Wasserimpuls.'}],...Object.entries(TYPES).filter(([id])=>!['acker','komposter'].includes(id)).map(([id,t])=>{const art=id==='gehoelz'?FOREST_ART:(id==='kristallvorkommen'?CRYSTAL_ART:(SOURCE_ART[id]??NATURAL_SOURCE_ART[id])),farm=FARM_ART[id];return [id,{name:art?art.name+(art.name===t.name?'':' · '+t.name):t.name,status:id==='kristallvorkommen'?'02 · Nur Atelier / zur visuellen Abnahme':art?'02 · Freigegeben und im Spiel':FARM_MOTION[id]?'03 · Freigegeben und im Spiel':farm?'03 · Im Spiel / visuelle Abnahme offen':'Spieltyp vorhanden · Illustration ausstehend',description:art?.description??FARM_MOTION[id]?.description??farm?.description??t.description,type:id,art,farm,natural:!!NATURAL_SOURCE_ART[id]}]}),...Object.entries(CRAFT_ART).map(([id,craft])=>[id,{name:craft.name,status:'04 · Nur Atelier / zur visuellen Abnahme',description:craft.description,type:id,craft}]),...planned.map((name,i)=>['planned-'+i,{name,status:'Geplant · Platzhalter',description:'Illustration und individuelle Animation ausstehend.'}])]);
 for(const id of ['entity','compare-entity'])for(const [key,a] of assets){const o=document.createElement('option');o.value=key;o.textContent=a.name;$(id).append(o)}
-$('entity').value='saegewerk';$('compare-entity').value='kornmuehle';
+$('entity').value='kristallvorkommen';$('compare-entity').value='gehoelz';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),duration=a=>a.art?.duration??a.craft?.duration??FARM_MOTION[a.type]?.duration??a.farm?.duration??(a.natural?2000:1600),selected=()=>assets.get($('entity').value);
 let time=0,last=null,playing=false,frame=0;
 function renderOne(stage,a,ms){
  stage.replaceChildren();const z=Number($('zoom').value)/100,g=el('g',{transform:'translate(210 150) scale('+z+')'});stage.append(g);
  if(a.name==='Grundgestaltung')g.append(el('rect',{x:-55,y:-55,width:110,height:110,rx:4,class:'grid-cell available'}));
- const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0};let ports=[];
+ const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0,...(a.type==='kristallvorkommen'?{portEdges:PORT_SHAPES.kristallvorkommen}:{})};let ports=[];
  if(spec){const q=project(0,0,false);for(const kind of ['in','out'])for(let i=0;i<(kind==='in'?spec.inputs:spec.outputs);i++){const p=portPoint(n,kind,i,false);ports.push({x:p.x-q.x,y:p.y-q.y,kind,index:i})}}else ports=[{x:-36,y:0,kind:'in',index:0},{x:36,y:0,kind:'out',index:0}];
  const options={el,g,time:ms,ports,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches};
+ if(a.type==='kristallvorkommen')return drawCrystalArt(options);
  if(a.craft)return drawCraftArt({...options,type:a.type});
  if(FARM_MOTION[a.type])return drawFarmMotion({...options,type:a.type,portNames:{in:farmPorts(a.type,'in'),out:farmPorts(a.type,'out')}});
  if(a.farm)return drawFarmArt({...options,type:a.type});

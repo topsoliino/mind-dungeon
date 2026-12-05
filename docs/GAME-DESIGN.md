@@ -195,3 +195,6 @@ Freigegebene handgemalte goldene Sternschnuppe als transparentes 112×112-WebP (
 
 ## Glanz: ursprüngliches Symbol und weicher Pergamentübergang
 Das ursprüngliche Glanz-SVG ist wieder aktiv. Bestehende Sternenhimmelkachel mit unveränderter Sternschnuppe, Sternverteilung und Farbpalette; ausschließlich der Rand wird durch eine organische, mehrschichtige transparente Aquarellmaske ersetzt. Keine sichtbare rechteckige Hintergrundfläche oder Rahmen; der unsichtbare Interaktionsbereich bleibt erhalten. Keine neuen Bildgenerierungen und keine Spielregeländerung.
+
+## Kristallvorkommen · Atelier-Entwurf
+Freigegebene Illustration des übersättigten Sees: organische mineralische Uferkrusten, große Kristalle, altes kristallverkrustetes Boot, ornamentierte Kachel. Transparente WebP-Grafik (270×182). Separater Atelier-Renderer mit zwei gegenüberliegenden Anschlüssen, optionalen Wasserimpulsen, dezenten Facettenreflexen und Wellenringen; Standardvorschau Kristallvorkommen, Vergleich Gehölz. Noch keine Gameplay-Integration.
