@@ -97,11 +97,14 @@
 @media(prefers-reduced-motion:reduce){.channel-port [data-layer="port-current"]{animation:none}}
 
 /* Glanz gates */
-#guild .grid-cell.field-glanz{fill:#788b8b;stroke:#b6a17b;stroke-opacity:.55;stroke-width:1.2}
-#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer;stroke:#c6a567;stroke-opacity:1;stroke-width:2}
-#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help;stroke:#b6a17b;stroke-width:1.2}
-#guild .grid-cell.field-glanz.glanz-distant{fill:#788b8b;opacity:.8;cursor:default}
+/* A Glanz field is a watercolor wash directly on the board, not a framed tile.
+   Keep the full rectangular hit target invisible, including hover and focus. */
+#guild .grid-cell.field-glanz{fill:transparent;stroke:none;filter:none;animation:none;pointer-events:all}
+#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer}
+#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help}
+#guild .grid-cell.field-glanz.glanz-distant{cursor:default}
 #guild .glanz-field-art{pointer-events:none}
 #guild .glanz-field-art.glanz-distant{opacity:.52}
-#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.07)}
-#guild .grid-cell.glanz-reachable:focus-visible{outline:none;stroke:#fff1b6;stroke-width:3}
+#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9a76b55)}
+#guild .grid-cell.glanz-reachable:focus-visible{outline:none}
+

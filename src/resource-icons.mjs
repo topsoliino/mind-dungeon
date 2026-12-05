@@ -1,7 +1,7 @@
 // Phase 08: approved watercolor icons, shared between transport, inventory and HUD.
 export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle','Resilienz','Münzen','Glanz','Geistesblitze','Anhänger']);
 const atlas=new URL('../assets/memento/agrar/icons/phase08.webp',import.meta.url).href;
-const glanzArt=new URL('../assets/memento/agrar/icons/glanz-illustrated.webp',import.meta.url).href;
+const glanzArt=new URL('../assets/memento/agrar/icons/glanz.svg',import.meta.url).href;
 const atlasCells=Object.freeze({Geistesblitze:11,Anhänger:12,Gefolgschaft:12});
 const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger'};
 export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}

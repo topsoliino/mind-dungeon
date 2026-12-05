@@ -192,3 +192,6 @@ Ränge 1–9 enthalten 0/0/1/2/3/4/4/4/4 Glanzfelder. Alle fünf Bahnen werden p
 
 ## Illustriertes Glanzsymbol
 Freigegebene handgemalte goldene Sternschnuppe als transparentes 112×112-WebP (gleiche Zellauflösung wie der Ressourcenatlas) im gemeinsamen Icon-Renderer; HUD, Gildenmenü und weitere Ressourcenansichten nutzen dasselbe Motiv. Vorhandene Sternenhimmelkachel und Spielregeln bleiben unverändert.
+
+## Glanz: ursprüngliches Symbol und weicher Pergamentübergang
+Das ursprüngliche Glanz-SVG ist wieder aktiv. Bestehende Sternenhimmelkachel mit unveränderter Sternschnuppe, Sternverteilung und Farbpalette; ausschließlich der Rand wird durch eine organische, mehrschichtige transparente Aquarellmaske ersetzt. Keine sichtbare rechteckige Hintergrundfläche oder Rahmen; der unsichtbare Interaktionsbereich bleibt erhalten. Keine neuen Bildgenerierungen und keine Spielregeländerung.
