@@ -1,6 +1,16 @@
-// Temporary pictograms, isolated so final artwork can replace them without changing transport.
+// Phase 08: approved watercolor icons, shared between transport, inventory and HUD.
+export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle','Resilienz','Münzen','Volksmärchen','Volksfakten','Geistesblitze','Anhänger']);
+const atlas=new URL('../assets/memento/agrar/icons/phase08.webp',import.meta.url).href;
+const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger'};
+export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}
+export function illustratedIcon(svg,name,{x=-14,y=-14,size=28}={}){
+ const i=iconIndex(name);if(i<0)return null;
+ const tile=svg('svg',{x,y,width:size,height:size,viewBox:(i%4*112)+' '+(Math.floor(i/4)*112)+' 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});
+ tile.append(svg('image',{href:atlas,x:0,y:0,width:448,height:448,preserveAspectRatio:'none'}));return tile
+}
 export function resourceGlyph(svg,resource,x,y,scale=1){
  const g=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')',class:'transport-resource','aria-hidden':'true'});
+ const art=illustratedIcon(svg,resource);if(art){g.append(art);return g}
  g.append(svg('ellipse',{cx:0,cy:8,rx:9,ry:3,fill:'#443322',opacity:.18}),svg('circle',{r:10.5,fill:'#f7ecd5',stroke:'#9b896d','stroke-width':.7,opacity:.94}));
  if(resource==='Holz'){g.append(svg('rect',{x:-7,y:-4,width:12,height:8,rx:2,fill:'#986a40',stroke:'#5e4028','stroke-width':.9,transform:'rotate(-28)'}),svg('ellipse',{cx:5,cy:0,rx:2.7,ry:4,fill:'#d3ac74',stroke:'#705034','stroke-width':.9,transform:'rotate(-28)'}),svg('path',{d:'M-5 0L2 -3',stroke:'#d0a16c','stroke-width':.9}))}
  else if(resource==='Stein'){g.append(svg('path',{d:'M-8 4L-6 -4L0 -7L7 -3L8 4L2 7L-5 6Z',fill:'#969b91',stroke:'#59615a','stroke-width':.8}),svg('path',{d:'M-6 -4L0 0L7 -3L0 -7Z',fill:'#c6cbc0'}),svg('path',{d:'M0 0L2 7L8 4L7 -3Z',fill:'#727b73'}))}
