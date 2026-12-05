@@ -1,5 +1,5 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection} from './routing.mjs';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=083';
 import {levelDeck} from './campaign.mjs';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
@@ -24,6 +24,9 @@ export const TYPES={
 };
 // Physical port count is fixed by the entity's functional slots.
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
+// Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
+export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
 function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -36,7 +39,7 @@ export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&la
 // Live games use adjacency, with old manual helpers retained for historical model fixtures.
 export function adjacentStrands(entities){
  const cells=new Map(entities.map(n=>[key(n.lane,n.depth),n])),result=[];
- const ports=n=>['in','out'].flatMap(kind=>Array.from({length:kind==='in'?TYPES[n.type].inputs:TYPES[n.type].outputs},(_,index)=>({kind,index,v:portDirection(n,kind,index)}))).filter(p=>p.v);
+ const ports=n=>['in','out'].flatMap(kind=>Array.from({length:kind==='in'?TYPES[n.type].inputs:TYPES[n.type].outputs},(_,index)=>({kind,index,v:boardPortDirection(n,kind,index)}))).filter(p=>p.v);
  for(const a of entities)for(const p of ports(a)){const b=cells.get(key(a.lane+p.v.l,a.depth+p.v.d));if(!b||a.id.localeCompare(b.id)>=0)continue;
  const q=ports(b).find(q=>q.v.l===-p.v.l&&q.v.d===-p.v.d);if(!q)continue;
  result.push({id:JSON.stringify([a.id,p.kind,p.index,b.id,q.kind,q.index]),from:a.id,to:b.id,fromKind:p.kind,toKind:q.kind,fromPort:p.index,toPort:q.index,neutral:true,route:[[a.lane,a.depth],[b.lane,b.depth]]})}
@@ -44,7 +47,7 @@ export function adjacentStrands(entities){
 }
 export const FIELD_RULES=Object.freeze({glanz:{label:'Glanz',cost:1,rank:4}});
 export const GLANZ_FIELDS_PER_RANK=Object.freeze([0,0,0,1,2,2,3,3,4]);
-export const GLANZ_REWARD_INTERVAL=3;
+export const STARTING_GLANZ=1;
 // The middle lane always remains normal; alternate the side priority by rank.
 export function fieldKind(lane,depth){if(!validCell(lane,depth))return 'normal';const order=depth%2?[0,4,1,3]:[4,0,3,1];return order.slice(0,GLANZ_FIELDS_PER_RANK[depth]).includes(lane)?'glanz':'normal'}
 export function fieldCost(raw,lane,depth){const kind=fieldKind(lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
@@ -79,7 +82,7 @@ export function normalizeGuild(raw={}){
  g.placementFailures=Math.min(3,count(g.placementFailures));g.runNumber=Math.max(1,count(g.runNumber));g.runCorrect=Number.isSafeInteger(g.runCorrect)&&g.runCorrect>=0?g.runCorrect:count(g.tick);g.runStatus=g.resilience===0||g.runStatus==='ended'?'ended':g.runStatus==='paused'?'paused':'active';if(g.runStatus==='ended'&&!g.endReason)g.endReason=g.resilience===0?'resilience':'manual';
  const previous=g.draftTaken??{};g.draftTaken=Object.fromEntries(Object.keys(TYPES).filter(t=>t!=='urquelle').map(t=>[t,Math.max(count(previous[t]),g.entities.filter(n=>n.type===t).length)]));g.tick=count(g.tick);g.originCursor=count(g.originCursor);g.draftIndex=count(g.draftIndex);delete g.draftCredits;g.pendingActivation=oldSchema>=12&&g.runStatus!=='ended'&&typeof g.pendingActivation?.key==='string'&&g.pendingActivation.key.length>0?{key:g.pendingActivation.key,...(typeof g.pendingActivation.correct==='boolean'?{correct:g.pendingActivation.correct}:{}),...(typeof g.pendingActivation.releaseId==='string'?{releaseId:g.pendingActivation.releaseId}:{})}:null;g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;return g;
 }
-export function freshGuild(seed=1831565813){return normalizeGuild({schema:14,seed,glanz:0,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:Math.floor(GRID.lanes/2),depth:0}],resources:{Wasser:0,Flachs:0}})}
+export function freshGuild(seed=1831565813){return normalizeGuild({schema:14,seed,glanz:STARTING_GLANZ,resilience:RULES.startingResilience,entities:[{id:'origin',type:'urquelle',lane:Math.floor(GRID.lanes/2),depth:0}],resources:{Wasser:0,Flachs:0}})}
 export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent'})}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
@@ -118,29 +121,30 @@ export function incomingBuildEdges(g,lane,depth){
  for(let edge=0;edge<BUILD_EDGES.length;edge++){
   const v=BUILD_EDGES[edge],n=g.entities.find(n=>n.lane===lane+v.l&&n.depth===depth+v.d);
   if(!n)continue;const spec=TYPES[n.type];if(!spec)continue;
-  const facing=['in','out'].some(kind=>Array.from({length:kind==='in'?spec.inputs:spec.outputs},(_,i)=>portDirection(n,kind,i)).some(p=>p&&p.l===-v.l&&p.d===-v.d));
+  const facing=['in','out'].some(kind=>Array.from({length:kind==='in'?spec.inputs:spec.outputs},(_,i)=>boardPortDirection(n,kind,i)).some(p=>p&&p.l===-v.l&&p.d===-v.d));
   if(facing)result.push(edge);
  }
  return result;
 }
 export function adjacentField(g,lane,depth){return incomingBuildEdges(g,lane,depth).length>0}
 export function hasBuildField(g){for(let d=0;d<GRID.depths;d++)for(let l=0;l<GRID.lanes;l++)if(adjacentField(g,l,d))return true;return false}
-export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)&&!fieldCost(g,lane,depth)}
-export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&(!adjacentField(g,lane,depth)||fieldCost(g,lane,depth)))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0),offers=[];
+export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)&&!fieldCost(g,lane,depth)&&draftOffers(g,lane,depth).length>0}
+export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&(!adjacentField(g,lane,depth)||fieldCost(g,lane,depth)))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&deckSpec(g,t).rarity<=g.rank&&remaining(g,t)>0&&((lane===undefined&&depth===undefined)||eligibleRotations(g,t,lane,depth).length>0)),offers=[];
  if(g.draftIndex===0&&pool.includes('gehoelz')){offers.push('gehoelz');pool.splice(pool.indexOf('gehoelz'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
-export function draftRotation(raw,type){const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0);return rotations[Math.floor(r()*4)]}
-export function draftPortEdges(raw,type,lane,depth){
- const g=normalizeGuild(raw),r=random((g.seed^Math.imul(g.draftIndex+1,1597334677)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3812015801))>>>0),edges=[0,1,2,3],count=portCount(type);
- for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[edges[i],edges[j]]=[edges[j],edges[i]]}
- // Keep the original randomized layout if it already fits; otherwise swap one slot.
- if(lane!==undefined||depth!==undefined){
-  const required=incomingBuildEdges(g,lane,depth);if(!required.length)throw Error('Dieses Feld hat keinen zuführenden Verbindungspunkt.');
-  if(!edges.slice(0,count).some(e=>required.includes(e))){const from=edges.findIndex(e=>required.includes(e)),to=Math.floor(r()*count);[edges[from],edges[to]]=[edges[to],edges[from]]}
- }
- return edges.slice(0,count)
+export function eligibleRotations(g,type,lane,depth){
+ if(lane===undefined&&depth===undefined)return [...rotations];
+ if(!validCell(lane,depth))return [];
+ const required=incomingBuildEdges(g,lane,depth);if(!required.length)return [];
+ return rotations.filter(rotation=>{const edges=rotatedPortEdges(type,rotation);return edges.some(e=>required.includes(e))&&edges.every(e=>{const v=BUILD_EDGES[e];return validCell(lane+v.l,depth+v.d)})});
 }
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
+export function draftRotation(raw,type,lane,depth){
+ const g=normalizeGuild(raw),rng=random((g.seed^Math.imul(g.draftIndex+1,2246822519)^Math.imul(Object.keys(TYPES).indexOf(type)+1,3266489917))>>>0),choices=eligibleRotations(g,type,lane,depth);
+ if(!choices.length)return null;
+ const first=rotations[Math.floor(rng()*4)];return choices.includes(first)?first:choices[Math.floor(rng()*choices.length)];
+}
+export function draftPortEdges(raw,type,lane,depth){const rotation=draftRotation(raw,type,lane,depth);return rotation===null?[]:rotatedPortEdges(type,rotation)}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type,lane,depth),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
 export function spendResilience(g,points){g.resilience=Math.max(0,g.resilience-points);if(g.resilience===0){g.runStatus='ended';g.endReason='resilience';g.pendingActivation=null}return g}
 // No draft credits or rejection penalty: free fields may be inspected or left unbuilt.
 export function resolveBlockedDrafts(raw){return normalizeGuild(raw)}
@@ -183,6 +187,6 @@ export function recordAnswer(raw,progress,key,correct,rating=null){
  p.answered=(p.answered??0)+1;p.correct=(p.correct??0)+(correct?1:0);p.artifacts=p.artifacts??0;p.review=p.review??{};const r=p.review[key]??{};
  p.review[key]={attempts:(r.attempts??0)+1,correct:(r.correct??0)+(correct?1:0),due:rating==='green'?null:p.answered+(rating===null?(correct?12:3):REVIEW_CHOICES[rating]),...(rating!==null?{rating}:{})};
  spendResilience(guild,correct?RULES.correctCost:RULES.wrongCost);
- if(correct){guild.runCorrect++;if(guild.runCorrect%GLANZ_REWARD_INTERVAL===0)guild.glanz=Math.min(Number.MAX_SAFE_INTEGER,guild.glanz+1)}
+ if(correct)guild.runCorrect++;
  return {guild,progress:p}
 }

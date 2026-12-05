@@ -10,6 +10,8 @@ export function portDirection(n,kind,index=0){
  let v=f?(kind==='in'?[dirs[2],dirs[3],dirs[1]][index]:[dirs[0],dirs[1]][index]):kind==='in'?dirs[2]:n.type==='spiegel2'?[dirs[3],dirs[1]][index]:n.type==='spiegel3'||n.type==='urquelle'?[dirs[0],dirs[3],dirs[1]][index]:['quelleX','quelleY','quelleZ','gehoelz','steinvorkommen','humuslager','kristallvorkommen'].includes(n.type)?[dirs[0],dirs[2]][index]:dirs[0];
  if(!v)return null;for(let i=0;i<(n.rotation??0)/90;i++)v={l:v.d,d:-v.l};return v;
 }
+// Existing layouts are preserved, but boundary-facing legacy sockets are inactive.
+export function boardPortDirection(n,kind,index=0){const v=portDirection(n,kind,index);return v&&inGrid([n.lane+v.l,n.depth+v.d])?v:null}
 const cell=n=>[n.lane,n.depth], ck=p=>p.join(':'), eq=(a,b)=>a[0]===b[0]&&a[1]===b[1], add=(p,v)=>[p[0]+v.l,p[1]+v.d];
 export const inGrid=p=>Array.isArray(p)&&p.length===2&&Number.isInteger(p[0])&&Number.isInteger(p[1])&&p[0]>=0&&p[0]<R.lanes&&p[1]>=0&&p[1]<R.depths;
 const adjacent=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1;

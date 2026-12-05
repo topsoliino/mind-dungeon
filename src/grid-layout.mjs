@@ -1,5 +1,5 @@
-import {GRID,TYPES} from './guild-model.mjs';
-import {portDirection,autoRoute,routeGeometry,previewGeometry} from './routing.mjs';
+import {GRID,TYPES} from './guild-model.mjs?v=083';
+import {portDirection,boardPortDirection,autoRoute,routeGeometry,previewGeometry} from './routing.mjs?v=083';
 export function project(lane,depth,portrait){const a=lane*GRID.step,b=depth*GRID.step;return portrait?{x:a,y:-b}:{x:b,y:a}}
 export function unproject(x,y,portrait){return {lane:Math.round((portrait?x:y)/GRID.step),depth:Math.round((portrait?-y:x)/GRID.step)}}
 export function logicalPoint(p,portrait){return [(portrait?p.x:p.y)/GRID.step,(portrait?-p.y:p.x)/GRID.step]}
@@ -13,6 +13,6 @@ export function fitCamera(entities,portrait,width,height,full=false){const aspec
 export function nearestPort(entities,p,portrait,radius,excludeId=null){
  let best=null,dist=radius;
  for(const n of entities){if(n.id===excludeId)continue;const spec=TYPES[n.type];if(!spec)continue;
-  for(const kind of ['in','out'])for(let index=0;index<(kind==='in'?spec.inputs:spec.outputs);index++){const t=portPoint(n,kind,index,portrait),d=Math.hypot(p.x-t.x,p.y-t.y);if(d<=dist&&(!best||d<dist)){dist=d;best={id:n.id,kind,index,point:t}}}
+  for(const kind of ['in','out'])for(let index=0;index<(kind==='in'?spec.inputs:spec.outputs);index++){if(!boardPortDirection(n,kind,index))continue;const t=portPoint(n,kind,index,portrait),d=Math.hypot(p.x-t.x,p.y-t.y);if(d<=dist&&(!best||d<dist)){dist=d;best={id:n.id,kind,index,point:t}}}
  }return best;
 }

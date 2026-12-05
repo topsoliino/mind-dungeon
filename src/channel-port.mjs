@@ -2,8 +2,9 @@
 export function channelPortGeometry(p, preview=false){
  const r=Math.hypot(p.x,p.y);if(!r)return null;
  const x=p.x/r,y=p.y/r;
- const end=preview?(y<0?62:y>0?49:53):(y<0?73:y>0?52:66);
- return {start:{x:p.x,y:p.y},end:{x:x*end,y:y*end},x,y};
+ // Start well inside the art; leave just a short exposed mouth.
+ const end=preview?(y<0?56:y>0?42:46):(y<0?66:y>0?46:56);
+ return {start:{x:x*8,y:y*8},end:{x:x*end,y:y*end},x,y};
 }
 
 export function createChannelPort(el,p,{preview=false,matching=false,connected=false,kind,index,label}={}){
@@ -25,3 +26,6 @@ export function createChannelPort(el,p,{preview=false,matching=false,connected=f
  if(!preview)g.append(line('transparent',25,{'pointer-events':'stroke'}));
  return g;
 }
+
+// Extend visual masonry under the artwork without changing the saved route or logical port coordinates.
+export function extendChannelUnderArt(points,a,b){if(points.length<2)return points;const inset=(p,c)=>{const dx=p.x-c.x,dy=p.y-c.y,len=Math.hypot(dx,dy);return len?{x:c.x+dx/len*8,y:c.y+dy/len*8}:p};return [inset(points[0],a),...points,inset(points.at(-1),b)]}
