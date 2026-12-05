@@ -109,19 +109,19 @@
 #guild .grid-cell.glanz-reachable:focus-visible{outline:none}
 
 
-/* Warm May-green interface: only the agricultural UI, never the parchment or grid. */
+/* Grove foliage-inspired interface: only the agricultural UI, never the parchment or grid. */
 #guild[data-level="1"]{
- --may-ui:#a9bf59;
- --may-ui-light:#bccb73;
- --may-ui-button:#b6c66b;
- --may-ui-edge:#81953f;
- --may-ui-ink:#293516;
- --may-ui-muted:#35441c;
+ --may-ui:#a5a17b;
+ --may-ui-light:#b7b18a;
+ --may-ui-button:#ada77c;
+ --may-ui-edge:#7d7850;
+ --may-ui-ink:#232914;
+ --may-ui-muted:#272d17;
  --may-ui-surface:
-  radial-gradient(ellipse at 12% 18%,#d1ca7938 0%,transparent 53%),
-  radial-gradient(ellipse at 84% 78%,#7d96332b 0%,transparent 58%),
-  radial-gradient(ellipse at 64% 4%,#d5d68b24 0%,transparent 48%),
-  linear-gradient(155deg,var(--may-ui-light),var(--may-ui) 58%,#9fb44e);
+  radial-gradient(ellipse at 12% 18%,#c5bf9250 0%,transparent 53%),
+  radial-gradient(ellipse at 84% 78%,#7e87501a 0%,transparent 58%),
+  radial-gradient(ellipse at 64% 4%,#d2c88a24 0%,transparent 48%),
+  linear-gradient(155deg,var(--may-ui-light),var(--may-ui) 58%,#99946c);
 }
 #guild[data-level="1"] #guild-hud,
 #guild[data-level="1"] #guild-menu,
@@ -133,7 +133,7 @@
 #guild[data-level="1"] #build-bar,
 #guild[data-level="1"] #storage-actions{
  --panel:var(--may-ui);--button:var(--may-ui-button);--ink:var(--may-ui-ink);
- --muted:var(--may-ui-muted);--line:var(--may-ui-edge);--metal:#43551d;
+ --muted:var(--may-ui-muted);--line:var(--may-ui-edge);--metal:#454e23;
  color:var(--ink);
 }
 #guild[data-level="1"] #guild-hud,
@@ -148,7 +148,7 @@
  border-color:var(--may-ui-edge);
 }
 #guild[data-level="1"] #guild-hud #stability-hud strong{color:var(--may-ui-ink)}
-#guild[data-level="1"] #guild-hud #stability-hud{border-right-color:#71873280}
+#guild[data-level="1"] #guild-hud #stability-hud{border-right-color:#7d785080}
 #guild[data-level="1"] #guild-hud #guild-resource-hud,
 #guild[data-level="1"] #guild-hud #stability-hud,
 #guild[data-level="1"] #guild-menu{color:var(--may-ui-ink)}
@@ -159,6 +159,6 @@
 }
 /* Quiet tonal variation rather than white or glossy highlights; preserve semantic review colors. */
 #guild[data-level="1"] :is(#guild-menu-panel,#quiz-panel,#draft-panel,#placement-bar,#draft-inspect-bar) button.primary{
- background:#c7d47c;border-color:var(--may-ui-edge);color:var(--may-ui-ink);
+ background:#b7b18a;border-color:var(--may-ui-edge);color:var(--may-ui-ink);
 }
 #guild[data-level="1"] :is(#guild-menu-panel,#quiz-panel,#draft-panel,#placement-bar,#draft-inspect-bar) button.primary span{color:inherit}
