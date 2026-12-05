@@ -1,9 +1,10 @@
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
-import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=097';
+import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=099';
 import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=056';
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
-export function gameSourceArt(type,level=1){return type==='gehoelz'?FOREST_ART:sourceArtFor(type,level)}
+import {MIRROR_ART} from './mirror-motion.mjs?v=099';
+export function gameSourceArt(type,level=1){return MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}
 export function gameFarmArt(type){return FARM_MOTION[type]??FARM_ART[type]}
 export function createGameSource(el,art,options={}){
@@ -16,7 +17,7 @@ export function createGameFarm(el,type,{width=82,bottom=34}={}){
  local.append(s.g);g.append(el('ellipse',{cx:0,cy:bottom-4,rx:width*.44,ry:5.5,fill:'#58462c',opacity:.12}),local);updateFarmMotion(s,null);
  return {...s,g,local,kind:'farm-motion',lastGamePhase:null};
 }
-export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(sprite.art?.effect==='crystal'?sprite.art.workDuration:420),reduced)}
+export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(['crystal','mirror'].includes(sprite.art?.effect)?sprite.art.workDuration:420),reduced)}
 export function updateGameSource(sprite,phase,reduced=false){
  if(sprite.kind!=='forest')return updateSourceSprite(sprite,phase,reduced);
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
@@ -31,6 +32,6 @@ export function updateGameFarm(sprite,crafts,id,elapsed,reduced=false){
 // Visual only: finish the approved source animations without changing simulation or transport timing.
 export function gamePulseDuration(plan,entities,reduced=false){
  if(reduced)return plan.duration;
- const durations=new Map(entities.filter(n=>n.remaining>0&&['gehoelz','kristallvorkommen'].includes(n.type)).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
+ const durations=new Map(entities.filter(n=>MIRROR_ART[n.type]||(n.remaining>0&&['gehoelz','kristallvorkommen'].includes(n.type))).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
  return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)).map(n=>n.at+durations.get(n.id)));
 }

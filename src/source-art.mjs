@@ -1,5 +1,6 @@
 // Shared presentation-only source illustrations.
 import {CRYSTAL_ART,drawCrystalGlints} from './crystal-motion.mjs?v=097';
+import {drawMirrorEffects} from './mirror-motion.mjs?v=099';
 export const SOURCE_ART=Object.freeze({
  urquelle:{name:'Urbrunnen',file:'urbrunnen.webp',width:215,height:171,effect:'well',description:'Wasser sprudelt auf, Ringe breiten sich aus, Wasser fließt anschließend ab.'},
  quelleX:{name:'Wildgetreide',file:'wildgetreide.webp',width:159,height:138,effect:'wheat',description:'Liefert Ähren direkt; Halme wiegen sich sanft, goldene Spreupartikel lösen sich.'},
@@ -89,6 +90,7 @@ export function updateSourceSprite(sprite,phase,reduced=false){
  const active=phase!==null,t=active?clamp(phase):0,fade=Math.sin(Math.PI*t);
  if(top){const sway=active&&!reduced?Math.sin(t*Math.PI*2)*fade*1.8:0;top.setAttribute('transform','rotate('+sway+' 0 '+split+')')}
  if(!active)return;
+ if(art.effect==='mirror'){const w=h*art.width/art.height;drawMirrorEffects(el,fx,art,(u,v)=>({x:-w/2+w*u,y:y+h*v}),t,reduced,scale);return;}
  if(art.effect==='crystal'){const w=h*art.width/art.height;drawCrystalGlints(el,fx,(u,v)=>[-w/2+w*u,y+h*v],t,reduced,scale);return;}
  if(['wood','stone','humus'].includes(art.effect)){naturalParticles(sprite,t,reduced);return;}
  const well=art.effect==='well',clay=art.effect==='clay',wheat=art.effect==='wheat';

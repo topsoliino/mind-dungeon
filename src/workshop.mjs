@@ -8,7 +8,7 @@ import {originComponent} from './flow.mjs';
 import {produce,PROCESSING_RECIPES} from './production.mjs?v=084';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=092';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=082';
-import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=097';
+import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=099';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
 import {shouldDismissFocus} from './focus-interaction.mjs?v=080';
 import {createChannelPort,extendChannelUnderArt} from './channel-port.mjs?v=083';
@@ -138,7 +138,7 @@ export class Workshop{
   paintWaterChannel(sprite,frame);
   const ripple=waterArrival(svg,sprite,frame);if(ripple)parts.push(ripple);
  }
- for(const [id,sprite] of this.sourceSprites??[]){const node=nodes.get(id),phase=gameSourcePhase(sprite,plan.nodes,id,elapsed,reduced);updateGameSource(sprite,node?.remaining===0&&!Object.values(node.stock).some(v=>v>0)?null:phase,reduced)}
+ for(const [id,sprite] of this.sourceSprites??[]){const node=nodes.get(id),phase=gameSourcePhase(sprite,plan.nodes,id,elapsed,reduced);updateGameSource(sprite,sprite.art?.effect!=='mirror'&&node?.remaining===0&&!Object.values(node.stock).some(v=>v>0)?null:phase,reduced)}
  for(const [id,sprite] of this.farmSprites??[])updateGameFarm(sprite,plan.crafts,id,elapsed,reduced);
  for(const ring of f.rings){const n=nodes.get(ring.id);if(n&&!this.sourceSprites?.has(n.id)&&!this.farmSprites?.has(n.id)&&(!agrar||n.id==='origin')){const p=this.boardPoint(project(n.lane,n.depth,this.portrait));parts.push(svg('circle',{cx:p.x,cy:p.y,r:16+ring.scale*35,opacity:ring.opacity,class:'impulse-ring'}))}}
  for(const dot of f.dots){

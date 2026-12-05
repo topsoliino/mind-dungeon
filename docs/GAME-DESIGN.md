@@ -208,3 +208,6 @@ Die abgenommene Grafik `kristallvorkommen-balanced.webp` und die hellen, zeitver
 
 ## Doppel- und Tripelspiegel · Atelier
 Freigegebene asymmetrische, flache Spiegelflächen auf ornamentierten Sandsteinkacheln. Zwei bzw. drei Spiegelflächen, transparente WebP-Dateien 240×178 und 240×175. Unveränderte Illustration für alle vier Anschlussrotationen, dynamische Stränge auf Basis von `rotatedPortEdges`, temporäre lokale Lichtreflexe und Sternblitze, ein Input und zwei bzw. drei Outputs. Atelier-Vergleich standardmäßig aktiv. Noch keine Gameplay-Integration.
+
+## Doppel- und Tripelspiegel · Gameplay-Freigabe
+Die abgenommenen Spiegelgrafiken und lokalen Lichtreflexe werden im Spielfeld, in der Bauauswahl, im Fokusmodus und im Atelier gemeinsam verwendet. 1080 ms visuelle Aktivierung ab Wasserankunft, ohne Drehung der Kachel; bestehende Stränge und Wassertransport bleiben unverändert. Auch ältere Spielstände verwenden die neuen Grafiken. Nur die visuelle Laufzeit darf sich verlängern, die Produktion und Anschlusslogik bleiben unverändert.
