@@ -15,3 +15,23 @@ test('release uses one high-rank outgoing branch and respects processor capacity
 test('fresh resources overflow full processors and may enter warehouse',()=>{const recipes={backofen:{inputs:{Holz:1,Stein:1},outputs:{Brot:1}}};const g=game([ent('s','gehoelz',1,1,[2,0]),ent('p','backofen',1,2,[0,1,2,3],{Holz:1}),ent('b','schrank',1,3,[2,0])]);const r=produce(g,{recipes});assert.equal(get(r.guild,'p').stock.Holz,1);assert.equal(get(r.guild,'b').stock.Holz,1);assert.equal(r.gain,1)});
 test('exact ties randomize by seed; a released batch keeps the same first branch',()=>{const recipients=new Set();for(let i=0;i<80;i++){const g=game([ent('a','schrank',1,1,[2,0],{Holz:2,Stein:1}),ent('j','backofen',1,2,[0,1,2,3]),ent('l','schrank',0,2,[1,0]),ent('r','schrank',2,2,[3,0])]);g.seed=i*98765431>>>0;const r=produce(g,{releaseId:'a'});for(const e of r.plan.edges.filter(e=>e.from==='j'&&e.resource!=='Wasser'))recipients.add(e.to);assert.equal(r.gain,0);assert.equal(r.plan.edges.filter(e=>e.from==='a'&&e.resource!=='Wasser').length,3)}assert.equal(recipients.size,2)});
 test('same-rank options prefer greater distance when both are downstream',()=>{const g={entities:[{id:'origin',depth:0},{id:'a',depth:1},{id:'b',depth:1},{id:'j',depth:2},{id:'near',depth:2},{id:'far',depth:2}],strands:[['origin','a'],['a','b'],['b','j'],['b','near'],['j','near'],['j','far']].map(([from,to],i)=>({from,to,id:String(i)}))};const net=waterNetwork(g);assert.equal(net.distance.get('near'),3);assert.equal(net.distance.get('far'),4);assert.equal(net.downstream('j')[0].to,'far')});
+
+
+test('cargo moves at half speed with causal multi-hop arrivals and unchanged water clock',()=>{
+ const g=game([ent('s','steinvorkommen',1,1,[2,0]),ent('m','spiegel2',1,2,[2,3,1]),ent('a','schrank',0,2,[1,0]),ent('b','schrank',2,2,[3,0])]);
+ const r=produce(g),water=r.plan.edges.filter(e=>e.resource==='Wasser'),cargo=r.plan.edges.filter(e=>e.resource!=='Wasser');
+ assert.ok(water.length&&cargo.length);assert.ok(water.every(e=>e.end-e.start===460));assert.ok(cargo.every(e=>e.end-e.start===920));
+ const first=cargo.find(e=>e.from==='s');assert.ok(first);for(const next of cargo.filter(e=>e.from==='m'))assert.equal(next.start,first.end+160);
+ for(const d of r.plan.deposits)assert.ok(cargo.some(e=>e.to===d.id&&e.end===d.at));
+ assert.ok(r.plan.duration>=Math.max(...cargo.map(e=>e.end))+430);assert.equal(r.gain,4);
+});
+test('craft visual starts after slower cargo arrives and output only after work completes',()=>{
+ const g=game([ent('s','gehoelz',1,1,[2,0]),ent('p','backofen',1,2,[0,1,2,3],{Stein:1}),ent('l','schrank',1,3,[2,0])]);
+ const r=produce(g,{recipes:{backofen:{inputs:{Holz:1,Stein:1},outputs:{Brot:1},work:100}},values:{Holz:1,Brot:7}}),input=r.plan.edges.find(e=>e.to==='p'&&e.resource==='Holz'),output=r.plan.edges.find(e=>e.from==='p'&&e.resource==='Brot'),craft=r.plan.crafts[0];
+ assert.equal(craft.at,input.end);assert.equal(output.start,craft.at+craft.duration+160);assert.equal(output.end-output.start,920);assert.equal(r.plan.deposits.find(d=>d.id==='l').at,output.end);assert.equal(r.gain,8);
+});
+test('released warehouse units retain spacing and downstream travel remains causal',()=>{
+ const g=game([ent('a','schrank',1,1,[2,0],{Holz:2,Stein:1}),ent('b','schrank',1,2,[2,0]),ent('c','schrank',1,3,[2,0])]);
+ const r=produce(g,{releaseId:'a'}),first=r.plan.edges.filter(e=>e.from==='a'&&e.resource!=='Wasser'),next=r.plan.edges.filter(e=>e.from==='b'&&e.resource!=='Wasser');
+ assert.equal(first.length,3);assert.equal(next.length,3);assert.equal(first[1].start-first[0].start,150);assert.ok(first.every((e,i)=>next[i].start===e.end+160&&next[i].end-next[i].start===920));assert.equal(r.gain,0);
+});

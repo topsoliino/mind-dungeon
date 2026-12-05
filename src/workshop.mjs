@@ -1,10 +1,10 @@
 import {portDirection,crossedCells,extendRoute,strandStyles,validRoute,finishPortRoute} from './routing.mjs';
-import {impulseFrame,IMPULSE_TIMING as T} from './impulse.mjs';
+import {impulseFrame,IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {createWaterChannel,paintWaterChannel,channelFrame,waterEvents,waterArrival,channelPoint} from './water-channel.mjs?v=074';
 import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,urnState,placementLimit,canPlace,fieldKind,fieldCost,canAffordField} from './guild-model.mjs';
 import {project,portPoint,strandPoints,fitCamera,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs';
 import {originComponent} from './flow.mjs';
-import {produce} from './production.mjs';
+import {produce} from './production.mjs?v=075';
 import {resourceGlyph,transportPosition} from './resource-icons.mjs';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration} from './entity-art.mjs?v=062';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';

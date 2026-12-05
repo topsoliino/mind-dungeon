@@ -1,5 +1,5 @@
 // Visual transport preview only. Each reachable node/edge is visited once.
-export const IMPULSE_TIMING=Object.freeze({origin:220,hop:460,arrival:160,settle:210,feedback:450,fade:180});
+export const IMPULSE_TIMING=Object.freeze({origin:220,hop:460,resourceHop:920,arrival:160,settle:210,feedback:450,fade:180});
 export function planImpulse(guild,start='origin'){
  const nodes=new Set(guild.entities.map(n=>n.id));
  if(!nodes.has(start))return {nodes:[],edges:[],duration:0};
