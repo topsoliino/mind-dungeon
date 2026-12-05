@@ -198,3 +198,5 @@ Das ursprüngliche Glanz-SVG ist wieder aktiv. Bestehende Sternenhimmelkachel mi
 
 ## Kristallvorkommen · Atelier-Entwurf
 Freigegebene Illustration des übersättigten Sees: organische mineralische Uferkrusten, große Kristalle, altes kristallverkrustetes Boot, ornamentierte Kachel. Transparente WebP-Grafik (270×182). Separater Atelier-Renderer mit zwei gegenüberliegenden Anschlüssen, optionalen Wasserimpulsen, dezenten Facettenreflexen und Wellenringen; Standardvorschau Kristallvorkommen, Vergleich Gehölz. Noch keine Gameplay-Integration.
+
+Kristallvorkommen · zweite Atelier-Version: freigegebene vereinfachte Illustration mit großflächigen Kristallfacetten und klarer Bootssilhouette, transparentes WebP 270×208. Reflex- und Wellenursprünge an die neue Bildkomposition angepasst; Vergleichsentität Steinvorkommen. Vorherige Version bleibt als ungenutztes Asset erhalten. Keine Gameplay-Änderung.
