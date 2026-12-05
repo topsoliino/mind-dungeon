@@ -90,3 +90,8 @@
 
 #guild[data-level="1"] #guild-hud{background:#f8efd9ed;border-color:#b9a07970;box-shadow:0 2px 8px #67492b12}
 #guild[data-level="1"] #guild-hud #stability-hud strong{color:#70502a}
+
+/* Phase 10: open channel mouths, only compatible draft sockets show a current. */
+.channel-port [data-layer="port-current"]{animation:port-current 1.8s linear infinite}
+@keyframes port-current{to{stroke-dashoffset:-22}}
+@media(prefers-reduced-motion:reduce){.channel-port [data-layer="port-current"]{animation:none}}
