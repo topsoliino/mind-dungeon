@@ -9,7 +9,7 @@ export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,
 export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus','Kupfer','Fisch',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
- schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
+ schrank:{name:'Lager',description:'Lagert Ressourcen für diese Partie. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
  kupfermine:{name:'Kupfermine',description:'Erste Aktivierung: +5 Münzen.',inputs:1,outputs:1,rarity:2,amount:1},
  hauptstrasse:{name:'Hauptstraße',description:'Leitet ankommende Ressourcen direkt ins Lager und vergütet je Stück 1 Münze. Benötigt ein gebautes Lager.',inputs:1,outputs:1,rarity:2,amount:1},
  tempel:{name:'Tempel',description:'Erste Aktivierung: +1 Glanz, +1 Geistesblitz, +1 Münze. Sackgasse.',inputs:1,outputs:0,rarity:2,amount:1},
@@ -76,7 +76,7 @@ export function canUnlockField(g,lane,depth){return g.runStatus==='active'&&!g.p
 export function unlockField(raw,lane,depth){const g=normalizeGuild(raw);if(!canUnlockField(g,lane,depth))throw Error('Dieses Feld kann noch nicht freigeschaltet werden oder es fehlt 1 Glanz.');g.glanz-=FIELD_RULES.glanz.cost;g.unlockedFields.push(key(lane,depth));return g}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- const oldSchema=g.schema??0;g.schema=15;g.glanz=Number.isSafeInteger(g.glanz)&&g.glanz>=0?g.glanz:Math.min(Number.MAX_SAFE_INTEGER,count(g.fieldTokens?.fairy)+count(g.fieldTokens?.fact));delete g.fieldTokens;g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
+ const oldSchema=g.schema??0;g.schema=16;g.coins=count(g.coins);g.insights=count(g.insights);g.glanz=Number.isSafeInteger(g.glanz)&&g.glanz>=0?g.glanz:Math.min(Number.MAX_SAFE_INTEGER,count(g.fieldTokens?.fairy)+count(g.fieldTokens?.fact));delete g.fieldTokens;g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  // Shift the old board as one unit, keeping the previous topology intact.
  if(oldSchema<13&&entities.find(n=>n.id==='origin')?.lane===1){entities=entities.map(n=>({...n,lane:Number.isInteger(n.lane)?n.lane+1:n.lane}));if(Array.isArray(g.strands))g.strands=g.strands.map(s=>({...s,route:Array.isArray(s.route)?s.route.map(p=>[p[0]+1,p[1]]):s.route}));g.unlockedFields=g.unlockedFields.map(k=>{const [l,d]=k.split(':').map(Number);return key(l+1,d)})}

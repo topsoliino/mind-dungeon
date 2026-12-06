@@ -1,9 +1,18 @@
-import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=112';
+import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=113';
 import {normalizeCampaign,artifactGoal} from './campaign.mjs?v=104';
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function normalizeSave(raw){
  if(!raw)return null;const save={...raw,guild:normalizeGuild({...raw.guild,connectionMode:'adjacent'}),progress:copy(raw.progress??{})};
- const c=normalizeCampaign(save.progress.campaign);const legacyGold=raw.guild?.gold;if(Number.isSafeInteger(legacyGold)&&legacyGold>0){const balance=Number.isSafeInteger(c.coins)&&c.coins>=0?c.coins:0;c.coins=Math.min(Number.MAX_SAFE_INTEGER,balance+legacyGold);}c.runsStarted=Math.max(c.runsStarted,save.guild.runNumber);
+ const c=normalizeCampaign(save.progress.campaign);
+ // Legacy builds incorrectly credited run rewards to campaign. Carry the inseparable
+ // balance into the existing active/paused run once, never into another run.
+ const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+ if(save.guild.runStatus!=='ended'){
+  save.guild.coins=Math.min(Number.MAX_SAFE_INTEGER,save.guild.coins+count(c.coins)+count(raw.guild?.gold));
+  save.guild.insights=Math.min(Number.MAX_SAFE_INTEGER,save.guild.insights+count(c.insights));
+ }
+ delete c.coins;delete c.insights;
+ c.runsStarted=Math.max(c.runsStarted,save.guild.runNumber);
  save.progress.campaign=c;save.guild.level=c.level;save.guild.deckChanges=copy(c.deckChanges);
  if(save.guild.runStatus==='ended')recordEnd(save,save.guild.endReason??'manual');
  return save;
@@ -28,7 +37,7 @@ export function settleDrafts(raw){const s=normalizeSave(raw);if(!s)throw Error('
 export function applyRunPatch(raw,patch){
  const old=normalizeSave(raw);if(!old||old.guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');
  const s=normalizeSave({...old,...patch,progress:{...old.progress,...patch.progress,campaign:old.progress.campaign}});
- for(const [key,reward] of [['coins',patch.coinGain??0],['insights',patch.insightGain??0]]){if(!Number.isSafeInteger(reward)||reward<0)throw Error('Ungültiger Ressourcengewinn.');if(reward>0){if(s.guild.tick!==old.guild.tick+1)throw Error('Ressourcengewinn gehört nicht zu einem neuen Produktionstakt.');const previous=old.progress.campaign[key],balance=Number.isSafeInteger(previous)&&previous>=0?previous:0;s.progress.campaign[key]=Math.min(Number.MAX_SAFE_INTEGER,balance+reward);}}
+ for(const [key,reward] of [['coins',patch.coinGain??0],['insights',patch.insightGain??0]]){if(!Number.isSafeInteger(reward)||reward<0)throw Error('Ungültiger Ressourcengewinn.');if(reward>0){if(s.guild.tick!==old.guild.tick+1)throw Error('Ressourcengewinn gehört nicht zu einem neuen Produktionstakt.');const balance=old.guild[key];s.guild[key]=Math.min(Number.MAX_SAFE_INTEGER,balance+reward);}}
  if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason??'stability');
  if(patch.craftedArtifact)return settleDrafts({...s,...completeArtifact(s,patch.craftedArtifact)});
  return settleDrafts(s)
