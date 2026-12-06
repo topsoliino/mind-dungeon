@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {storageEffects,appendStorageEffects} from '../src/storage-effects.mjs';
+import {illustratedIcon} from '../src/resource-icons.mjs';
+const element=(tag,attrs={},text)=>({tag,attrs,text,children:[],append(...nodes){this.children.push(...nodes)},setAttribute(k,v){this.attrs[k]=v}});
+const svg=(tag,attrs={})=>element(tag,attrs);
+const dom=(tag,text,cls)=>element(tag,{class:cls},text);
+test('warehouse shows all five per-unit rewards from production rules',()=>{for(const [r,symbol,amount] of [['Holz','Resilienz',1],['Stein','Resilienz',2],['Kristall','Resilienz',4],['Kohle','Münzen',5],['Lehm','Geistesblitze',1]]){assert.deepEqual(storageEffects(r),[{symbol,amount}]);const item=dom('div',null,'focus-resource');item.append(dom('span','7','focus-resource-count'));assert.equal(appendStorageEffects(item,r,7,dom,svg),true);assert.equal(item.children[0].text,'7');assert.equal(item.children[1].text,'→');const pair=item.children[2].children[0];assert.deepEqual(pair.children[0].children[0],illustratedIcon(svg,symbol,{x:0,y:0,size:28}));assert.equal(pair.children[1].text,'+'+amount);assert.ok(item.attrs['aria-label'].includes('je Stück: +'+amount+' '+symbol));assert.ok(item.title.includes('bereits erhalten'))}});
+test('resources without rewards have no arrow or misleading effect',()=>{for(const r of ['Fisch','Kupfer','Keramik','Brot','unbekannt','toString']){const item=dom('div');assert.deepEqual(storageEffects(r),[]);assert.equal(appendStorageEffects(item,r,3,dom,svg),false);assert.equal(item.children.length,0);assert.equal(item.attrs['aria-label'],undefined)}});
+test('effect helpers do not mutate stock or credit rewards again',()=>{const stock=Object.freeze({Holz:4,Kohle:2});for(const [r,q] of Object.entries(stock))appendStorageEffects(dom('div'),r,q,dom,svg);assert.deepEqual(stock,{Holz:4,Kohle:2})});

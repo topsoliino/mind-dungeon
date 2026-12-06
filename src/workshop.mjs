@@ -6,6 +6,7 @@ import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} f
 import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCamera,springCamera,snapCamera,PAN_GAIN,SNAP_MS,EDGE_MS,BOARD_ART} from './board-camera.mjs?v=079';
 import {originComponent} from './flow.mjs?v=119';
 import {produce,PROCESSING_RECIPES} from './production.mjs?v=119';
+import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=120';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=112';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=119';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=118';
@@ -142,9 +143,10 @@ export class Workshop{
  if(n.type==='altar'){const a=this.guild().altar;for(const resource of a.selected){const rule=offeringRule(resource),line=dom('div',null,'focus-resource');line.append(dom('span',resource+': '+a.progress[resource]+'/'+rule.count+' · '+rule.reward));inventory.append(line)}return;}
  const entries=stockGlyphEntries(svg,{...n.stock,...(fish?{Fisch:(n.stock.Fisch??0)+1}:{})});
  if(!entries.length){inventory.append(dom('span',storage?'Lager leer':'Keine Ressourcen eingelagert','focus-stock-empty'));return}
+ if(storage&&entries.some(e=>storageEffects(e.resource).length))inventory.append(dom('span','Einlagerungsbonus je Stück','focus-stock-effect-caption'));
  for(const {resource,quantity,icon} of entries){
   const item=dom('div',null,'focus-resource');item.setAttribute('role','img');item.setAttribute('aria-label',quantity+' '+resource);item.title=resource==='Fisch'&&fish?'Fischvorrat · wird bei nächster Aktivierung freigesetzt':resource;
-  const amount=dom('span',String(quantity),'focus-resource-count');amount.setAttribute('aria-hidden','true');item.append(icon,amount);inventory.append(item);
+  const amount=dom('span',String(quantity),'focus-resource-count');amount.setAttribute('aria-hidden','true');item.append(icon,amount);if(storage)appendStorageEffects(item,resource,quantity,dom,svg);inventory.append(item);
  }
  }
  async emptyStorage(){if(this.busy||!this.focusOpen)return;const id=this.selected,g=this.guild(),n=g.entities.find(n=>n.id===id);if(!n||n.type!=='schrank'||!originComponent(g).has(id)||!Object.values(n.stock).some(v=>v>0))return;this.closeFocus();await this.openCard(id)}
