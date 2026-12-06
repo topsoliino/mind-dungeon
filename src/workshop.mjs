@@ -1,18 +1,18 @@
 import {portDirection,boardPortDirection,crossedCells,extendRoute,strandStyles,validRoute,finishPortRoute} from './routing.mjs?v=118';
 import {impulseFrame,IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {createWaterChannel,paintWaterChannel,channelFrame,waterEvents,waterArrival,channelPoint} from './water-channel.mjs?v=074';
-import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,incomingBuildEdges,hasBuildField,urnState,hasRemainingEntities,placementLimit,canPlace,visibleFieldKind,fieldCost,canAffordField,canUnlockField,unlockField} from './guild-model.mjs?v=119';
-import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs?v=119';
+import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,incomingBuildEdges,hasBuildField,urnState,hasRemainingEntities,placementLimit,canPlace,visibleFieldKind,fieldCost,canAffordField,canUnlockField,unlockField} from './guild-model.mjs?v=121';
+import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs?v=121';
 import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCamera,springCamera,snapCamera,PAN_GAIN,SNAP_MS,EDGE_MS,BOARD_ART} from './board-camera.mjs?v=079';
-import {originComponent} from './flow.mjs?v=119';
-import {produce,PROCESSING_RECIPES} from './production.mjs?v=119';
-import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=120';
+import {originComponent} from './flow.mjs?v=121';
+import {produce,PROCESSING_RECIPES} from './production.mjs?v=121';
+import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=121';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=112';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=119';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=118';
 import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=114';
 import {TOOLS,toolFind,fishAvailable,toolUrl} from './tool-rules.mjs?v=119';
-import {collectTool} from './guild-model.mjs?v=119';
+import {collectTool} from './guild-model.mjs?v=121';
 import {offeringRule} from './altar-rules.mjs';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
 import {shouldDismissFocus} from './focus-interaction.mjs?v=080';
@@ -143,7 +143,7 @@ export class Workshop{
  if(n.type==='altar'){const a=this.guild().altar;for(const resource of a.selected){const rule=offeringRule(resource),line=dom('div',null,'focus-resource');line.append(dom('span',resource+': '+a.progress[resource]+'/'+rule.count+' · '+rule.reward));inventory.append(line)}return;}
  const entries=stockGlyphEntries(svg,{...n.stock,...(fish?{Fisch:(n.stock.Fisch??0)+1}:{})});
  if(!entries.length){inventory.append(dom('span',storage?'Lager leer':'Keine Ressourcen eingelagert','focus-stock-empty'));return}
- if(storage&&entries.some(e=>storageEffects(e.resource).length))inventory.append(dom('span','Einlagerungsbonus je Stück','focus-stock-effect-caption'));
+ if(storage&&entries.some(e=>storageEffects(e.resource).length))inventory.append(dom('span','Einlagerungsbonus insgesamt','focus-stock-effect-caption'));
  for(const {resource,quantity,icon} of entries){
   const item=dom('div',null,'focus-resource');item.setAttribute('role','img');item.setAttribute('aria-label',quantity+' '+resource);item.title=resource==='Fisch'&&fish?'Fischvorrat · wird bei nächster Aktivierung freigesetzt':resource;
   const amount=dom('span',String(quantity),'focus-resource-count');amount.setAttribute('aria-hidden','true');item.append(icon,amount);if(storage)appendStorageEffects(item,resource,quantity,dom,svg);inventory.append(item);

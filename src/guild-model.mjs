@@ -1,7 +1,7 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=118';
 import {levelDeck} from './campaign.mjs?v=104';
-import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=111';
+import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=121';
 import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=119';
 import {normalizeAltar} from './altar-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
@@ -10,7 +10,7 @@ export const RULES={startingResilience:25,draftCost:2,correctCost:1,wrongCost:5,
 export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus','Kupfer','Fisch',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −1, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
- schrank:{name:'Lager',description:'Lagert Ressourcen für diese Partie. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
+ schrank:{name:'Lager',description:'Lagert Ressourcen für diese Partie. Holz +1, Stein +2, Kristall +4, Fisch +2 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
  kupfermine:{name:'Kupfermine',description:'Erste Aktivierung: +5 Münzen.',inputs:1,outputs:1,rarity:2,amount:1},
  hauptstrasse:{name:'Hauptstraße',description:'Leitet ankommende Ressourcen direkt ins Lager und vergütet je Stück 1 Münze. Benötigt ein gebautes Lager.',inputs:1,outputs:1,rarity:2,amount:1},
  tempel:{name:'Tempel',description:'Erste Aktivierung: +1 Glanz, +1 Geistesblitz, +1 Münze. Sackgasse.',inputs:1,outputs:0,rarity:2,amount:1},
