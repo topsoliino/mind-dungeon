@@ -1,4 +1,4 @@
-import {TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs?v=105';
+import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs?v=105';
 import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=105';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
@@ -7,7 +7,7 @@ import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
 import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
-import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=106';
+import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=107';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
@@ -24,7 +24,7 @@ function renderOne(stage,a,ms){
  const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0,...((MIRROR_ART[a.type]||a.type==='schrank')?{portEdges:rotatedPortEdges(a.type,Number($('mirror-rotation').value))}:a.type==='kristallvorkommen'?{portEdges:PORT_SHAPES.kristallvorkommen}:{})};let ports=[];
  if(spec){const q=project(0,0,false);for(const kind of ['in','out'])for(let i=0;i<(kind==='in'?spec.inputs:spec.outputs);i++){const p=portPoint(n,kind,i,false);ports.push({x:p.x-q.x,y:p.y-q.y,kind,index:i})}}else ports=[{x:-36,y:0,kind:'in',index:0},{x:36,y:0,kind:'out',index:0}];
  const options={el,g,time:ms,ports,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches};
- if(WOODLAND_ART[a.type])return drawWoodlandArt({...options,type:a.type,ports:woodlandPorts(a.type)});
+ if(WOODLAND_ART[a.type])return drawWoodlandArt({...options,type:a.type,ports:woodlandPorts(a.type,Number($('mirror-rotation').value),GRID.half)});
  if(a.type==='schrank')return drawStorageArt({...options,resource:$('storage-resource').value||'Holz'});
  if(MIRROR_ART[a.type])return drawMirrorArt({...options,type:a.type});
  if(a.type==='kristallvorkommen')return drawCrystalArt(options);
@@ -47,7 +47,7 @@ function renderOne(stage,a,ms){
 function draw(){
  const a=selected(),compare=$('compare').checked,other=assets.get($('compare-entity').value),t=Math.max(0,Math.min(1,time/duration(a)));
  $('storage-resource-label').hidden=!(a.type==='schrank'||(compare&&other.type==='schrank'));
- $('mirror-rotation-label').hidden=!(MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(MIRROR_ART[other.type]||other.type==='schrank')));
+ $('mirror-rotation-label').hidden=!(WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(WOODLAND_ART[other.type]||MIRROR_ART[other.type]||other.type==='schrank')));
  $('asset-info').textContent=a.status+' · '+a.description;
  $('recipe-info').textContent=a.craft?craftPreviewRecipe(a.type):a.farm?recipeText(FARM_RECIPES[a.type]):TYPES[a.type]?.description??'';
  $('zoom-value').textContent=$('zoom').value+' %';$('scrub').value=String(Math.round(t*1000));$('time-value').textContent=(time/1000).toFixed(2)+' s / '+(duration(a)/1000).toFixed(2)+' s';
