@@ -4,6 +4,7 @@ export const ROUTE_GRID={lanes:5,depths:9,step:150,half:36};
 const R=ROUTE_GRID,dirs=[{l:0,d:1},{l:1,d:0},{l:0,d:-1},{l:-1,d:0}];
 export const rotations=[0,90,180,270];
 export function portDirection(n,kind,index=0){
+ if(['schrank','tempel'].includes(n.type)&&(kind!=='in'||index!==0))return null;
  const f=FARM_RECIPES[n.type];
  const inputs=f?Object.keys(f.inputs).length:['schrank','spiegel2','spiegel3','waage','waageZ','koehlerei','kupfermine','hauptstrasse','tempel','altar','fischgrund'].includes(n.type)?1:0;
  if(Array.isArray(n.portEdges)){const edge=n.portEdges[(kind==='in'?0:inputs)+index];return dirs[edge]??null;}
