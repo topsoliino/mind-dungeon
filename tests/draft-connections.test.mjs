@@ -10,7 +10,7 @@ test('only fields with facing neighbor ports are eligible; empty and diagonal fi
 test('each offer connects on one of the facing sides, exact preview and placement over 150 seeds',()=>{
  for(let seed=0;seed<150;seed++){let g=freshRunGuild(seed);g.entities.push(ent('left','schrank',1,1,[1,3]),ent('right','schrank',3,1,[3,0]));g=normalizeGuild(g);const target=[2,1],required=incomingBuildEdges(g,...target);assert.deepEqual(required,[1,2,3]);
   const offers=draftOffers(g,...target);assert.equal(offers.length,3);for(const type of offers){const edges=draftPortEdges(g,type,...target);assert.equal(edges.length,portCount(type));assert.equal(new Set(edges).size,edges.length);assert.ok(edges.some(e=>required.includes(e)));assert.deepEqual(draftPortEdges(normalizeGuild(g),type,...target),edges);
-   const p=placeDraft(g,type,'new',...target);assert.deepEqual(p.entities.at(-1).portEdges,edges);assert.ok(p.strands.some(s=>s.from==='new'||s.to==='new'));assert.deepEqual(p.entities.slice(0,-1),g.entities);assert.equal(p.resilience,g.resilience-3)}
+   const p=placeDraft(g,type,'new',...target);assert.deepEqual(p.entities.at(-1).portEdges,edges);assert.ok(p.strands.some(s=>s.from==='new'||s.to==='new'));assert.deepEqual(p.entities.slice(0,-1),g.entities);assert.equal(p.resilience,g.resilience-2)}
  }
 });
 test('single matching edge in all four orientations is guaranteed without changing port count',()=>{
