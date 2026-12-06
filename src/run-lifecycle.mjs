@@ -1,4 +1,4 @@
-import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=104';
+import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=105';
 import {normalizeCampaign,artifactGoal} from './campaign.mjs?v=104';
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function normalizeSave(raw){
@@ -28,8 +28,7 @@ export function settleDrafts(raw){const s=normalizeSave(raw);if(!s)throw Error('
 export function applyRunPatch(raw,patch){
  const old=normalizeSave(raw);if(!old||old.guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');
  const s=normalizeSave({...old,...patch,progress:{...old.progress,...patch.progress,campaign:old.progress.campaign}});
- const coins=patch.coinGain??0;if(!Number.isSafeInteger(coins)||coins<0)throw Error('Ungültiger Münzgewinn.');
- if(coins>0){if(s.guild.tick!==old.guild.tick+1)throw Error('Münzgewinn gehört nicht zu einem neuen Produktionstakt.');const previous=old.progress.campaign.coins;const balance=Number.isSafeInteger(previous)&&previous>=0?previous:0;s.progress.campaign.coins=Math.min(Number.MAX_SAFE_INTEGER,balance+coins);}
+ for(const [key,reward] of [['coins',patch.coinGain??0],['insights',patch.insightGain??0]]){if(!Number.isSafeInteger(reward)||reward<0)throw Error('Ungültiger Ressourcengewinn.');if(reward>0){if(s.guild.tick!==old.guild.tick+1)throw Error('Ressourcengewinn gehört nicht zu einem neuen Produktionstakt.');const previous=old.progress.campaign[key],balance=Number.isSafeInteger(previous)&&previous>=0?previous:0;s.progress.campaign[key]=Math.min(Number.MAX_SAFE_INTEGER,balance+reward);}}
  if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason??'stability');
  if(patch.craftedArtifact)return settleDrafts({...s,...completeArtifact(s,patch.craftedArtifact)});
  return settleDrafts(s)

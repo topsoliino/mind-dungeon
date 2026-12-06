@@ -1,4 +1,4 @@
-import {GRID,TYPES} from './guild-model.mjs?v=104';
+import {GRID,TYPES} from './guild-model.mjs?v=105';
 import {portDirection,boardPortDirection,autoRoute,routeGeometry,previewGeometry} from './routing.mjs?v=104';
 export function project(lane,depth,portrait){const a=lane*GRID.step,b=depth*GRID.step;return portrait?{x:a,y:-b}:{x:b,y:a}}
 export function unproject(x,y,portrait){return {lane:Math.round((portrait?x:y)/GRID.step),depth:Math.round((portrait?-y:x)/GRID.step)}}

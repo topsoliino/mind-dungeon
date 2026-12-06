@@ -5,7 +5,7 @@ import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
-import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=104';
+import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=105';
 export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
 export function gameSourceArt(type,level=1){return (type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}

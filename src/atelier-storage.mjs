@@ -1,6 +1,6 @@
 // Atelier wrapper for the shared approved storage sprite.
-import {STORAGE_ART,storageFrame,drawStorageVisual} from './storage-motion.mjs?v=104';
-export {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,STORAGE_COLOR_MATRIX,storageFrame,storageLidMatrix} from './storage-motion.mjs?v=104';
+import {STORAGE_ART,storageFrame,drawStorageVisual} from './storage-motion.mjs?v=105';
+export {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,STORAGE_COLOR_MATRIX,storageFrame,storageLidMatrix} from './storage-motion.mjs?v=105';
 function line(el,g,a,b,classes,attrs={}){for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls,...attrs}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
 export function drawStorageArt({el,g,time=0,ports=[],resource='Holz',showPorts=true,showStrands=true,showParticles=true,reduced=false}){

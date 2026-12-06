@@ -1,29 +1,33 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=104';
 import {levelDeck} from './campaign.mjs?v=104';
-import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=104';
+import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=105';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:45,sourceStock:12};
 export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
- schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen. Kann gezielt geleert werden.',inputs:1,outputs:1,rarity:1,amount:8},
+ schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Kann gezielt geleert werden.',inputs:1,outputs:1,rarity:1,amount:8},
  koehlerei:{name:'Köhlerei',description:'Lagert bis zu 2 Holz. 2 Holz → 1 Kohle. Kohle bringt im Lager 5 Münzen.',inputs:1,outputs:1,rarity:2,amount:4},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2,rarity:1,amount:7},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
  quelleX:{name:'Wildgetreide',description:'12 Ähren Vorrat; erzeugt 1 Ähre je Produktionstakt.',inputs:0,outputs:2,resource:'Ähren',rarity:1,amount:2},
  quelleY:{name:'Flachswiese',description:'12 Flachs Vorrat; erzeugt 1 Flachs je Produktionstakt.',inputs:0,outputs:2,resource:'Flachs',rarity:2,amount:4},
- quelleZ:{name:'Lehmgrube',description:'12 Lehm Vorrat; erzeugt 1 Lehm je Produktionstakt.',inputs:0,outputs:2,resource:'Lehm',rarity:5,amount:2},
+ quelleZ:{name:'Lehmgrube',description:'3 Lehm Vorrat; liefert je Produktionstakt 1 Lehm. Im Lager +1 Geistesblitz.',inputs:0,outputs:2,resource:'Lehm',rarity:2,amount:1},
  waage:{name:'Waage',description:'Vorläufiges Waagenrezept: 3 Wasser → 1 Flachs.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'Wasser',to:'Flachs',cost:3}},
  waageZ:{name:'Resonanzwaage',description:'Vorläufiges Waagenrezept: 3 Flachs → 1 Lehm.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Flachs',to:'Lehm',cost:3}},
- gehoelz:{name:'Gehölz',description:'12 Holz Vorrat; liefert bei Wasserzufluss 1 Holz.',inputs:0,outputs:2,resource:'Holz',rarity:1,amount:8},
+ gehoelz:{name:'Gehölz',description:'4 Holz Vorrat; liefert bei Wasserzufluss 1 Holz.',inputs:0,outputs:2,resource:'Holz',rarity:1,amount:8},
  steinvorkommen:{name:'Steinvorkommen',description:'12 Stein Vorrat; liefert bei Wasserzufluss 1 Stein.',inputs:0,outputs:2,resource:'Stein',rarity:1,amount:7},
  kristallvorkommen:{name:'Kristallvorkommen',description:'12 Kristalle Vorrat; liefert bei Wasserzufluss 1 Kristall.',inputs:0,outputs:2,resource:'Kristall',rarity:3,amount:4},
  humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
 // Physical port count is fixed by the entity's functional slots.
+// Single-copy cards; removal never returns a used card.
+for(const type of Object.values(TYPES))if(type.amount>0)type.amount=1;
+export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,quelleZ:3});
+export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
 export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2,0],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
@@ -77,7 +81,7 @@ export function normalizeGuild(raw={}){
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:GRID.depths-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [2,1,3,0,4]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
-  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,RULES.sourceStock):RULES.sourceStock;
+  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)):sourceCapacity(type);
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
  // Legacy free-position test networks are mapped to cells; retain valid links only.
@@ -118,8 +122,9 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,100),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
+export function hasRemainingEntities(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).some(type=>remaining(g,type)>0)}
 export function urnState(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).map(type=>[type,deckSpec(g,type)]).filter(([,s])=>s.amount>0).map(([type,s])=>({type,rarity:s.rarity,amount:s.amount,remaining:remaining(g,type),eligible:s.rarity<=g.rank}))}
 export function placementLimit(raw){return Math.min(GRID.depths,normalizeGuild(raw).rank+1)}
 // The required edge is expressed in the new cell's coordinates, not its neighbor's.
@@ -154,7 +159,7 @@ export function draftRotation(raw,type,lane,depth){
  const first=rotations[Math.floor(rng()*4)];return choices.includes(first)?first:choices[Math.floor(rng()*choices.length)];
 }
 export function draftPortEdges(raw,type,lane,depth){const rotation=draftRotation(raw,type,lane,depth);return rotation===null?[]:rotatedPortEdges(type,rotation)}
-export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type,lane,depth),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:RULES.sourceStock}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
+export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type,lane,depth),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:sourceCapacity(type)}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;g.rank=Math.max(g.rank,depth+1);g.draftIndex++;spendResilience(g,RULES.draftCost);return g}
 export function spendResilience(g,points){g.resilience=Math.max(0,g.resilience-points);if(g.resilience===0){g.runStatus='ended';g.endReason='resilience';g.pendingActivation=null}return g}
 // No draft credits or rejection penalty: free fields may be inspected or left unbuilt.
 export function resolveBlockedDrafts(raw){return normalizeGuild(raw)}
