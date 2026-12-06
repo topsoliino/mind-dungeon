@@ -5,7 +5,7 @@ const isActive=e=>e!==null&&e!==undefined&&e!==''&&(!(typeof e==='object')||(e.a
 const toolItem=e=>e&&typeof e==='object'&&['tool','werkzeug','tools'].includes(String(e.type??e.category??e.kind??'').toLowerCase());
 export function guildOverview(g,campaign){
  const c=campaign??{},followers=list(c.employees).filter(e=>e!=null&&e!==''),tools=Array.isArray(c.tools)?c.tools:list(c.items).filter(toolItem);
- return {resilience:count(g?.resilience),coins:count(c.coins),insights:count(c.insights),followers:followers.length,activeFollowers:followers.filter(isActive),tools,glanz:count(g?.glanz)};
+ return {resilience:count(g?.resilience),coins:count(c.coins),insights:count(c.insights),followers:followers.length,activeFollowers:followers.filter(isActive),tools,glanz:count(g?.glanz),gold:count(g?.gold)};
 }
 export function guildEntryLabel(entry,fallback){
  if(typeof entry==='string')return entry.trim()||fallback;

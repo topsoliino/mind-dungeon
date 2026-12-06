@@ -1,10 +1,10 @@
 // Atelier wrapper for the shared approved storage sprite.
-import {STORAGE_ART,storageFrame,drawStorageVisual} from './storage-motion.mjs?v=105';
-export {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,STORAGE_COLOR_MATRIX,storageFrame,storageLidMatrix} from './storage-motion.mjs?v=105';
+import {STORAGE_ART,storageFrame,drawStorageVisual} from './storage-motion.mjs?v=111';
+export {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,STORAGE_COLOR_MATRIX,storageFrame,storageLidMatrix} from './storage-motion.mjs?v=111';
 function line(el,g,a,b,classes,attrs={}){for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls,...attrs}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
 export function drawStorageArt({el,g,time=0,ports=[],resource='Holz',showPorts=true,showStrands=true,showParticles=true,reduced=false}){
- const frame=storageFrame(time,reduced),{t,state}=frame,w=104;
+ const frame=storageFrame(time,reduced),{t}=frame,state=t>=1560?'Idle':frame.state,w=104;
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8,y:dy*8},outside:{x:dx*132,y:dy*112}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line'],{'data-storage-port':p.kind});if(!reduced){if(p.kind==='in'&&t<400)pulse(el,g,outside,inside,t/400);if(p.kind==='out'&&t>=1560)pulse(el,g,inside,outside,(t-1560)/540)}}
 

@@ -8,17 +8,17 @@ export const WOODLAND_ART=Object.freeze({
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},bell=t=>Math.sin(Math.PI*clamp(t));
 let serial=0;
 export function woodlandFrame(type,ms){const a=WOODLAND_ART[type],t=Math.max(0,Math.min(a.duration,Number.isFinite(ms)?ms:0)),phase=clamp((t-a.workStart)/(a.workEnd-a.workStart));return {t,phase,active:t>a.workStart&&t<a.workEnd,state:t===0||t===a.duration?'Idle':t<a.workStart?'Input · Wasserzufluss':t<a.workEnd?'Aktivierung · '+a.action:'Output · Wasserimpuls'}}
-// Same opposite, cardinal sockets as a warehouse. Art remains upright on all rotations.
-export function woodlandPorts(type,rotation=0,half=36){const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return ['in','out'].map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
+// Cardinal sockets; temple is a dead end. Art remains upright on all rotations.
+export function woodlandPorts(type,rotation=0,half=36){const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return (type==='tempel'?['in']:['in','out']).map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
 const line=(el,g,a,b,classes)=>{for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls}))};
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
-export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35}){
+export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true}){
  const art=WOODLAND_ART[type],f=woodlandFrame(type,time),w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,s=w/104,point=(u,v)=>({x:x+w*u,y:y+h*v});
  const t=f.t,p=reduced?.5:f.phase,a=f.active?bell(p):0,uid='woodland-'+(++serial);
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<art.workStart)pulse(el,g,outside,inside,t/art.workStart);if(p.kind==='out'&&t>=art.workEnd)pulse(el,g,inside,outside,(t-art.workEnd)/(art.duration-art.workEnd))}}
  g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.14,'pointer-events':'none'}));
- const href=new URL('../assets/memento/agrar/sources/'+art.file,import.meta.url).href,attrs={href,x,y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none'};
+ const href=new URL('../assets/memento/agrar/sources/'+(game?art.gameFile:art.file),import.meta.url).href,attrs={href,x,y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none'};
  // Never cut a hole in the painting; every animated layer is softly blended original pixels.
  g.append(el('image',{...attrs,'data-layer':'woodland-art'}));
  if(a>0){const defs=el('defs'),gradient=el('radialGradient',{id:uid+'-feather'});for(const [offset,op] of [['0%',1],['38%',.98],['70%',.5],['100%',0]])gradient.append(el('stop',{offset,'stop-color':'white','stop-opacity':op}));defs.append(gradient);g.append(defs);let count=0;
@@ -64,5 +64,5 @@ export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),show
   }
  }
  if(showPorts)for(const {p} of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:4.5*s,class:'port connected','data-port-kind':p.kind}));
- g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));return f.state;
+ if(showCaption)g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));return f.state;
 }
