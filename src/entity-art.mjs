@@ -4,10 +4,13 @@ import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
-export function gameSourceArt(type,level=1){return MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
+import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=103';
+export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
+export function gameSourceArt(type,level=1){return (type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}
 export function gameFarmArt(type){return FARM_MOTION[type]??FARM_ART[type]}
 export function createGameSource(el,art,options={}){
+ if(art===STORAGE_ART)return createStorageSprite(el,options);
  if(art.motion==='forest'){const s=createForestSprite(el,{width:82,bottom:34,...options});return {...s,art,kind:'forest',lastGamePhase:undefined};}
  return createSourceSprite(el,art,options);
 }
@@ -19,6 +22,7 @@ export function createGameFarm(el,type,{width=82,bottom=34}={}){
 }
 export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(['crystal','mirror'].includes(sprite.art?.effect)?sprite.art.workDuration:420),reduced)}
 export function updateGameSource(sprite,phase,reduced=false){
+ if(sprite.kind==='storage')return;
  if(sprite.kind!=='forest')return updateSourceSprite(sprite,phase,reduced);
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
  sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;updateForestSprite(sprite,phase,{reduced});
@@ -33,5 +37,6 @@ export function updateGameFarm(sprite,crafts,id,elapsed,reduced=false){
 export function gamePulseDuration(plan,entities,reduced=false){
  if(reduced)return plan.duration;
  const durations=new Map(entities.filter(n=>MIRROR_ART[n.type]||(n.remaining>0&&['gehoelz','kristallvorkommen'].includes(n.type))).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
- return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)).map(n=>n.at+durations.get(n.id)));
+ const receipts=storageDepositSchedule(plan,entities);
+ return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)).map(n=>n.at+durations.get(n.id)),...[...receipts.values()].map(b=>b.at(-1).end));
 }
