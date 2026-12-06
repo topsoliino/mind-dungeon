@@ -1,9 +1,9 @@
 // Phase 05: texture-based animation of the original paintings. Preview only.
 export const WOODLAND_ART=Object.freeze({
- kupfermine:{name:'Kupfermine',file:'kupfermine-atelier.webp',width:164,height:154,duration:2600,workStart:440,workEnd:2040,action:'Lore rollt an · Kupfer reflektiert das Licht',description:'Originaltextur, gedämpfter Lorenstoß und warmes Licht aus der Mine.'},
- hauptstrasse:{name:'Hauptstraße',file:'hauptstrasse-atelier.webp',width:164,height:137,duration:2000,workStart:380,workEnd:1520,action:'Licht streicht über den Weg',description:'Weicher Lichtlauf auf dem gemalten Weg; reguläre, drehbare Wasseranschlüsse.'},
- tempel:{name:'Tempel',file:'tempel-atelier.webp',width:157,height:164,duration:2800,workStart:480,workEnd:2200,action:'Kristall erwacht · Tempellicht breitet sich aus',description:'Sanfte Bewegung des gemalten Kristalls, zeitversetztes Licht in Fenstern und Dach.'},
- altar:{name:'Altar',file:'altar-atelier.webp',width:164,height:162,duration:2600,workStart:440,workEnd:2040,action:'Lichtschleier steigen aus der Schale',description:'Der gemalte Dunst bewegt sich, Licht wandert über die Runen, Kerzen reagieren.'}
+ kupfermine:{name:'Kupfermine',file:'kupfermine-hd.webp',width:656,height:616,gameFile:'kupfermine-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Lore rollt an · Kupfer reflektiert das Licht',description:'Originaltextur, gedämpfter Lorenstoß und warmes Licht aus der Mine.'},
+ hauptstrasse:{name:'Hauptstraße',file:'hauptstrasse-hd.webp',width:656,height:548,gameFile:'hauptstrasse-atelier.webp',duration:2000,workStart:380,workEnd:1520,action:'Licht streicht über den Weg',description:'Weicher Lichtlauf auf dem gemalten Weg; reguläre, drehbare Wasseranschlüsse.'},
+ tempel:{name:'Tempel',file:'tempel-hd.webp',width:628,height:656,gameFile:'tempel-atelier.webp',duration:2800,workStart:480,workEnd:2200,action:'Kristall erwacht · Tempellicht breitet sich aus',description:'Sanfte Bewegung des gemalten Kristalls, zeitversetztes Licht in Fenstern und Dach.'},
+ altar:{name:'Altar',file:'altar-hd.webp',width:656,height:648,gameFile:'altar-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Lichtschleier steigen aus der Schale',description:'Der gemalte Dunst bewegt sich, Licht wandert über die Runen, Kerzen reagieren.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},bell=t=>Math.sin(Math.PI*clamp(t));
 let serial=0;
