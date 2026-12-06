@@ -214,3 +214,5 @@ Die abgenommenen Spiegelgrafiken und lokalen Lichtreflexe werden im Spielfeld, i
 
 ## Lager · Atelier
 Freigegebene Illustration der Waldkiste auf Holzdielen, ohne Laterne, Sackmotiv oder Kristalle. Transparentes WebP 220×209 (8734 Byte). Statische Illustration unabhängig von Anschlussrotation; Input/Output-Wasserimpulse und beispielhafte Einlagerung von Holz mit bestehendem Ressourcenpiktogramm. Kein automatischer Ressourcenabfluss; Gameplay und Lagerlogik bleiben unverändert. Nur Atelier bis zur Freigabe.
+
+Lager · Animationsrevision (nur Atelier): bestehendes WebP als statischer Hintergrund und ausgeschnittene Deckel-/Kistenebene. 0–400 ms Wasserankunft, 400–700 Öffnen, 650–1050 Ressourceneinflug, 1050–1200 Schließen, 1200–1550 gedämpftes Wackeln der Kiste. Scharnierprojektionsmatrix, statische Umgebung, auswählbare Ressourcenpiktogramme, reduzierte Bewegung ohne Wackeln. Keine Gameplay-Freigabe.
