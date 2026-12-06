@@ -7,7 +7,7 @@ import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
 import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
-import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=108';
+import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=109';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
