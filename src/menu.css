@@ -167,3 +167,5 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 @keyframes hud-delta{0%{opacity:0;transform:translate(-50%,2px)}15%,60%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
 @media(prefers-reduced-motion:reduce){.hud-delta{animation:hud-delta-still 850ms linear both}}
 @keyframes hud-delta-still{0%,80%{opacity:1}100%{opacity:0}}
+
+:root[data-motion='reduce'] .hud-delta{animation:hud-delta-still 850ms linear both}
