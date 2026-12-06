@@ -31,12 +31,12 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
   if(n.type==='schrank'){if(fromStorage)return false;store(n,r,at,visualAt);return true}
   if(n.type==='hauptstrasse'&&!fromStorage){
    const warehouse=g.entities.filter(e=>e.type==='schrank').sort((a,b)=>a.id.localeCompare(b.id))[0];
-   if(warehouse){const end=visualAt+T.resourceHop;store(warehouse,r,at,end);coinGain++;transfers.push({from:n.id,to:warehouse.id,resource:r,start:visualAt,end});return true}
+   if(warehouse){const end=visualAt+T.resourceHop;store(warehouse,r,at,end);coinGain++;transfers.push({from:n.id,to:warehouse.id,resource:r,start:visualAt,end,coins:1});return true}
   }
   if(n.type==='altar'&&altarNeeds(g,r)){
    const rule=offeringRule(r);g.altar.progress[r]++;const completed=g.altar.progress[r]===rule.count;sacrifices.push({id:n.id,resource:r,at:visualAt,completed});
    if(completed){rewards.push({id:n.id,at:visualAt,offering:r,label:rule.reward});switch(r){
-    case 'Holz':coinGain+=5;break;
+    case 'Holz':coinGain+=5;rewards.at(-1).coins=5;break;
     case 'Stein':g.bonusCards.kristallvorkommen++;break;
     case 'Kristall':g.resilience=15;break;
     case 'Lehm':add(created,'Lehm',4);for(let i=0;i<4;i++)sendFrom(n.id,'Lehm',at+i*40,null,new Set(),false,null,visualAt+i*40);break;

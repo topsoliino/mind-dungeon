@@ -24,7 +24,7 @@ export const TYPES={
  waage:{name:'Waage',description:'Vorläufiges Waagenrezept: 3 Wasser → 1 Flachs.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'Wasser',to:'Flachs',cost:3}},
  waageZ:{name:'Resonanzwaage',description:'Vorläufiges Waagenrezept: 3 Flachs → 1 Lehm.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Flachs',to:'Lehm',cost:3}},
  gehoelz:{name:'Gehölz',description:'4 Holz Vorrat; liefert bei Wasserzufluss 1 Holz.',inputs:0,outputs:2,resource:'Holz',rarity:1,amount:8},
- steinvorkommen:{name:'Steinvorkommen',description:'12 Stein Vorrat; liefert bei Wasserzufluss 1 Stein.',inputs:0,outputs:2,resource:'Stein',rarity:1,amount:7},
+ steinvorkommen:{name:'Steinvorkommen',description:'4 Stein Vorrat; liefert bei Wasserzufluss 1 Stein.',inputs:0,outputs:2,resource:'Stein',rarity:1,amount:7},
  kristallvorkommen:{name:'Kristallvorkommen',description:'12 Kristalle Vorrat; liefert bei Wasserzufluss 1 Kristall.',inputs:0,outputs:2,resource:'Kristall',rarity:3,amount:4},
  humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
@@ -32,7 +32,7 @@ export const TYPES={
 // Physical port count is fixed by the entity's functional slots.
 // Single-copy cards; removal never returns a used card.
 for(const type of Object.values(TYPES))if(type.amount>0)type.amount=1;
-export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,quelleZ:3});
+export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3});
 export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.

@@ -13,8 +13,9 @@ export function gameSourceArt(type,level=1){return WOODLAND_GAME[type]?? (type==
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}
 export function gameFarmArt(type){return (type==='koehlerei'?CRAFT_ART[type]:null)??FARM_MOTION[type]??FARM_ART[type]}
 export function createGameSource(el,art,options={}){
- if(art.effect==='woodland'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'woodland',width:options.width??82,bottom:options.bottom??34,lastGamePhase:undefined};updateGameSource(sprite,null);return sprite;}
+ if(art.effect==='woodland'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'woodland',width:options.width??82,bottom:options.bottom??34,lastGamePhase:undefined,focus:!!options.focus};updateGameSource(sprite,null);return sprite;}
  if(art===STORAGE_ART)return createStorageSprite(el,options);
+ if(options.focus&&['kristallvorkommen-balanced.webp','spiegel2-ornament.webp','spiegel3-ornament.webp'].includes(art.file))return createSourceSprite(el,{...art,file:art.file.replace('.webp','-hd.webp')},options);
  if(art.motion==='forest'){const s=createForestSprite(el,{width:82,bottom:34,...options});return {...s,art,kind:'forest',lastGamePhase:undefined};}
  return createSourceSprite(el,art,options);
 }
@@ -28,7 +29,7 @@ export function createGameFarm(el,type,{width=82,bottom=34}={}){
 export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(['crystal','mirror','woodland'].includes(sprite.art?.effect)?sprite.art.workDuration:420),reduced)}
 export function updateGameSource(sprite,phase,reduced=false){
  if(sprite.kind==='storage')return;
- if(sprite.kind==='woodland'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawWoodlandArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:true,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
+ if(sprite.kind==='woodland'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawWoodlandArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:!sprite.focus,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
  if(sprite.kind!=='forest')return updateSourceSprite(sprite,phase,reduced);
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
  sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;updateForestSprite(sprite,phase,{reduced});
