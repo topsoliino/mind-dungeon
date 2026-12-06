@@ -211,3 +211,6 @@ Freigegebene asymmetrische, flache Spiegelflächen auf ornamentierten Sandsteink
 
 ## Doppel- und Tripelspiegel · Gameplay-Freigabe
 Die abgenommenen Spiegelgrafiken und lokalen Lichtreflexe werden im Spielfeld, in der Bauauswahl, im Fokusmodus und im Atelier gemeinsam verwendet. 1080 ms visuelle Aktivierung ab Wasserankunft, ohne Drehung der Kachel; bestehende Stränge und Wassertransport bleiben unverändert. Auch ältere Spielstände verwenden die neuen Grafiken. Nur die visuelle Laufzeit darf sich verlängern, die Produktion und Anschlusslogik bleiben unverändert.
+
+## Lager · Atelier
+Freigegebene Illustration der Waldkiste auf Holzdielen, ohne Laterne, Sackmotiv oder Kristalle. Transparentes WebP 220×209 (8734 Byte). Statische Illustration unabhängig von Anschlussrotation; Input/Output-Wasserimpulse und beispielhafte Einlagerung von Holz mit bestehendem Ressourcenpiktogramm. Kein automatischer Ressourcenabfluss; Gameplay und Lagerlogik bleiben unverändert. Nur Atelier bis zur Freigabe.
