@@ -1,4 +1,4 @@
-import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=118';
+import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=119';
 import {normalizeCampaign,artifactGoal} from './campaign.mjs?v=104';
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function normalizeSave(raw){

@@ -169,3 +169,19 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 @keyframes hud-delta-still{0%,80%{opacity:1}100%{opacity:0}}
 
 :root[data-motion='reduce'] .hud-delta{animation:hud-delta-still 850ms linear both}
+
+/* Found tools lie directly on the focused illustration; tap the object, not a menu button. */
+.focus-tool-find{cursor:pointer;outline:none}
+.focus-tool-find .tool-ground-shadow{fill:#2c2118;opacity:.25}
+.focus-tool-find .tool-find-hint{fill:#f4d18c;opacity:.1;stroke:#e6c087;stroke-width:1;stroke-opacity:.55}
+.focus-tool-find:hover .tool-find-hint,.focus-tool-find:focus-visible .tool-find-hint{opacity:.42}
+.focus-tool-find image{filter:drop-shadow(0 1px 1.5px #34281788)}
+.guild-tool-entry{border-bottom:1px solid var(--line);font-size:.85rem}
+.guild-tool-entry summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:5px 2px;list-style:none}
+.guild-tool-entry summary::-webkit-details-marker{display:none}
+.guild-tool-entry summary img{width:37px;height:37px;object-fit:contain}
+.guild-tool-entry summary::after{content:'›';margin-left:auto;font-size:1.2rem;opacity:.6}
+.guild-tool-entry[open] summary::after{transform:rotate(90deg)}
+.guild-tool-description{padding:0 6px 9px 45px;line-height:1.4}
+.guild-tool-description p{margin:0 0 5px}
+.guild-tool-description small{font-size:.73rem}
