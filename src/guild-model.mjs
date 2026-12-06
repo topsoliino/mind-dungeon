@@ -1,14 +1,15 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=083';
-import {levelDeck} from './campaign.mjs';
-import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs';
+import {levelDeck} from './campaign.mjs?v=104';
+import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=104';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:45,sourceStock:12};
 export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
- schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz. Kann gezielt geleert werden.',inputs:1,outputs:1,rarity:1,amount:8},
+ schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen. Kann gezielt geleert werden.',inputs:1,outputs:1,rarity:1,amount:8},
+ koehlerei:{name:'Köhlerei',description:'Lagert bis zu 2 Holz. 2 Holz → 1 Kohle. Kohle bringt im Lager 5 Münzen.',inputs:1,outputs:1,rarity:2,amount:4},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2,rarity:1,amount:7},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
  quelleX:{name:'Wildgetreide',description:'12 Ähren Vorrat; erzeugt 1 Ähre je Produktionstakt.',inputs:0,outputs:2,resource:'Ähren',rarity:1,amount:2},
@@ -25,14 +26,14 @@ export const TYPES={
 // Physical port count is fixed by the entity's functional slots.
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
-export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2,0],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
 export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
 function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 // Legacy resource aliases are accepted only at the save boundary.
-const LEGACY_RESOURCES=Object.freeze({X:'Wasser',Y:'Flachs',Z:'Lehm',Rohholz:'Holz',Feldstein:'Stein'});
+const LEGACY_RESOURCES=Object.freeze({X:'Wasser',Y:'Flachs',Z:'Lehm',Rohholz:'Holz',Feldstein:'Stein',Holzkohle:'Kohle'});
 export function normalizeStock(raw={}){const stock={};for(const [r,v] of Object.entries(raw??{})){const name=Object.hasOwn(LEGACY_RESOURCES,r)?LEGACY_RESOURCES[r]:r;if(RESOURCE_TYPES.includes(name))stock[name]=(stock[name]??0)+count(v)}return stock}
 const key=(lane,depth)=>lane+':'+depth;
 export function validCell(lane,depth){return Number.isInteger(lane)&&lane>=0&&lane<GRID.lanes&&Number.isInteger(depth)&&depth>=0&&depth<GRID.depths}

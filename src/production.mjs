@@ -1,13 +1,13 @@
-import {normalizeGuild,TYPES} from './guild-model.mjs?v=084';
+import {normalizeGuild,TYPES} from './guild-model.mjs?v=104';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
-import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES} from './resource-rules.mjs';
+import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES} from './resource-rules.mjs?v=104';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
 const BASIC=new Set(BASIC_RESOURCES);
 import {waterNetwork} from './flow.mjs';
 export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
- const {by,distance,queue,downstream}=waterNetwork(g),nodes=[],edges=[],crafts=[],deposits=[],logicalDeposits=[],lost={},created={},released={};let gain=0,randomState=(g.seed^Math.imul(g.tick,2654435761))>>>0;
+ const {by,distance,queue,downstream}=waterNetwork(g),nodes=[],edges=[],crafts=[],deposits=[],logicalDeposits=[],lost={},created={},released={};let gain=0,coinGain=0,randomState=(g.seed^Math.imul(g.tick,2654435761))>>>0;
  const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296};
  const choose=out=>{if(!out.length)return null;const rank=by.get(out[0].to).depth,dist=distance.get(out[0].to),ties=out.filter(e=>by.get(e.to).depth===rank&&distance.get(e.to)===dist);return ties.length===1?ties[0]:ties[Math.floor(random()*ties.length)]};
  const arrival=new Map(queue.map(id=>[id,id==='origin'?0:T.origin+T.hop+(distance.get(id)-1)*(T.hop+T.arrival)]));
@@ -15,7 +15,7 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
  // Keep routing and acceptance on the original deterministic clock; only the animation uses slower cargo.
  const edge=(from,e,r,start,visualStart=start)=>{const end=start+T.hop;edges.push({id:e.s.id,from,to:e.to,start:visualStart,end:visualStart+(r==='Wasser'?T.hop:T.resourceHop),resource:r,reverse:e.reverse});return end};
  for(const id of queue){const at=arrival.get(id);nodes.push({id,at});for(const e of downstream(id))edge(id,e,'Wasser',at+(id==='origin'?T.origin:T.arrival))}
- const store=(n,r,at,visualAt=at)=>{add(n.stock,r,1);const points=Math.max(0,Number(values[r])||0);g.resilience+=points;gain+=points;logicalDeposits.push({id:n.id,at});deposits.push({id:n.id,resource:r,points,at:visualAt})};
+ const store=(n,r,at,visualAt=at)=>{add(n.stock,r,1);const points=Math.max(0,Number(values[r])||0);g.resilience+=points;gain+=points;logicalDeposits.push({id:n.id,at});const coins=n.type==='schrank'?(COIN_VALUES[r]??0):0;coinGain+=coins;deposits.push({id:n.id,resource:r,points,at:visualAt,...(coins?{coins}:{})})};
  const recipeOf=n=>recipes[n.type];
  const limit=65536;let steps=0;const crafted=new Set(),pending=[];
  // A unit follows the water DAG. Only explicit mirrors copy the unit, with no return to the incoming field.
@@ -47,5 +47,5 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
  for(let pass=0;pass<queue.length;pass++){let changed=false;for(const id of queue){const n=by.get(id),recipe=recipeOf(n);if(!recipe||crafted.has(id)||!Object.entries(recipe.inputs).every(([r,v])=>Number.isSafeInteger(v)&&v>0&&(n.stock[r]??0)>=v))continue;
  crafted.add(id);changed=true;for(const [r,v] of Object.entries(recipe.inputs))n.stock[r]-=v;const at=Math.max(arrival.get(id),...logicalDeposits.filter(d=>d.id===id).map(d=>d.at)),visualAt=Math.max(arrival.get(id),...deposits.filter(d=>d.id===id).map(d=>d.at));const duration=recipe.work??1000;crafts.push({id,at:visualAt,duration});for(const [r,v] of Object.entries(recipe.outputs))for(let k=0;k<v;k++)sendFrom(id,r,at+duration+k*40,null,new Set(),false,null,visualAt+duration+k*40)}drain();if(!changed)break}
  const duration=Math.max(0,...nodes.map(n=>n.at),...edges.map(e=>e.end),...crafts.map(c=>c.at+c.duration),...deposits.map(d=>d.at))+T.origin+T.settle;
- return {guild:g,plan:{nodes,edges,crafts,deposits,duration},gain,created,released,lost}
+ return {guild:g,plan:{nodes,edges,crafts,deposits,duration},gain,coinGain,created,released,lost}
 }

@@ -1,7 +1,7 @@
 // Phase 04: atelier-only illustrations and deterministic preview effects.
 export const CRAFT_ART=Object.freeze({
  saegewerk:{name:'Sägewerk',file:'saegewerk-063.webp',width:320,height:217,duration:4200,inputs:['Rohholz'],outputs:['Bretter'],description:'Asymmetrische Werkhalle mit durchgehendem Stamm. Originales Sägeblatt mit gemaltem Zahnkranz; feine, weich auslaufende Sägestaubwolke.',origin:[149/320,112/217],palette:['#d6a363','#b9864e','#efd1a0']},
- koehlerei:{name:'Köhlerei',file:'koehlerei-063.webp',width:320,height:218,duration:4800,inputs:['Rohholz'],outputs:['Holzkohle'],description:'Rauchfreier Meiler ohne Holzstapel. Warme Glut und weich verwirbelter Rauch aus der Öffnung.'},
+ koehlerei:{name:'Köhlerei',file:'koehlerei-063.webp',width:320,height:218,duration:4800,inputs:['Holz'],outputs:['Kohle'],description:'Rauchfreier Meiler ohne Holzstapel. Warme Glut und weich verwirbelter Rauch aus der Öffnung.'},
  steinbruch:{name:'Steinbruch',file:'steinbruch-063.webp',width:320,height:263,duration:4000,inputs:[],outputs:['Feldstein'],description:'Natürliche Felsformationen. Deutlich pendelnde Steinlast mit sanftem Ausklingen und durchgängigen Seilen, keine Partikel.'},
  steinmetz:{name:'Steinmetz',file:'steinmetz-063.webp',width:320,height:254,duration:3800,inputs:['Feldstein'],outputs:['Götzen'],description:'Kleine runde Steinhütte mit handgefertigten Götzen. Warm flackernde Laterne, keine Partikel.'}
 });
@@ -10,7 +10,7 @@ const rand=(i,k)=>{const a=Math.sin((i+1)*127.1+k*311.7)*43758.5453;return a-Mat
 let serial=0;
 export function craftPreviewPhase(ms,duration){const t=clamp(ms/duration);return {t,work:t>=.18&&t<.77,output:t>=.77&&t<.96,phase:t===0||t>=.96?'Idle':t<.18?'Input':t<.77?'Aktivierung':'Output',progress:clamp((t-.18)/.59)}}
 export function craftPreviewPorts(type){const a=CRAFT_ART[type];return [...a.inputs.map((label,index)=>({kind:'in',index,label,x:-48,y:0})),...a.outputs.map((label,index)=>({kind:'out',index,label,x:48,y:0}))]}
-export function craftPreviewRecipe(type){const a=CRAFT_ART[type];return (a.inputs.length?a.inputs.join(' + '):'Natürliche Quelle')+' → '+a.outputs.join(' + ')+' (Entwurf)'}
+export function craftPreviewRecipe(type){const a=CRAFT_ART[type];if(type==='koehlerei')return '2 Holz → 1 Kohle · +5 Münzen bei Einlagerung im Lager';return (a.inputs.length?a.inputs.join(' + '):'Natürliche Quelle')+' → '+a.outputs.join(' + ')+' (Entwurf)'}
 function channel(el,g,p){const far=p.kind==='in'?-185:185,d=p.kind==='in'?'M'+far+' 0H'+p.x:'M'+p.x+' 0H'+far;for(const cls of ['water-bank','water-bed','strand-line'])g.append(el('path',{d,class:cls}));return {start:p.kind==='in'?far:p.x,end:p.kind==='in'?p.x:far}}
 function pulse(el,g,line,t){if(t<=0||t>=1)return;const x=line.start+(line.end-line.start)*t,tail=Math.max(line.start,x-28),d='M'+tail+' 0H'+x;for(const cls of ['water-flow','water-reflection'])g.append(el('path',{d,class:cls}));g.append(el('circle',{cx:x,cy:0,r:1.6,class:'impulse-dot'}))}
 export function createCraftPreview(el,type,{width=112,bottom=35}={}){

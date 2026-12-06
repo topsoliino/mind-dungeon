@@ -219,3 +219,6 @@ Lager · Animationsrevision (nur Atelier): bestehendes WebP als statischer Hinte
 
 ## Lager · Gameplay-Freigabe
 Freigegebene farbkorrigierte Waldkiste mit derselben Deckel-, Einlagerungs- und Wackelanimation wie im Atelier. Spielfeld, Bauvorschau und Fokus verwenden dasselbe Asset; Fokus bleibt statisch. Ausschließlich echte `plan.deposits` an Lagern lösen Einlagerungen mit passendem Ressourcenpiktogramm aus. Ankünfte innerhalb von 160 ms werden visuell gebündelt, spätere Gruppen nacheinander abgespielt; Ankunftsrichtung wird aus dem tatsächlichen Strang abgeleitet. Nur die visuelle Laufzeit wird ggf. verlängert. Keine Änderung der Lagerkapazität, Produktionslogik, Resilienz oder Weiterleitung.
+
+## Köhlerei · Level I
+Freigegebene Ateliergrafik mit Glut und Rauch. Ab Rang 2, vier Exemplare im Vorrat, gegenüberliegende Anschlüsse. Speichert bis zu zwei Holz, verarbeitet zwei Holz zu einer Kohle je Produktionstakt (2832 ms Arbeitsanimation); Überschuss folgt den normalen Wasserregeln. Kohle nutzt das vorhandene Holzkohle-Aquarellsymbol. Je tatsächlich im Lager eingelagerter Kohle +5 permanente Gildenmünzen, keine Kohle-Resilienz. Freigabe und Münzgewinn werden gemeinsam mit dem Produktionstakt gespeichert. Lager-zu-Lager-Transfer bleibt verboten.

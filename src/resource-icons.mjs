@@ -3,7 +3,7 @@ export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl
 const atlas=new URL('../assets/memento/agrar/icons/phase08.webp',import.meta.url).href;
 const glanzArt=new URL('../assets/memento/agrar/icons/glanz.svg?v=092',import.meta.url).href;
 const atlasCells=Object.freeze({Geistesblitze:11,Anhänger:12,Gefolgschaft:12});
-const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger'};
+const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger',Kohle:'Holzkohle'};
 export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}
 export function illustratedIcon(svg,name,{x=-14,y=-14,size=28}={}){
  const index=iconIndex(name);if(index<0)return null;
