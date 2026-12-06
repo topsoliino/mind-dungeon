@@ -6,7 +6,7 @@ const atlasCells=Object.freeze({Geistesblitze:11,Anhänger:12,Gefolgschaft:12});
 const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger',Kohle:'Holzkohle'};
 export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}
 export function illustratedIcon(svg,name,{x=-14,y=-14,size=28}={}){
- if(['Lehm','Keramik','Fisch','Kupfer','Gold'].includes(name)){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:new URL('../assets/memento/agrar/icons/'+name.toLowerCase()+'.svg',import.meta.url).href,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
+ if(['Lehm','Keramik','Fisch','Kupfer'].includes(name)){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:new URL('../assets/memento/agrar/icons/'+name.toLowerCase()+'.svg',import.meta.url).href,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
  const index=iconIndex(name);if(index<0)return null;
  if(name==='Glanz'){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:glanzArt,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
  const i=Object.hasOwn(atlasCells,name)?atlasCells[name]:index;

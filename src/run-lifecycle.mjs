@@ -1,9 +1,9 @@
-import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=111';
+import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=112';
 import {normalizeCampaign,artifactGoal} from './campaign.mjs?v=104';
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function normalizeSave(raw){
  if(!raw)return null;const save={...raw,guild:normalizeGuild({...raw.guild,connectionMode:'adjacent'}),progress:copy(raw.progress??{})};
- const c=normalizeCampaign(save.progress.campaign);c.runsStarted=Math.max(c.runsStarted,save.guild.runNumber);
+ const c=normalizeCampaign(save.progress.campaign);const legacyGold=raw.guild?.gold;if(Number.isSafeInteger(legacyGold)&&legacyGold>0){const balance=Number.isSafeInteger(c.coins)&&c.coins>=0?c.coins:0;c.coins=Math.min(Number.MAX_SAFE_INTEGER,balance+legacyGold);}c.runsStarted=Math.max(c.runsStarted,save.guild.runNumber);
  save.progress.campaign=c;save.guild.level=c.level;save.guild.deckChanges=copy(c.deckChanges);
  if(save.guild.runStatus==='ended')recordEnd(save,save.guild.endReason??'manual');
  return save;
