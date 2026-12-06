@@ -2,7 +2,7 @@ import {TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs?v=104';
 import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=104';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
-import {project,portPoint} from './grid-layout.mjs';
+import {project,portPoint} from './grid-layout.mjs?v=104';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-sources.mjs?v=097';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
 import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';

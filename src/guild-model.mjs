@@ -1,5 +1,5 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=083';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=104';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=104';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';

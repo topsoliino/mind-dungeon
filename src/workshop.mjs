@@ -1,10 +1,10 @@
-import {portDirection,boardPortDirection,crossedCells,extendRoute,strandStyles,validRoute,finishPortRoute} from './routing.mjs?v=083';
+import {portDirection,boardPortDirection,crossedCells,extendRoute,strandStyles,validRoute,finishPortRoute} from './routing.mjs?v=104';
 import {impulseFrame,IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {createWaterChannel,paintWaterChannel,channelFrame,waterEvents,waterArrival,channelPoint} from './water-channel.mjs?v=074';
 import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,incomingBuildEdges,hasBuildField,urnState,placementLimit,canPlace,visibleFieldKind,fieldCost,canAffordField,canUnlockField,unlockField} from './guild-model.mjs?v=104';
-import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs?v=084';
+import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs?v=104';
 import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCamera,springCamera,snapCamera,PAN_GAIN,SNAP_MS,EDGE_MS,BOARD_ART} from './board-camera.mjs?v=079';
-import {originComponent} from './flow.mjs';
+import {originComponent} from './flow.mjs?v=104';
 import {produce,PROCESSING_RECIPES} from './production.mjs?v=104';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=104';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=082';

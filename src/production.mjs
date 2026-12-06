@@ -3,7 +3,7 @@ import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES} from './resource-rules.mjs?v=104';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
 const BASIC=new Set(BASIC_RESOURCES);
-import {waterNetwork} from './flow.mjs';
+import {waterNetwork} from './flow.mjs?v=104';
 export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
