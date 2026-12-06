@@ -2,6 +2,8 @@
 import {resourceGlyph} from './resource-icons.mjs?v=092';
 export const STORAGE_ART=Object.freeze({name:'Lager',file:'lager-waldkiste.webp',width:220,height:209,integratedTile:true,duration:2100,description:'Rustikale Waldkiste mit beweglichem Deckel. Ressourcen fliegen hinein, die Kiste schließt und wackelt kurz. Boden, Sack, Fass und Pflanzen bleiben stehen.'});
 export const STORAGE_PREVIEW_RESOURCES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle']);
+// Natural oak grading: reduce red-green separation while preserving neutral colors and alpha.
+export const STORAGE_COLOR_MATRIX='0.80 0.20 0 0 0  0.10 0.90 0 0 0  0.07 0 0.93 0 0  0 0 0 1 0';
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 export function storageFrame(ms,reduced=false){
  const t=Math.max(0,Math.min(STORAGE_ART.duration,ms));
@@ -59,7 +61,12 @@ export function drawStorageArt({el,g,time=0,ports=[],resource='Holz',showPorts=t
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line'],{'data-storage-port':p.kind});if(!reduced){if(p.kind==='in'&&t<400)pulse(el,g,outside,inside,t/400);if(p.kind==='out'&&t>=1560)pulse(el,g,inside,outside,(t-1560)/540)}}
  g.append(el('ellipse',{cx:0,cy:31,rx:46,ry:7,fill:'#58462c',opacity:.14,'pointer-events':'none'}));
  const art=el('g',{transform:'translate('+x+' '+y+') scale('+scale+')','data-layer':'storage-rig','pointer-events':'none'});
- drawCrate(el,art,frame);g.append(art);
+ // One color grade for every painted layer, including the opening and wobbling crate.
+ // Leave the resource pictograms, water and parchment untouched.
+ const gradeId='storage-grade-'+(++serial),defs=el('defs'),filter=el('filter',{id:gradeId,x:'-10%',y:'-15%',width:'120%',height:'130%','color-interpolation-filters':'sRGB'});
+ filter.append(el('feColorMatrix',{type:'matrix',values:STORAGE_COLOR_MATRIX}));defs.append(filter);
+ const painted=el('g',{filter:'url(#'+gradeId+')','data-layer':'storage-color-grade'});
+ drawCrate(el,painted,frame);art.append(defs,painted);g.append(art);
  if(showParticles&&t>=650&&t<1050){
   const u=clamp((t-650)/400),e=ease(u),input=sockets.find(s=>s.p.kind==='in'),start=input?.p??{x:-36,y:0},end={x:x+105*scale,y:y+52*scale};
   const opacity=clamp(u/.10)*clamp((1-u)/.25),p={x:start.x+(end.x-start.x)*e,y:start.y+(end.y-start.y)*e-Math.sin(Math.PI*u)*20};

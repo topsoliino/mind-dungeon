@@ -1,5 +1,5 @@
 import {TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs';
-import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=101';
+import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=102';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
 import {project,portPoint} from './grid-layout.mjs';
