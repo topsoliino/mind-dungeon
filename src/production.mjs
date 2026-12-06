@@ -1,10 +1,10 @@
-import {normalizeGuild,TYPES,deckSpec} from './guild-model.mjs?v=117';
+import {normalizeGuild,TYPES,deckSpec} from './guild-model.mjs?v=118';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=111';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
 const BASIC=new Set(BASIC_RESOURCES);
 import {altarNeeds,offeringRule} from './altar-rules.mjs';
-import {waterNetwork} from './flow.mjs?v=117';
+import {waterNetwork} from './flow.mjs?v=118';
 export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
@@ -53,7 +53,7 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
  function drain(){while(pending.length){if(++steps>limit)throw Error('Ressourcenkreislauf zu komplex.');pending.sort((a,b)=>a.at-b.at);const x=pending.shift(),n=by.get(x.id);if(!accept(n,x.r,x.at,x.fromStorage,x.visualAt))sendFrom(x.id,x.r,x.at,x.from,x.visited,x.fromStorage,null,x.visualAt)}}
  if(releaseId)throw Error('Das Lager ist eine Sackgasse.');
  // Water activates every connected resource field exactly once, including fields with no exit.
- for(const id of queue){const n=by.get(id),r=TYPES[n.type].resource;if(!BASIC.has(r)||n.remaining<=0)continue;n.remaining--;add(created,r,1);sendFrom(id,r,arrival.get(id)+T.origin)}
+ for(const id of queue){const n=by.get(id),r=TYPES[n.type].resource;if((!BASIC.has(r)&&n.type!=='drachenhort')||n.remaining<=0)continue;n.remaining--;add(created,r,1);sendFrom(id,r,arrival.get(id)+T.origin)}
  drain();
  // Processing only when all declared input quantities are stored. No guessed recipes.
  for(let pass=0;pass<queue.length;pass++){let changed=false;for(const id of queue){const n=by.get(id),recipe=recipeOf(n);if(!recipe||crafted.has(id)||!Object.entries(recipe.inputs).every(([r,v])=>Number.isSafeInteger(v)&&v>0&&(n.stock[r]??0)>=v))continue;

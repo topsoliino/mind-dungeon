@@ -254,3 +254,7 @@ Freigegebenes transparentes 656×656-WebP ohne Gold; Originaldatei bleibt unver�
 
 ## Balance: Resilienzkosten
 Bauen kostet 2 Resilienz bei tatsächlicher Platzierung. Urquellenaktivierung nach richtiger Antwort kostet 1 Resilienz, nach falscher weiterhin 5. Kostenlose Aktivierungen durch das Kohleopfer bleiben unverändert. Kein Eingriff in Startwerte, Einlagerungsboni oder bestehende Resilienzbestände.
+
+
+## Phase 06 · Drachenhort im Spiel
+Freigegebene helle Originalillustration und gemeinsamer Atelier-Renderer (2040 ms Arbeitsphase ab Wasserankunft, nur bei verbleibendem Vorrat); 240×240-WebP für Board und Draft, 656×656-HD im statischen Fokus. Zwei gegenüberliegende neutrale Verknüpfungspunkte wie Gehölz, gemeinsam drehbar. Endliche Quelle mit genau 2 Kohle Gesamtvorrat, 1 Kohle pro Wasseraktivierung der verbundenen Entität; bei 0 keine weitere Produktion, Anzeige und Dämpfung wie bei anderen Quellen. Kohle behält ihre vorhandenen Regeln (im Lager 5 Münzen pro Stück, Altaropfer unverändert); keine zusätzliche Resilienz oder Erstaktivierungsbelohnung. Vorläufig Rang 2, eine Karte pro Partie wie die übrigen regulären Entitäten; bestehende Spielstände bleiben kompatibel. Keine Änderung der Köhlerei oder der übrigen Ressourcenmechanik.

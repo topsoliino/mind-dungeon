@@ -1,12 +1,12 @@
-// Atelier-only: approved dragon illustration; no gameplay rules or resource effects.
-export const DRAGON_ART=Object.freeze({name:'Drachenhort',file:'drachenhort-hd.webp',duration:3200,workStart:480,workEnd:2520,description:'Heller abgestimmte Originalillustration; Atembewegung, erwachende Augen, pulsierende Felsspalten und dezente Glut. Zwei drehbare Vorschauanschlüsse, Spielregeln offen.'});
+// Shared approved dragon illustration and visual-only activation rig.
+export const DRAGON_ART=Object.freeze({name:'Drachenhort',file:'drachenhort-hd.webp',gameFile:'drachenhort-atelier.webp',duration:3200,workStart:480,workEnd:2520,description:'Heller abgestimmte Originalillustration; Atembewegung, erwachende Augen, pulsierende Felsspalten und dezente Glut. Zwei gegenüberliegende Anschlüsse; 2 Kohle Gesamtvorrat.'});
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},bell=t=>Math.sin(Math.PI*clamp(t));
 let serial=0;
 export function dragonPorts(rotation=0,half=36){const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return ['in','out'].map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
 export function dragonFrame(ms=0){const {duration,workStart,workEnd}=DRAGON_ART,t=Math.max(0,Math.min(duration,Number.isFinite(ms)?ms:0)),phase=clamp((t-workStart)/(workEnd-workStart));return {t,phase,active:t>workStart&&t<workEnd,state:t===0||t===duration?'Idle':t<workStart?'Input · Wasserzufluss':t<workEnd?'Aktivierung · Der Drache erwacht':'Output · Wasserimpuls'}}
 function line(el,g,a,b,classes){for(const cls of classes)g.append(el('path',{d:`M${a.x} ${a.y} L${b.x} ${b.y}`,class:cls}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,at(Math.max(0,t-.24)),at(t),['water-flow','water-reflection'])}
-export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35}){
+export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true}){
  const {t,phase,active,state}=dragonFrame(time),{workStart,workEnd,duration,file}=DRAGON_ART,p=reduced?.5:phase,a=active?bell(p):0,s=width/104,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid='dragon-'+(++serial);
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<workStart)pulse(el,g,outside,inside,t/workStart);if(p.kind==='out'&&t>=workEnd)pulse(el,g,inside,outside,(t-workEnd)/(duration-workEnd))}}
@@ -15,7 +15,7 @@ export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,sh
  const light=(id,amplitude,exponent)=>{const f=el('filter',{id,x:'-8%',y:'-8%',width:'116%',height:'116%','color-interpolation-filters':'sRGB'}),ct=el('feComponentTransfer');for(const [i,c] of ['R','G','B'].entries())ct.append(el('feFunc'+c,{type:'gamma',amplitude:amplitude[i],exponent,offset:0}));f.append(ct);defs.append(f);return `url(#${id})`};
  // The same mild gamma lift is applied to the original and every moving texture. Alpha is untouched.
  const base=light(uid+'-base',[1.045,1.045,1.045],.78),warm=active&&showParticles?light(uid+'-warm',[1.30,1.18,1.055],.69):base;
- const href=new URL('../assets/memento/agrar/sources/'+file,import.meta.url).href,attrs={href,x,y,width,height:width,preserveAspectRatio:'none','pointer-events':'none'};
+ const href=new URL('../assets/memento/agrar/sources/'+(game?DRAGON_ART.gameFile:file),import.meta.url).href,attrs={href,x,y,width,height:width,preserveAspectRatio:'none','pointer-events':'none'};
  g.append(el('image',{...attrs,filter:base,'data-layer':'dragon-art'}));
  if(active){
   const feather=el('radialGradient',{id:uid+'-feather'});for(const [offset,op] of [['0%',1],['35%',.96],['65%',.46],['100%',0]])feather.append(el('stop',{offset,'stop-color':'white','stop-opacity':op}));defs.append(feather);
@@ -37,6 +37,6 @@ export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,sh
   }
  }
  if(showPorts)for(const {p} of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:4.5*s,class:'port connected','data-port-kind':p.kind}));
- g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},DRAGON_ART.name));return state;
+ if(showCaption)g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},DRAGON_ART.name));return state;
 }
 

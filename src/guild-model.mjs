@@ -1,5 +1,5 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=111';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=118';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=111';
 import {normalizeAltar} from './altar-rules.mjs';
@@ -15,6 +15,7 @@ export const TYPES={
  tempel:{name:'Tempel',description:'Erste Aktivierung: +1 Glanz, +1 Geistesblitz, +1 Münze. Sackgasse.',inputs:1,outputs:0,rarity:2,amount:1},
  altar:{name:'Altar',description:'Opfert zwei für diese Partie ausgewählte Ressourcenarten sofort. Jede Opferbelohnung einmalig.',inputs:1,outputs:1,rarity:2,amount:1},
  fischgrund:{name:'Fischgrund',description:'Erste Aktivierung: +6 Münzen. Vier Anschlüsse. Nur als Opferbelohnung im Stack; Fischertrag noch nicht definiert.',inputs:1,outputs:3,rarity:1,amount:0},
+ drachenhort:{name:'Drachenhort',description:'2 Kohle Vorrat; liefert bei Wasserzufluss 1 Kohle. Im Lager +5 Münzen je Kohle.',inputs:0,outputs:2,resource:'Kohle',rarity:2,amount:1},
  koehlerei:{name:'Köhlerei',description:'Lagert bis zu 2 Holz. 2 Holz → 1 Kohle. Kohle bringt im Lager 5 Münzen.',inputs:1,outputs:1,rarity:2,amount:4},
  spiegel2:{name:'Doppelspiegel',description:'Vervielfacht einen Impuls auf zwei Ausgänge.',inputs:1,outputs:2,rarity:1,amount:7},
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
@@ -32,11 +33,11 @@ export const TYPES={
 // Physical port count is fixed by the entity's functional slots.
 // Single-copy cards; removal never returns a used card.
 for(const type of Object.values(TYPES))if(type.amount>0)type.amount=1;
-export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3});
+export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3,drachenhort:2});
 export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
-export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
 export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
 function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
@@ -128,7 +129,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund','drachenhort'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function hasRemainingEntities(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).some(type=>remaining(g,type)>0)}
 function draftEligible(g,type){return (type!=='hauptstrasse'||g.entities.some(n=>n.type==='schrank'))&&(type===g.forcedDraft||deckSpec(g,type).rarity<=g.rank)}
