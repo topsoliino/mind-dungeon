@@ -6,7 +6,7 @@ import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=111';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
-import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=111';
+import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=114';
 export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
 const WOODLAND_GAME=Object.fromEntries(Object.entries(WOODLAND_ART).map(([type,a])=>[type,{...a,type,file:a.gameFile,effect:'woodland',integratedTile:true,workDuration:a.workEnd-a.workStart}]));
 export function gameSourceArt(type,level=1){return WOODLAND_GAME[type]?? (type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}

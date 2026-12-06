@@ -156,3 +156,14 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 @media(max-width:380px){#guild-hud{left:calc(6px + env(safe-area-inset-left));right:calc(57px + env(safe-area-inset-right));padding:4px;gap:3px}#guild-hud #stability-hud{min-width:36px;padding-right:4px}#guild-hud #stability-hud .guild-icon-slot{width:30px;height:30px}#guild-hud #guild-resource-hud{gap:1px}#guild-hud .guild-metric .guild-icon-slot{width:24px;height:24px}#guild-hud .guild-metric{font-size:.75rem}}
 @media(min-width:700px){#guild-hud{gap:10px;padding:5px 13px}#guild-hud #stability-hud{min-width:64px;flex-direction:row;gap:3px;padding-right:12px}#guild-hud .guild-metric{flex-direction:row;gap:3px;font-size:.9rem}#guild-hud .guild-metric .guild-icon-slot{width:31px;height:31px}}
 @media(max-height:500px){#focus-panel{padding-top:calc(8px + env(safe-area-inset-top));gap:4px}#focus-art{height:min(55dvh,350px)}#storage-actions{max-height:38dvh}}
+
+/* Screen-space reward flights are independent of board zoom and camera position. */
+.hud-reward-flights{position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;overflow:visible}
+.hud-reward-flights image{filter:drop-shadow(0 2px 3px #59452e44)}
+.hud-flight-amount{font:700 12px Georgia,serif;fill:#fff4d7;stroke:#654b31;stroke-width:2.5px;paint-order:stroke}
+#guild-hud .guild-metric,#guild-hud #stability-hud{position:relative;transform-origin:center}
+.hud-delta{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font:700 13px/1 Georgia,serif;text-shadow:0 1px 2px #fff3d4;animation:hud-delta 850ms ease-out both}
+.hud-delta.gain{color:#587a3c}.hud-delta.loss{color:#a44936}
+@keyframes hud-delta{0%{opacity:0;transform:translate(-50%,2px)}15%,60%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
+@media(prefers-reduced-motion:reduce){.hud-delta{animation:hud-delta-still 850ms linear both}}
+@keyframes hud-delta-still{0%,80%{opacity:1}100%{opacity:0}}

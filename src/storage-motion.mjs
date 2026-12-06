@@ -28,8 +28,8 @@ export function storageLidMatrix(open){
  const a=1+dx*38/3360,b=dy*38/3360,c=dx*80/3360,d=1+dy*80/3360;
  return [a,b,c,d,45-a*45-c*57,57-b*45-d*57];
 }
-function drawCrate(el,g,frame){
- const image=attrs=>el('image',{href,x:0,y:0,width:220,height:209,preserveAspectRatio:'none','pointer-events':'none',...attrs});
+function drawCrate(el,g,frame,focus=false){
+ const image=attrs=>el('image',{href:focus?href.replace('.webp','-hd.webp'):href,x:0,y:0,width:220,height:209,preserveAspectRatio:'none','pointer-events':'none',...attrs});
  if(frame.open<.001&&Math.abs(frame.shake)<.001){g.append(image({'data-layer':'storage-art'}));return}
  const opening=frame.open>=.001,poly=opening?LID:CHEST,id='storage-rig-'+(++serial),defs=el('defs');
  const clip=el('clipPath',{id:id+'-part',clipPathUnits:'userSpaceOnUse'});clip.append(el('polygon',{points:poly}));
@@ -55,7 +55,7 @@ function drawCrate(el,g,frame){
   part.append(image({}));box.append(part);g.append(box);
  }
 }
-export function drawStorageVisual({el,g,time=0,width=104,bottom=35,receipts=[],showParticles=true,reduced=false}){
+export function drawStorageVisual({el,g,time=0,width=104,bottom=35,receipts=[],showParticles=true,reduced=false,focus=false}){
  const frame=storageFrame(time,reduced),{t}=frame,w=width,h=w*STORAGE_ART.height/STORAGE_ART.width,x=-w/2,y=bottom-h,scale=w/220,unit=w/104;
  g.append(el('ellipse',{cx:0,cy:bottom-4*unit,rx:46*unit,ry:7*unit,fill:'#58462c',opacity:.14,'pointer-events':'none'}));
  const art=el('g',{transform:'translate('+x+' '+y+') scale('+scale+')','data-layer':'storage-rig','pointer-events':'none'});
@@ -64,7 +64,7 @@ export function drawStorageVisual({el,g,time=0,width=104,bottom=35,receipts=[],s
  const gradeId='storage-grade-'+(++serial),defs=el('defs'),filter=el('filter',{id:gradeId,x:'-10%',y:'-15%',width:'120%',height:'130%','color-interpolation-filters':'sRGB'});
  filter.append(el('feColorMatrix',{type:'matrix',values:STORAGE_COLOR_MATRIX}));defs.append(filter);
  const painted=el('g',{filter:'url(#'+gradeId+')','data-layer':'storage-color-grade'});
- drawCrate(el,painted,frame);art.append(defs,painted);g.append(art);
+ drawCrate(el,painted,frame,focus);art.append(defs,painted);g.append(art);
 
  if(showParticles&&t>=650&&t<1050)for(const receipt of receipts){
   const delay=Math.max(0,Math.min(160,receipt.delay??0)),u=clamp((t-650-delay)/(400-delay)),e=ease(u),start=receipt.start??{x:-36*unit,y:0},end={x:x+105*scale,y:y+52*scale};
@@ -93,14 +93,14 @@ export function storageDepositFrame(schedule,id,elapsed){
  const batch=schedule.get(id)?.find(b=>elapsed>=b.start&&elapsed<b.end);
  return batch?{time:400+elapsed-batch.start,receipts:batch.receipts}:null;
 }
-export function createStorageSprite(el,{width=82,bottom=34}={}){
- const g=el('g',{'pointer-events':'none','data-game-storage':'true'}),sprite={el,g,width,bottom,art:STORAGE_ART,kind:'storage',lastTime:null,lastReduced:false};
- drawStorageVisual({el,g,width,bottom});return sprite;
+export function createStorageSprite(el,{width=82,bottom=34,focus=false}={}){
+ const g=el('g',{'pointer-events':'none','data-game-storage':'true'}),sprite={el,g,width,bottom,focus,art:STORAGE_ART,kind:'storage',lastTime:null,lastReduced:false};
+ drawStorageVisual({el,g,width,bottom,focus});return sprite;
 }
 export function updateStorageSprite(sprite,frame,reduced=false,startFor=()=>null){
  const t=frame?.time??null;
  if(t===sprite.lastTime&&reduced===sprite.lastReduced)return;
  sprite.lastTime=t;sprite.lastReduced=reduced;sprite.g.replaceChildren();
  const receipts=(frame?.receipts??[]).map(d=>({...d,start:startFor(d.edge)??undefined}));
- drawStorageVisual({el:sprite.el,g:sprite.g,width:sprite.width,bottom:sprite.bottom,time:t??0,receipts,reduced});
+ drawStorageVisual({el:sprite.el,g:sprite.g,width:sprite.width,bottom:sprite.bottom,time:t??0,receipts,reduced,focus:sprite.focus});
 }

@@ -1,14 +1,15 @@
 import {portDirection,boardPortDirection,crossedCells,extendRoute,strandStyles,validRoute,finishPortRoute} from './routing.mjs?v=113';
 import {impulseFrame,IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {createWaterChannel,paintWaterChannel,channelFrame,waterEvents,waterArrival,channelPoint} from './water-channel.mjs?v=074';
-import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,incomingBuildEdges,hasBuildField,urnState,hasRemainingEntities,placementLimit,canPlace,visibleFieldKind,fieldCost,canAffordField,canUnlockField,unlockField} from './guild-model.mjs?v=113';
+import {normalizeGuild,removeNode,connectPorts,portConnected,disconnect,nextQuestion,isCorrect,recordAnswer,GRID,TYPES,RULES,questionKey,draftOffers,draftRotation,draftPortEdges,beginActivation,submitActivation,cancelActivation,placeDraft,adjacentField,incomingBuildEdges,hasBuildField,urnState,hasRemainingEntities,placementLimit,canPlace,visibleFieldKind,fieldCost,canAffordField,canUnlockField,unlockField} from './guild-model.mjs?v=114';
 import {project,portPoint,strandPoints,logicalPoint,previewPoints,nearestPort} from './grid-layout.mjs?v=113';
 import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCamera,springCamera,snapCamera,PAN_GAIN,SNAP_MS,EDGE_MS,BOARD_ART} from './board-camera.mjs?v=079';
 import {originComponent} from './flow.mjs?v=113';
-import {produce,PROCESSING_RECIPES} from './production.mjs?v=113';
+import {produce,PROCESSING_RECIPES} from './production.mjs?v=114';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon} from './resource-icons.mjs?v=112';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=113';
-import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=111';
+import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=114';
+import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=114';
 import {offeringRule} from './altar-rules.mjs';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
 import {shouldDismissFocus} from './focus-interaction.mjs?v=080';
@@ -18,7 +19,7 @@ function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(con
 function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const pathOf=points=>points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
 export class Workshop{
- constructor(commit,notice,onRunEnded){Object.assign(this,{commit,notice,onRunEnded,board:$('guild-board'),camera:{x:0,y:0,w:800,h:500},cameraLayout:null,portrait:false,selected:'origin',link:null,drag:null,save:null,packs:[],card:null,feedback:null,last:null,busy:false,identity:null,sequence:null,pulse:null,frameId:0,camFrame:0,finishTimer:0,closingTimer:0,menuOpen:false,draftOpen:false,draftInspect:false,draftCell:null,draftSeen:null,focusFrame:0,focusOpen:false,focusTap:null,placing:null,visualGuild:null});
+ constructor(commit,notice,onRunEnded){Object.assign(this,{commit,notice,onRunEnded,board:$('guild-board'),camera:{x:0,y:0,w:800,h:500},cameraLayout:null,portrait:false,selected:'origin',link:null,drag:null,save:null,packs:[],card:null,feedback:null,last:null,busy:false,identity:null,sequence:null,pulse:null,frameId:0,camFrame:0,finishTimer:0,closingTimer:0,menuOpen:false,draftOpen:false,draftInspect:false,draftCell:null,draftSeen:null,focusFrame:0,focusOpen:false,focusTap:null,placing:null,visualGuild:null,hudBase:null,hudSeen:null,hudOverlay:null,hudFlights:new Map()});
  const b=this.board;b.addEventListener('pointerdown',e=>this.down(e));b.addEventListener('pointermove',e=>this.move(e));b.addEventListener('pointerup',e=>this.up(e));b.addEventListener('pointercancel',e=>this.cancelPan(e));b.addEventListener('lostpointercapture',e=>this.cancelPan(e));b.addEventListener('wheel',e=>{e.preventDefault();if(!this.card&&!this.draftOpen&&!this.focusOpen&&!this.menuOpen&&!this.drag&&this.cameraLayout){cancelAnimationFrame(this.camFrame);const rect=b.getBoundingClientRect(),unit=e.deltaMode===1?16:e.deltaMode===2?rect.height:1;this.camera=clampCamera({...this.camera,x:this.camera.x+(e.shiftKey?e.deltaY:e.deltaX)*unit*this.camera.w/rect.width,y:this.camera.y+(e.shiftKey?0:e.deltaY)*unit*this.camera.h/rect.height},this.cameraLayout);this.applyCamera()}},{passive:false});
  $('guild-menu').onclick=()=>this.toggleMenu();$('node-delete').onclick=()=>{this.toggleMenu(false);if(this.selected!=='origin'&&confirm('Entität und ihre Stränge entfernen? Gespeicherte Ressourcen dieser Entität gehen verloren.'))this.edit(g=>removeNode(g,this.selected),true)};$('draft-open').onclick=()=>this.toggleMenu(false);$('draft-inspect').onclick=()=>this.inspectDraft();$('draft-return').onclick=()=>this.returnToDraft();$('placement-cancel').onclick=()=>this.closeDraftToGrid();$('draft-back').onclick=()=>this.closeDraftToGrid();const focusPanel=$('focus-panel');
  focusPanel.addEventListener('pointerdown',e=>{this.focusTap=this.focusOpen&&e.isPrimary&&e.button===0&&!e.target.closest('#storage-actions')?{pointer:e.pointerId,x:e.clientX,y:e.clientY}:null});
@@ -32,8 +33,8 @@ export class Workshop{
  displayed(){return this.visualGuild??this.guild()}
  locked(){return this.busy||!!this.sequence||!!this.card||this.draftOpen||this.draftInspect||this.focusOpen||this.save?.guild?.runStatus!=='active'}
  toggleMenu(open=!this.menuOpen){if((this.card||this.draftOpen||this.draftInspect||this.focusOpen||this.placing)&&open)return;this.menuOpen=open;$('guild-menu-panel').hidden=!open;$('guild-menu').setAttribute('aria-expanded',String(open))}
- leave(){this.closeFocus();this.draftCell=null;this.draftSeen=null;this.hasFit=false;this.cameraLayout=null;this.cancelSequence();cancelAnimationFrame(this.camFrame);this.card=null;this.feedback=null;this.link=null;this.drag=null;this.placing=null;this.draftOpen=false;this.draftInspect=false;this.visualGuild=null;this.toggleMenu(false);this.drawQuiz();this.controls()}
- cancelSequence(){clearTimeout(this.finishTimer);clearTimeout(this.closingTimer);cancelAnimationFrame(this.frameId);this.sequence=null;this.pulse=null;$('quiz-panel').classList.remove('closing')}
+ leave(){this.hudSeen=null;this.closeFocus();this.draftCell=null;this.draftSeen=null;this.hasFit=false;this.cameraLayout=null;this.cancelSequence();cancelAnimationFrame(this.camFrame);this.card=null;this.feedback=null;this.link=null;this.drag=null;this.placing=null;this.draftOpen=false;this.draftInspect=false;this.visualGuild=null;this.toggleMenu(false);this.drawQuiz();this.controls()}
+ cancelSequence(){clearTimeout(this.finishTimer);clearTimeout(this.closingTimer);cancelAnimationFrame(this.frameId);this.sequence=null;this.pulse=null;this.hudBase=null;this.clearHudFlights();$('quiz-panel').classList.remove('closing')}
  applyCamera(){const c=this.camera;this.board.setAttribute('viewBox',[c.x,c.y,c.w,c.h].join(' '))}
  boardPoint(p){return this.cameraLayout?cameraPoint(p,this.cameraLayout):p}
  fit(){if(!this.save)return false;const rect=this.board.getBoundingClientRect();if(!rect.width||!rect.height)return false;
@@ -47,15 +48,14 @@ export class Workshop{
  }
  cancelPan(e){if(!this.drag||e.pointerId!==this.drag.pointer)return;this.drag=null;this.settleCamera()}
 
- sync(save,packs,busy){this.save=save;this.packs=packs;this.busy=busy;const id=save?save.user_id+'|'+save.created_at+'|'+(save.guild.runNumber??1):null;const changed=this.identity!==id;if(changed){this.cameraLayout=null;this.hasFit=false;this.closeFocus();this.draftCell=null;this.draftSeen=null;this.cancelSequence();this.identity=id;this.selected='origin';this.link=null;this.card=null;this.feedback=null;this.last=null;this.placing=null;this.draftOpen=false;this.draftInspect=false;this.visualGuild=null;this.drag=null}
+ sync(save,packs,busy){this.save=save;this.packs=packs;this.busy=busy;const id=save?save.user_id+'|'+save.created_at+'|'+(save.guild.runNumber??1):null;const changed=this.identity!==id;if(changed){this.hudSeen=null;this.cameraLayout=null;this.hasFit=false;this.closeFocus();this.draftCell=null;this.draftSeen=null;this.cancelSequence();this.identity=id;this.selected='origin';this.link=null;this.card=null;this.feedback=null;this.last=null;this.placing=null;this.draftOpen=false;this.draftInspect=false;this.visualGuild=null;this.drag=null}
  if(!save)return;const g=this.guild();if(!g.entities.some(n=>n.id===this.selected))this.selected='origin';if(this.link&&!g.entities.some(n=>n.id===this.link.id))this.link=null;if(this.card&&!packs.some(p=>p.packId===this.card.packId)){this.card=null;this.feedback=null}if(changed||!this.hasFit)this.hasFit=this.fit();this.draw();this.controls();this.drawQuiz();this.maybeDraft()}
  controls(){const g=this.guild();if(this.draftOpen&&!hasRemainingEntities(g)){this.draftOpen=false;this.draftCell=null;$('draft-options').replaceChildren();}this.drawGuildOverview(g);$('draft-open').hidden=true;$('node-delete').hidden=this.selected==='origin';$('node-delete').disabled=this.locked();$('guild-menu').disabled=this.busy||!!this.sequence||!!this.card||this.draftOpen||this.draftInspect||this.focusOpen||!!this.placing||g.runStatus==='ended';$('pause-run').disabled=this.locked();$('end-run').disabled=this.locked();$('draft-panel').hidden=!this.draftOpen;$('draft-inspect-bar').hidden=!this.draftInspect;$('draft-inspect').disabled=this.busy;$('draft-return').disabled=this.busy;for(const b of $('draft-options').querySelectorAll('button'))b.disabled=this.busy;$('placement-bar').hidden=!this.placing;$('placement-name').textContent=this.placing?gameSourceName(this.placing,TYPES[this.placing].name,g.level)+' · Rang '+g.rank+' · bis '+placementLimit(g):'';this.board.inert=!!this.card||this.draftOpen||this.focusOpen}
  async edit(fn,refit=false){if(!this.save||this.locked())return false;try{const ok=await this.commit({guild:fn(this.guild())});return ok}catch(e){this.notice(e.message,true);return false}}
  drawGuildOverview(g){
  const data=guildOverview(g,this.save?.progress?.campaign);
- for(const [id,value] of [['resilience-value',data.resilience],['insights-value',data.insights],['coins-value',data.coins],['followers-value',data.followers],['guild-followers-value',data.followers],['glanz-value',data.glanz],['hud-glanz-value',data.glanz]]){
-  const n=$(id);if(n)n.textContent=String(value)
- }
+ this.syncHudCounters(g,this.pulse?Math.max(0,performance.now()-this.pulse.started):null);
+ for(const id of ['followers-value','guild-followers-value']){const n=$(id);if(n)n.textContent=String(data.followers)}
  // Populate each static socket once, rather than recreating the atlas view each frame.
  for(const n of document.querySelectorAll('#guild [data-guild-icon]'))if(!n.firstChild){
   const icon=illustratedIcon(svg,n.dataset.guildIcon,{x:0,y:0,size:28});if(icon){const outer=svg('svg',{viewBox:'0 0 28 28',class:'guild-icon','aria-hidden':'true'});outer.append(icon);n.append(outer)}
@@ -63,6 +63,42 @@ export class Workshop{
  const render=(id,entries,empty,label)=>{const container=$(id);container.replaceChildren();if(!entries.length){container.append(dom('p',empty,'guild-empty'));return}for(const [i,entry] of entries.entries()){const row=dom('div',null,'guild-list-entry');row.textContent=guildEntryLabel(entry,label+' '+(i+1));container.append(row)}};
  render('guild-active-followers',data.activeFollowers,'Noch keine aktiven Anhänger.','Anhänger');
  render('guild-found-tools',data.tools,'Noch keine Werkzeuge gefunden.','Werkzeug');
+ }
+ // Update only the four counters during animation; do not rebuild inventory or simulate again.
+ syncHudCounters(g,elapsed=null){
+  const values=this.visualGuild?(this.pulse?hudValues(this.hudBase??this.visualGuild,this.pulse.hudEvents,elapsed??0):hudValues(this.visualGuild,[],0)):hudValues(g,[],0);
+  const old=this.hudSeen;this.hudSeen={...values};
+  for(const [key,meta] of Object.entries(HUD_RESOURCES)){const value=values[key],n=$(meta.id);if(n&&n.textContent!==String(value))n.textContent=String(value);if(key==='glanz'&&$('glanz-value'))$('glanz-value').textContent=String(value);if(old&&old[key]!==value&&!$('guild').hidden)this.flashHud(key,value-old[key]);}
+ }
+ flashHud(key,delta){
+  const value=$(HUD_RESOURCES[key].id),metric=value?.parentElement;if(!metric)return;
+  metric.querySelector('.hud-delta')?.remove();
+  const badge=dom('span',(delta>0?'+':'−')+Math.abs(delta),'hud-delta '+(delta>0?'gain':'loss'));
+  badge.setAttribute('aria-hidden','true');metric.append(badge);
+  if(typeof metric.animate==='function'){
+   metric.getAnimations?.().filter(a=>a.id==='hud-reward').forEach(a=>a.cancel());
+   const frames=this.reduced()?[{filter:'brightness(1.45)'},{filter:'none'}]:delta>0?[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.16)',filter:'brightness(1.45)',offset:.28},{transform:'scale(.98)',offset:.65},{transform:'scale(1)',filter:'none'}]:[{transform:'translateX(0)'},{transform:'translateX(-3px)',filter:'brightness(1.35)',offset:.15},{transform:'translateX(3px)',offset:.33},{transform:'translateX(-2px)',offset:.53},{transform:'translateX(0)',filter:'none'}];
+   const animation=metric.animate(frames,{duration:delta>0?460:500,easing:'ease-out'});animation.id='hud-reward';
+  }
+  badge.addEventListener('animationend',()=>badge.remove(),{once:true});
+ }
+ clearHudFlights(){this.hudOverlay?.remove();this.hudOverlay=null;this.hudFlights.clear()}
+ paintHudRewards(elapsed){
+  const pulse=this.pulse;if(!pulse)return;this.syncHudCounters(this.save.guild,elapsed);
+  if(this.reduced())return;
+  const active=pulse.hudEvents.filter(e=>elapsed>=e.start&&elapsed<e.end),activeSet=new Set(active);
+  for(const [event,el] of this.hudFlights)if(!activeSet.has(event)){el.remove();this.hudFlights.delete(event)}
+  if(!active.length)return;
+  if(!this.hudOverlay){this.hudOverlay=svg('svg',{class:'hud-reward-flights','aria-hidden':'true'});document.body.append(this.hudOverlay)}
+  const vw=window.innerWidth,vh=window.innerHeight;this.hudOverlay.setAttribute('viewBox','0 0 '+vw+' '+vh);
+  const matrix=this.board.getScreenCTM();if(!matrix)return;
+  for(const e of active){
+   const n=this.displayed().entities.find(x=>x.id===e.id),target=$(HUD_RESOURCES[e.key].id)?.parentElement?.querySelector('.guild-icon-slot');if(!n||!target)continue;
+   const q=this.boardPoint(project(n.lane,n.depth,this.portrait)),sp=this.board.createSVGPoint();sp.x=q.x;sp.y=q.y-28;const screen=sp.matrixTransform(matrix),rect=target.getBoundingClientRect();
+   const from={x:Math.min(vw-16,Math.max(16,screen.x)),y:Math.min(vh-16,Math.max(90,screen.y))},to={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+   let token=this.hudFlights.get(e);if(!token){token=svg('g',{'pointer-events':'none'});const icon=illustratedIcon(svg,HUD_RESOURCES[e.key].name,{x:-18,y:-18,size:36});if(icon)token.append(icon);if(e.amount>1)token.append(svg('text',{x:18,y:3,class:'hud-flight-amount','text-anchor':'start'},'+'+e.amount));this.hudOverlay.append(token);this.hudFlights.set(e,token)}
+   const f=rewardFlight(from,to,(elapsed-e.start)/(e.end-e.start));token.setAttribute('transform','translate('+f.x+' '+f.y+') scale('+f.scale+')');token.setAttribute('opacity',f.opacity);
+  }
  }
  maybeDraft(){const g=this.guild();if(!this.save||this.locked()||this.menuOpen||!draftOffers(g).length)return;const id=g.runNumber;if(this.draftSeen!==id)this.draftSeen=id;this.controls()}
  inspectDraft(){if(this.busy||!this.draftOpen)return;this.draftOpen=false;this.draftInspect=true;this.controls();this.draw();$('draft-return').focus()}
@@ -128,9 +164,9 @@ export class Workshop{
  this.card=null;this.feedback=null;this.drawQuiz();this.controls();this.draw()}
  async answer(v){if(this.busy||!this.card||this.feedback||this.sequence)return;const card=this.card;try{const g=submitActivation(this.guild(),card.key,isCorrect(card.q,v));if(!await this.commit({guild:g}))return;this.feedback={correct:this.guild().pendingActivation.correct,pending:true};this.drawQuiz();this.controls();$('quiz-body').querySelector('.review-choices button')?.focus()}catch(e){this.notice(e.message,true)}}
 
- async rateAnswer(rating){if(this.busy||!this.card||!this.feedback?.pending||this.sequence)return;const card=this.card,correct=this.feedback.correct,before=this.guild();if(before.pendingActivation?.key!==card.key||typeof before.pendingActivation.correct!=='boolean'){this.card=null;this.feedback=null;this.drawQuiz();this.controls();this.notice('Die Karte wurde bereits auf einem anderen Gerät abgeschlossen oder geändert.',true);return}let patch,plan=null,gain=0,coinGain=0,insightGain=0,glanzGain=0,rewards=[];try{patch=recordAnswer(before,this.save.progress,card.key,correct,rating);if(patch.guild.runStatus==='active'){const result=produce(patch.guild,{releaseId:before.pendingActivation.releaseId??null});patch.guild=result.guild;plan=result.plan;gain=result.gain;coinGain=result.coinGain;patch.coinGain=coinGain;insightGain=result.insightGain;patch.insightGain=insightGain;glanzGain=result.glanzGain;rewards=result.plan.rewards}}catch(e){this.notice(e.message,true);return}this.visualGuild=before;if(await this.commit(patch)){this.feedback={correct,pending:false,gain,coinGain,insightGain,glanzGain,rewards,free:before.freeActivations>0};this.last=card.key;this.sequence={correct,identity:this.identity,plan};this.drawQuiz();this.controls();this.finishTimer=setTimeout(()=>this.finishCard(),T.feedback)}else{this.visualGuild=null;this.draw();this.drawQuiz()}}
- finishCard(){if(!this.sequence||this.sequence.closing)return;clearTimeout(this.finishTimer);this.sequence.closing=true;const panel=$('quiz-panel');panel.classList.add('closing');const sequence=this.sequence;this.closingTimer=setTimeout(()=>{if(this.sequence!==sequence)return;this.card=null;this.feedback=null;panel.hidden=true;panel.classList.remove('closing');if(sequence.plan&&sequence.identity===this.identity&&!$('guild').hidden)this.startPulse(sequence.plan);else{this.visualGuild=null;this.sequence=null;this.draw();this.controls();if(this.save?.guild?.runStatus==='ended')this.onRunEnded?.();else this.maybeDraft()}},this.reduced()?0:T.fade)}
- startPulse(plan){const visualDuration=gamePulseDuration(plan,this.displayed().entities,this.reduced());this.pulse={plan,started:performance.now(),visualDuration,water:waterEvents(plan),storage:storageDepositSchedule(plan,this.displayed().entities)};this.draw();this.controls();const step=now=>{if(!this.pulse||$('guild').hidden){this.cancelSequence();this.visualGuild=null;return}const elapsed=now-this.pulse.started;if(elapsed>=visualDuration){this.cancelSequence();this.visualGuild=null;this.draw();this.controls();if(this.save?.guild?.runStatus==='ended')this.onRunEnded?.();else this.maybeDraft();return}this.paintPulse(elapsed);this.frameId=requestAnimationFrame(step)};this.frameId=requestAnimationFrame(step)}
+ async rateAnswer(rating){if(this.busy||!this.card||!this.feedback?.pending||this.sequence)return;const card=this.card,correct=this.feedback.correct,before=this.guild();if(before.pendingActivation?.key!==card.key||typeof before.pendingActivation.correct!=='boolean'){this.card=null;this.feedback=null;this.drawQuiz();this.controls();this.notice('Die Karte wurde bereits auf einem anderen Gerät abgeschlossen oder geändert.',true);return}let patch,plan=null,gain=0,coinGain=0,insightGain=0,glanzGain=0,rewards=[];try{patch=recordAnswer(before,this.save.progress,card.key,correct,rating);this.hudBase=patch.guild;if(patch.guild.runStatus==='active'){const result=produce(patch.guild,{releaseId:before.pendingActivation.releaseId??null});patch.guild=result.guild;plan=result.plan;gain=result.gain;coinGain=result.coinGain;patch.coinGain=coinGain;insightGain=result.insightGain;patch.insightGain=insightGain;glanzGain=result.glanzGain;rewards=result.plan.rewards}}catch(e){this.notice(e.message,true);return}this.visualGuild=before;if(await this.commit(patch)){this.feedback={correct,pending:false,gain,coinGain,insightGain,glanzGain,rewards,free:before.freeActivations>0};this.last=card.key;this.sequence={correct,identity:this.identity,plan};this.drawQuiz();this.controls();this.finishTimer=setTimeout(()=>this.finishCard(),T.feedback)}else{this.visualGuild=null;this.hudBase=null;this.draw();this.controls();this.drawQuiz()}}
+ finishCard(){if(!this.sequence||this.sequence.closing)return;clearTimeout(this.finishTimer);this.sequence.closing=true;const panel=$('quiz-panel');panel.classList.add('closing');const sequence=this.sequence;this.closingTimer=setTimeout(()=>{if(this.sequence!==sequence)return;this.card=null;this.feedback=null;panel.hidden=true;panel.classList.remove('closing');if(sequence.plan&&sequence.identity===this.identity&&!$('guild').hidden)this.startPulse(sequence.plan);else{this.visualGuild=null;this.hudBase=null;this.sequence=null;this.draw();this.controls();if(this.save?.guild?.runStatus==='ended')this.onRunEnded?.();else this.maybeDraft()}},this.reduced()?0:T.fade)}
+ startPulse(plan){const entities=this.displayed().entities,reduced=this.reduced(),storage=storageDepositSchedule(plan,entities),hudEvents=hudRewardEvents(plan,entities,storage,type=>gameSourceArt(type)?.workDuration??420,reduced),visualDuration=Math.max(gamePulseDuration(plan,entities,reduced),...hudEvents.map(e=>e.end+160));this.pulse={plan,started:performance.now(),visualDuration,water:waterEvents(plan),storage,hudEvents};this.draw();this.controls();const step=now=>{if(!this.pulse||$('guild').hidden){this.cancelSequence();this.visualGuild=null;return}const elapsed=now-this.pulse.started;if(elapsed>=visualDuration){this.paintHudRewards(visualDuration);this.cancelSequence();this.visualGuild=null;this.draw();this.controls();if(this.save?.guild?.runStatus==='ended')this.onRunEnded?.();else this.maybeDraft();return}this.paintPulse(elapsed);this.frameId=requestAnimationFrame(step)};this.frameId=requestAnimationFrame(step)}
  paintPulse(elapsed){
  if(!this.pulse||!this.effectLayer)return;
  const {plan,visualDuration,water}=this.pulse,f=impulseFrame(plan,elapsed,this.reduced()),g=this.displayed(),agrar=(g.level??1)===1,nodes=new Map(g.entities.map(n=>[n.id,n])),parts=[],resources=[],reduced=this.reduced();
@@ -148,6 +184,6 @@ export class Workshop{
   else{const path=paths.get(dot.id);if(!path)continue;if(dot.resource!=='Wasser'){const p=transportPosition(path,dot.t,dot.reverse);resources.push(resourceGlyph(svg,dot.resource,p.x,p.y));}else{const p=path.getPointAtLength(path.getTotalLength()*dot.t);parts.push(svg('circle',{cx:p.x,cy:p.y,r:5,class:'impulse-dot resource-'+dot.resource}));}}
  }
  for(const transfer of plan.transfers??[]){const t=(elapsed-transfer.start)/(transfer.end-transfer.start);if(t<0||t>=1)continue;const a=nodes.get(transfer.from),b=nodes.get(transfer.to);if(!a||!b)continue;const q=this.boardPoint(project(a.lane,a.depth,this.portrait)),z=this.boardPoint(project(b.lane,b.depth,this.portrait));const u=reduced?.5:t;resources.push(resourceGlyph(svg,transfer.resource,q.x+(z.x-q.x)*u,q.y+(z.y-q.y)*u-Math.sin(Math.PI*u)*22));}
- this.effectLayer.replaceChildren(...parts,...resources)
+ this.effectLayer.replaceChildren(...parts,...resources);this.paintHudRewards(elapsed)
  }
 }
