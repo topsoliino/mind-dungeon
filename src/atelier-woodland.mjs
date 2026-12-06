@@ -1,30 +1,12 @@
 // Phase 05: texture-based animation of the original paintings. Preview only.
 export const WOODLAND_ART=Object.freeze({
- kupfermine:{name:'Kupfermine',file:'kupfermine-hd.webp',width:656,height:616,gameFile:'kupfermine-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Lore rollt an · Kupfer reflektiert das Licht',description:'Separat freigestellte Lore mit kurzem Schienenruck, ohne verschobene Hintergrundtextur.'},
+ kupfermine:{name:'Kupfermine',file:'kupfermine-hd.webp',width:656,height:616,gameFile:'kupfermine-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Warmes Stollenlicht · Kupfer schimmert',description:'Unbewegte Originalillustration mit sanftem Stollenlicht und zeitversetzten Reflexen auf dem Kupfer.'},
  hauptstrasse:{name:'Hauptstraße',file:'hauptstrasse-hd.webp',width:656,height:548,gameFile:'hauptstrasse-atelier.webp',duration:2000,workStart:380,workEnd:1520,action:'Licht streicht über den Weg',description:'Weicher Lichtlauf auf dem gemalten Weg; reguläre, drehbare Wasseranschlüsse.'},
  tempel:{name:'Tempel',file:'tempel-hd.webp',width:628,height:656,gameFile:'tempel-atelier.webp',duration:2800,workStart:480,workEnd:2200,action:'Kristall erwacht · Tempellicht breitet sich aus',description:'Kräftiger magischer Lichtimpuls mit zeitversetzt strahlenden Fenstern, Dachkristall und beleuchteter Architektur.'},
  altar:{name:'Altar',file:'altar-hd.webp',width:656,height:648,gameFile:'altar-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Lichtschleier steigen aus der Schale',description:'Der gemalte Dunst bewegt sich, Licht wandert über die Runen, Kerzen reagieren.'}
 });
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)},bell=t=>Math.sin(Math.PI*clamp(t));
 let serial=0;
-// A rigid, separately extracted wagon. The two atlas cells contain the reconstructed
-// background and the original cart silhouette, rather than a shifted copy of the scene.
-export const MINE_CART_RIG=Object.freeze({file:'mine-cart-rig.webp',x:220,y:285,width:167,height:149,atlasWidth:334,sourceWidth:656});
-export function mineCartTravel(phase){
- const p=clamp(phase),advance=ease(p/.22)*(1-ease((p-.38)/.36));
- const recoil=p>.74?2*bell((p-.74)/.26)*(1-ease((p-.74)/.26)):0;
- return -9*advance+recoil;
-}
-function drawMineCart(el,g,x,y,w,phase){
- const rig=MINE_CART_RIG,scale=w/rig.sourceWidth,travel=mineCartTravel(phase);
- if(Math.abs(travel)<.001)return;
- const url=new URL('../assets/memento/agrar/sources/'+rig.file,import.meta.url).href;
- const cell=(name,offset,dx,dy)=>{
-  const panel=el('svg',{x:x+rig.x*scale+dx*scale,y:y+rig.y*scale+dy*scale,width:rig.width*scale,height:rig.height*scale,viewBox:offset+' 0 '+rig.width+' '+rig.height,overflow:'hidden','pointer-events':'none','data-layer':name});
-  panel.append(el('image',{href:url,x:0,y:0,width:rig.atlasWidth,height:rig.height,preserveAspectRatio:'none'}));return panel;
- };
- g.append(cell('mine-cart-background',0,0,0),cell('mine-cart',rig.width,travel,-travel*.56));
-}
 export function woodlandFrame(type,ms){const a=WOODLAND_ART[type],t=Math.max(0,Math.min(a.duration,Number.isFinite(ms)?ms:0)),phase=clamp((t-a.workStart)/(a.workEnd-a.workStart));return {t,phase,active:t>a.workStart&&t<a.workEnd,state:t===0||t===a.duration?'Idle':t<a.workStart?'Input · Wasserzufluss':t<a.workEnd?'Aktivierung · '+a.action:'Output · Wasserimpuls'}}
 // Same opposite, cardinal sockets as a warehouse. Art remains upright on all rotations.
 export function woodlandPorts(type,rotation=0,half=36){const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return ['in','out'].map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
@@ -49,8 +31,14 @@ export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),show
   const magic=(name,regions)=>texture(name,regions,{slope:[1.12,1.14,1.26]});
   const flick=(freq,offset=0)=>reduced?.8:.78+.13*Math.sin(p*freq+offset)+.06*Math.sin(p*freq*2.7+offset);
   if(type==='kupfermine'){
-   if(!reduced)drawMineCart(el,g,x,y,w,p);
-   if(showParticles){warm('mine-lantern',[[.60,.39,11,13,a*flick(34)],[.62,.45,14,9,a*.52]]);warm('copper-reflections',[[.46,.18,12,4,a*.85,-37],[.61,.12,7,5,a*.68,-35],[.34,.43,9,5,a*.77,-30],[.46,.55,10,5,a*.62]])}
+   // A stationary painting throughout the cycle: no replacement atlas, displacement,
+   // moving cart or alpha changes. Only localized original-pixel illumination.
+   if(showParticles){
+    const light=ease(p/.22)*(1-ease((p-.54)/.46));
+    const shimmer=(delay)=>bell((p-delay)/(1-delay));
+    texture('mine-lantern',[[.60,.39,10,12,light*flick(23)],[.62,.45,14,10,light*.55]],{slope:[1.42,1.30,1.12]});
+    texture('copper-reflections',[[.46,.18,11,4,shimmer(.08)*.85,-37],[.61,.12,7,5,shimmer(.17)*.72,-35],[.34,.43,9,5,shimmer(.23)*.75,-30],[.46,.55,9,4,shimmer(.30)*.80]],{slope:[1.32,1.24,1.12]});
+   }
   }else if(type==='hauptstrasse'){
    if(showParticles){const travel=ease(p);warm('road-light',[[.24+.52*travel,.69-.35*travel,19,7,a*.9,-34],[.24+.52*travel,.69-.35*travel,10,4,a*.62,-34]]);warm('road-lantern',[[.53,.145,7,10,a*flick(25)],[.52,.23,10,8,a*.32]]);magic('road-crystals',[[.24,.34,4,8,a*.36],[.74,.65,6,7,a*.52]])}
   }else if(type==='tempel'){
