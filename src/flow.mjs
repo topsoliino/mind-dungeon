@@ -1,4 +1,4 @@
-import {TYPES} from './guild-model.mjs?v=112';
+import {TYPES} from './guild-model.mjs?v=113';
 // Water moves outward from the origin. Resource branch choice is resolved per transport.
 export function originComponent(g){
  const active=new Set(g.entities.some(n=>n.id==='origin')?['origin']:[]),queue=[...active];
