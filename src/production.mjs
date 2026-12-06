@@ -1,4 +1,4 @@
-import {normalizeGuild,TYPES} from './guild-model.mjs?v=111';
+import {normalizeGuild,TYPES,deckSpec} from './guild-model.mjs?v=111';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=111';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
@@ -40,7 +40,7 @@ export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RE
     case 'Stein':g.bonusCards.kristallvorkommen++;break;
     case 'Kristall':g.resilience=15;break;
     case 'Lehm':add(created,'Lehm',4);for(let i=0;i<4;i++)sendFrom(n.id,'Lehm',at+i*40,null,new Set(),false,null,visualAt+i*40);break;
-    case 'Kupfer':if(g.draftTaken.spiegel3>=1+g.bonusCards.spiegel3)g.bonusCards.spiegel3++;g.forcedDraft='spiegel3';break;
+    case 'Kupfer':if(g.draftTaken.spiegel3>=deckSpec(g,'spiegel3').amount)g.bonusCards.spiegel3++;g.forcedDraft='spiegel3';break;
     case 'Fisch':g.bonusCards.fischgrund++;break;
     case 'Kohle':g.freeActivations=3;break;
    }}

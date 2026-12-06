@@ -45,5 +45,5 @@ export function gamePulseDuration(plan,entities,reduced=false){
  if(reduced)return plan.duration;
  const durations=new Map(entities.filter(n=>WOODLAND_GAME[n.type]||MIRROR_ART[n.type]||(n.remaining>0&&['gehoelz','kristallvorkommen'].includes(n.type))).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
  const receipts=storageDepositSchedule(plan,entities);
- return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)).map(n=>n.at+durations.get(n.id)),...(plan.sacrifices??[]).map(n=>n.at+(durations.get(n.id)??0)),...(plan.transfers??[]).map(n=>n.start+(durations.get(n.from)??0)),...[...receipts.values()].map(b=>b.at(-1).end));
+ return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)&&!WOODLAND_GAME[entities.find(e=>e.id===n.id)?.type]).map(n=>n.at+durations.get(n.id)),...(plan.rewards??[]).map(n=>n.at+(durations.get(n.id)??0)),...(plan.sacrifices??[]).map(n=>n.at+(durations.get(n.id)??0)),...(plan.transfers??[]).map(n=>n.start+(durations.get(n.from)??0)),...[...receipts.values()].map(b=>b.at(-1).end));
 }

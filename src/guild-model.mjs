@@ -6,7 +6,7 @@ import {normalizeAltar} from './altar-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
 export const RULES={startingResilience:25,draftCost:3,correctCost:2,wrongCost:5,maxNodes:45,sourceStock:12};
-export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus','Kupfer','Fisch','Gold',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
+export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall','Wasser','Flachs','Lehm','Humus','Kupfer','Fisch',...FARM_RESOURCES,...PROCESSING_RESOURCES])]);
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −2, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Lager',description:'Lagert Ressourcen dauerhaft. Holz +1, Stein +2, Kristall +4 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
