@@ -1,3 +1,4 @@
+import {INITIAL_AUDIT_REVIEWS} from './visual-audit-initial.mjs?v=1';
 import {TYPES} from './guild-model.mjs?v=138';
 import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm,gameFocusDuration,updateGameFocus} from './entity-art.mjs?v=148';
 import {BOARD_ART,boardArtLayout} from './board-camera.mjs?v=149';
@@ -10,7 +11,8 @@ function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(con
 function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
 const entries=auditEntries(),gallery=$('audit-gallery'),dialog=$('audit-dialog'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let reviews={},storageIssue=false,selected=null,detail=null,animation=0;
-try{const raw=JSON.parse(localStorage.getItem(KEY)??'{}');for(const e of entries)reviews[e.type]=normalizeReview(raw?.[e.type]);}catch{storageIssue=true}
+for(const e of entries)reviews[e.type]=normalizeReview(INITIAL_AUDIT_REVIEWS[e.type]);
+try{const raw=JSON.parse(localStorage.getItem(KEY)??'{}');for(const e of entries)if(Object.hasOwn(raw??{},e.type))reviews[e.type]=normalizeReview(raw[e.type]);}catch{storageIssue=true}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(reviews));storageIssue=false}catch{storageIssue=true}}
 function stop(){cancelAnimationFrame(animation);animation=0}
 function renderArt(entry,scale='board'){

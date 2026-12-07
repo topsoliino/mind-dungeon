@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Memento · Visual Audit</title><link rel="stylesheet" href="../../src/menu.css?v=124"><link rel="stylesheet" href="../../src/agrar.css"><link rel="stylesheet" href="../../src/visual-audit.css?v=1"><script type="module" src="../../src/visual-audit.mjs?v=1"></script></head>
+<title>Memento · Visual Audit</title><link rel="stylesheet" href="../../src/menu.css?v=124"><link rel="stylesheet" href="../../src/agrar.css"><link rel="stylesheet" href="../../src/visual-audit.css?v=1"><script type="module" src="../../src/visual-audit.mjs?v=2"></script></head>
 <body><main class="audit-shell">
 <header class="audit-header"><div><div class="eyebrow">MEMENTO · VISUAL UNIFICATION · 01</div><h1>Visual Audit</h1><p>Die tatsächlichen Spielillustrationen auf einen Blick.</p></div><a href="../">← Entitäten-Atelier</a></header>
 <section class="audit-toolbar" aria-label="Galerie-Einstellungen">
@@ -12,7 +12,7 @@
 <button id="audit-export" type="button">Audit exportieren</button>
 </section>
 <p id="audit-summary" role="status" class="audit-summary">Spielgrafiken werden geladen …</p>
-<p class="audit-hint">Antippen öffnet die Bewertung und eine Animationsprobe. Die Galerie zeigt Ruhezustände ohne Anschlüsse, Ressourcenzähler oder Werkzeugfunde. Bewertungen sind lokale Entwürfe, keine Freigaben.</p>
+<p class="audit-hint">Antippen öffnet die Bewertung und eine Animationsprobe. Die Galerie zeigt Ruhezustände ohne Anschlüsse, Ressourcenzähler oder Werkzeugfunde. Die statische Erstbewertung ist vorausgefüllt (Animationsdimension offen). Eigene lokale Bewertungen haben Vorrang. Alle Bewertungen sind Entwürfe, keine Freigaben.</p>
 <section id="audit-gallery" class="audit-gallery" data-bg="paper" data-scale="board" aria-label="Aktive Spielgrafiken"></section>
 <section class="audit-legend"><h2>Bewertungsmaßstab</h2><p>Unbewertet · 1 = deutlicher Stilbruch · 2 = Korrekturbedarf · 3 = weitgehend passend · 4 = sehr stimmig. Erst nach Festlegung der Stilreferenzen sind diese Einschätzungen verbindlich. Keine automatische Bewertung aus Dateigröße oder Auflösung.</p></section>
 <dialog id="audit-dialog" aria-labelledby="audit-title"><div class="audit-dialog-head"><h2 id="audit-title"></h2><button id="audit-close" type="button" aria-label="Bewertung schließen">Schließen</button></div><div id="audit-detail" class="audit-detail"></div><p id="audit-meta" class="audit-hint"></p><button id="audit-play" type="button">Animation ansehen</button><form id="audit-form"><fieldset><legend>Acht Stildimensionen</legend><div id="audit-ratings"></div></fieldset><label>Einordnung<select id="audit-decision"><option value="">Offen</option><option value="reference">Kandidat als Stilreferenz</option><option value="keep">Beibehalten</option><option value="adjust">Gezielt korrigieren</option><option value="redesign">Neu illustrieren</option></select></label><label>Notizen<textarea id="audit-notes" rows="3" placeholder="Konkrete Abweichungen, Vergleichsmotive, nötige Korrekturen"></textarea></label><button type="submit">Bewertung speichern</button></form></dialog>
