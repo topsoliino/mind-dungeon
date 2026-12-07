@@ -30,7 +30,7 @@ export function setToolPainting(root,type,present){
   if(!files.includes(name))continue;
   if(present){
    image.dataset.toolOriginal=original;
-   image.setAttribute('href',new URL('../assets/memento/agrar/tools/'+name+'-fund.webp',import.meta.url).href);
+   const href=new URL('../assets/memento/agrar/tools/'+name+'-fund.webp',import.meta.url).href;if(image.getAttribute('href')!==href)image.setAttribute('href',href);
   }else if(image.dataset.toolOriginal){
    image.setAttribute('href',original);
    delete image.dataset.toolOriginal;

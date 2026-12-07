@@ -6,7 +6,7 @@ import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=138';
 import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=144';
+import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=145';
 import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=140';
 import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=138';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
@@ -74,7 +74,7 @@ export function gamePulseDuration(plan,entities,reduced=false){
 export function gameFocusDuration(sprite){if(!sprite)return 0;if(sprite.kind==='storage')return STORAGE_ART.duration;if(sprite.art?.type==='fallgitter')return 2600;if(sprite.focusFarm)return sprite.a?.duration??sprite.art?.duration??4200;return Math.max(1000,sprite.art?.workDuration??sprite.art?.duration??1600)}
 export function updateGameFocus(sprite,node,elapsed,duration,reduced=false){
  const done=elapsed>=duration,p=Math.max(0,Math.min(1,elapsed/duration));
- if(sprite.art?.type==='fallgitter'){const u=Math.sin(Math.PI*p)**2;return updateGameGate(sprite,node.gateOpen?1-u:u,reduced)}
+ if(sprite.art?.type==='fallgitter'){const u=done||p===0?0:Math.sin(Math.PI*p)**2;return updateGameGate(sprite,node.gateOpen?1-u:u,reduced)}
  if(sprite.kind==='storage'){const resource=Object.keys(node.stock??{}).find(r=>node.stock[r]>0)??'Holz';return updateStorageSprite(sprite,done?null:{time:elapsed,receipts:[{resource}]},reduced)}
  if(sprite.focusFarm)return updateGameFarm(sprite,[{id:node.id,at:0,duration}],node.id,elapsed,reduced);
  return updateGameSource(sprite,done?null:p,reduced);

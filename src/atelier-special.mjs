@@ -67,4 +67,4 @@ export function createGateRig(el,g,{width=92,bottom=35}={}){
  g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.12,'pointer-events':'none'}),defs,open,cut,closed);
  const rig={closed,open,lattice,h};paintGateRig(rig,0);return rig;
 }
-export function paintGateRig(rig,position){const p=clamp(position);rig.closed.setAttribute('opacity',p===0?1:0);rig.lattice.setAttribute('transform','translate(0 '+(-rig.h*.46*p)+')');rig.lattice.setAttribute('opacity',p>0?1:0)}
+export function paintGateRig(rig,position){const p=clamp(position);rig.closed.setAttribute('opacity',p===0?1:0);rig.open.setAttribute('opacity',p>0?1:0);rig.lattice.setAttribute('transform','translate(0 '+(-rig.h*.46*p)+')');rig.lattice.setAttribute('opacity',p>0?1:0)}
