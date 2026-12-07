@@ -9,7 +9,7 @@ import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
 import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=111';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
-import {TOOL_SCENES,createToolScene} from './tool-scenes.mjs?v=122';
+import {TOOL_SCENES,createToolScene} from './tool-scenes.mjs?v=124';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=122';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -52,7 +52,7 @@ function renderBase(stage,a,ms){
 function renderOne(stage,a,ms,present=false){const state=renderBase(stage,a,ms),g=stage.firstElementChild,layer=createToolScene(el,a.type,{present,width:a.craft?112:104,bottom:35});if(layer)g.append(layer);return state}
 function draw(){
  const a=selected(),compare=$('compare').checked,other=assets.get($('compare-entity').value),t=Math.max(0,Math.min(1,time/duration(a)));
- $('tool-preview-label').hidden=!TOOL_SCENES[a.type];$('compare-tool-preview-label').hidden=!(compare&&TOOL_SCENES[other.type]);
+ $('tool-compare').hidden=!TOOL_SCENES[a.type];$('tool-preview-label').hidden=!TOOL_SCENES[a.type];$('compare-tool-preview-label').hidden=!(compare&&TOOL_SCENES[other.type]);
  $('storage-resource-label').hidden=!(a.type==='schrank'||(compare&&other.type==='schrank'));
  $('mirror-rotation-label').hidden=!(SPECIAL_ART[a.type]||a.type==='drachenhort'||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(SPECIAL_ART[other.type]||other.type==='drachenhort'||WOODLAND_ART[other.type]||MIRROR_ART[other.type]||other.type==='schrank')));
  $('gate-action-label').hidden=!(a.type==='fallgitter'||(compare&&other.type==='fallgitter'));
@@ -77,5 +77,6 @@ $('pause').onclick=stop;$('reset').onclick=()=>{stop();time=0;draw()};
 $('entity').onchange=()=>{stop();time=0;draw()};
 $('scrub').oninput=()=>{stop();time=duration(selected())*Number($('scrub').value)/1000;draw()};
 for(const b of document.querySelectorAll('[data-phase]'))b.onclick=()=>{stop();time=duration(selected())*Number(b.dataset.phase);draw()};
+$('tool-compare').onclick=()=>{const id=$('entity').value;if(!TOOL_SCENES[id])return;$('compare').checked=true;$('compare-entity').value=id;$('tool-preview').checked=true;$('compare-tool-preview').checked=false;draw()};
 for(const id of ['background','zoom','ports','particles','strands','compare','compare-entity','mirror-rotation','storage-resource','tool-preview','compare-tool-preview'])$(id).oninput=draw;
 draw();

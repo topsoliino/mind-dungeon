@@ -175,7 +175,7 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 .focus-tool-find .tool-ground-shadow{fill:#2c2118;opacity:.25}
 .focus-tool-find .tool-find-hint{fill:#f4d18c;opacity:.1;stroke:#e6c087;stroke-width:1;stroke-opacity:.55}
 .focus-tool-find:hover .tool-find-hint,.focus-tool-find:focus-visible .tool-find-hint{opacity:.42}
-.focus-tool-find image{filter:drop-shadow(0 1px 1.5px #34281788)}
+.focus-tool-find:not(.scene-tool-find) image{filter:drop-shadow(0 1px 1.5px #34281788)}
 .guild-tool-entry{border-bottom:1px solid var(--line);font-size:.85rem}
 .guild-tool-entry summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:5px 2px;list-style:none}
 .guild-tool-entry summary::-webkit-details-marker{display:none}
@@ -196,5 +196,5 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 @media(max-height:500px),(max-width:380px){.focus-resource-effect-icon{width:24px;height:24px}.focus-resource-effect-value{font-size:13px}.focus-resource-arrow{font-size:14px}.focus-stock-effect-caption{font-size:.68rem}}
 
 /* Find artwork shares the original scene coordinates. Only keyboard focus gets a visible outline. */
-.scene-tool-painting{filter:drop-shadow(.4px .7px .65px #49372665)}
+.scene-tool-painting{filter:drop-shadow(.25px .45px .35px #49372655)}
 .scene-tool-find:focus-visible .scene-tool-hit{stroke:#f4d18c;stroke-width:1.2;stroke-dasharray:3 2}

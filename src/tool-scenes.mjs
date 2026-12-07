@@ -2,16 +2,18 @@
 import {TOOLS,TOOL_FIND_SITES,toolUrl} from './tool-rules.mjs?v=122';
 // Geometry measured on the exact approved paintings; normalized centers and scales.
 // width is relative to the painted tile, not the viewport. The forest has its own display scale.
+// Crystal: inside the boat. Mirrors: on the stone rims. Charcoal kiln: beside the charcoal table.
+// Road: verge. Storage: front floorboards. Forest: clearing beside the roots.
 export const TOOL_SCENES=Object.freeze({
- steinvorkommen:{ratio:236/300,u:.69,v:.56,size:.27,angle:-8,shadow:.25},
+ steinvorkommen:{ratio:236/300,u:.69,v:.57,size:.25,angle:-8,shadow:.22},
  kupfermine:{ratio:616/656,baked:true},
- gehoelz:{ratio:355/320,displayScale:.86,u:.55,v:.73,size:.28,angle:28,shadow:.32},
- koehlerei:{ratio:218/320,u:.66,v:.76,size:.24,angle:15,shadow:.31},
- schrank:{ratio:209/220,u:.52,v:.73,size:.22,angle:70,shadow:.28},
- hauptstrasse:{ratio:548/656,u:.27,v:.60,size:.19,angle:47,shadow:.26},
- kristallvorkommen:{ratio:188/270,u:.75,v:.26,size:.33,angle:-28,shadow:.19},
- spiegel2:{ratio:178/240,u:.43,v:.65,size:.28,angle:33,shadow:.24},
- spiegel3:{ratio:175/240,u:.63,v:.62,size:.24,angle:18,shadow:.25}
+ gehoelz:{ratio:355/320,displayScale:.86,u:.55,v:.73,size:.24,angle:28,shadow:.24},
+ koehlerei:{ratio:218/320,u:.77,v:.76,size:.19,angle:12,shadow:.23},
+ schrank:{ratio:209/220,u:.55,v:.74,size:.19,angle:26,shadow:.24},
+ hauptstrasse:{ratio:548/656,u:.24,v:.57,size:.15,angle:22,shadow:.21},
+ kristallvorkommen:{ratio:188/270,u:.70,v:.43,size:.24,angle:13,shadow:.18},
+ spiegel2:{ratio:178/240,u:.20,v:.62,size:.21,angle:77,shadow:.20},
+ spiegel3:{ratio:175/240,u:.75,v:.75,size:.21,angle:12,shadow:.20}
 });
 export function toolSceneGeometry(type,width=200,bottom=78){
  const p=TOOL_SCENES[type];if(!p)return null;
@@ -35,7 +37,7 @@ export function createToolScene(el,type,{present=false,width=200,bottom=78,inter
  }
  // Real object art and contact shadow, tailored to the terrain; no glowing pickup badge.
  const s=p.size,pose=el('g',{transform:'translate('+p.x+' '+p.y+') rotate('+p.angle+')'});
- pose.append(el('ellipse',{cx:-s*.12,cy:s*.36,rx:s*.19,ry:s*.042,fill:'#483823',opacity:p.shadow,'pointer-events':'none','data-layer':'tool-contact-shadow'}));
+ g.append(el('ellipse',{cx:p.x-s*.07,cy:p.y+s*.27,rx:s*.21,ry:s*.052,fill:'#483823',opacity:p.shadow,'pointer-events':'none','data-layer':'tool-contact-shadow'}));
  pose.append(el('image',{href:toolUrl(site.tool),x:-s/2,y:-s/2,width:s,height:s,preserveAspectRatio:'xMidYMid meet','pointer-events':'none',class:'scene-tool-painting','data-layer':'tool-painting'}));
  if(interactive){const hit=Math.max(s,42);g.append(el('title',{},TOOLS[site.tool].name+' aufnehmen'));pose.append(el('rect',{x:-hit/2,y:-hit/2,width:hit,height:hit,rx:4,fill:'transparent','pointer-events':'all',class:'scene-tool-hit'}))}
  g.append(pose);return g;
