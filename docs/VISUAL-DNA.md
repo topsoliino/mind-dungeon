@@ -126,3 +126,6 @@ Die fünf Referenzbilder bei der Bildgenerierung tatsächlich als Eingaben verwe
 ## Phase 03 – Master-Konzepttafel
 
 Brunnen, Gehölz, Köhlerei, Doppelspiegel, Waldkaserne, Drachenhort gemeinsam auf einer Tafel entwickeln, danach im gemischten 3×3-Kontext überprüfen. Diese Auswahl deckt Natur, Handwerk, Architektur, Magie, Gefahr und das zentrale Spielelement ab. Ziel: Stil- und Maßstabskalibrierung, noch keine sechs fertigen Produktionsassets. Erst danach Einzelrevisionen. Siehe [Visual Audit](VISUAL-AUDIT.md).
+
+
+Phase 03: [Master-Konzepttafel V1](MASTER-CONCEPT.md) im Atelier unter `atelier/concept/`, zur visuellen Abnahme. Keine Spielintegration.
