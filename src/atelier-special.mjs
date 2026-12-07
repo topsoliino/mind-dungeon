@@ -1,9 +1,9 @@
-// Phase 07: approved watercolor sprites. Preview only, no simulation or save mutation.
+// Phase 07: shared approved illustrations; visual effects never mutate simulation.
 export const SPECIAL_ART=Object.freeze({
- lichtung:{name:'Lichtung',file:'lichtung-v2.webp',width:720,height:696,ports:3,duration:2800,workStart:450,workEnd:2200,action:'Frischer Wind · neue Draft-Optionen',description:'Drei drehbare Anschlüsse. Einmaliger Refresh in offene Richtungen – hier nur grafische Vorschau.'},
+ lichtung:{name:'Lichtung',file:'lichtung-v2.webp',width:720,height:696,ports:3,duration:2800,workStart:450,workEnd:2200,action:'Frischer Wind · neue Draft-Optionen',description:'Drei drehbare Anschlüsse. Ein kostenloser Draft-Refresh je offenem Anschluss.'},
  fallgitter:{name:'Fallgitter',file:'fallgitter-v2.webp',width:717,height:720,ports:2,duration:3000,workStart:450,workEnd:2300,action:'Gitter bewegt sich',description:'Zwei gegenüberliegende Anschlüsse. Öffnen/Schließen und beispielhafter Ressourcenstau; keine echte Lagerlogik im Atelier.'},
- dorffest:{name:'Dorffest',file:'dorffest-v2.webp',width:720,height:625,ports:2,duration:3200,workStart:450,workEnd:2500,action:'Feuer flackert · je zwei Münzen',description:'Vorschau der Verteilung von je 2 Münzen an Weiterverarbeitungsstätten. Anschlusszahl vorläufig.'},
- naturwunder:{name:'Naturwunder',file:'naturwunder-v2.webp',width:703,height:720,ports:2,duration:3400,workStart:450,workEnd:2650,action:'Die Blüte erwacht · Vorräte wachsen',description:'Vorschau der +1-Bestandsverteilung an Ressourcenvorkommen. Anschlusszahl vorläufig.'}
+ dorffest:{name:'Dorffest',file:'dorffest-v2.webp',width:720,height:625,ports:2,duration:3200,workStart:450,workEnd:2500,action:'Festliches Konfetti · je zwei Münzen',description:'Vorschau der Verteilung von je 2 Münzen an Weiterverarbeitungsstätten. Anschlusszahl vorläufig.'},
+ naturwunder:{name:'Naturwunder',file:'naturwunder-v2.webp',width:703,height:720,ports:2,duration:3400,workStart:450,workEnd:2650,action:'Die Blüte erwacht · Vorräte wachsen',description:'Erste Wasseraktivierung: +1 Restvorrat je bereits gebautem Ressourcenvorkommen. Zwei Anschlüsse.'}
 });
 const clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},bell=x=>Math.sin(Math.PI*clamp(x));
 let serial=0;
@@ -12,7 +12,7 @@ export function specialFrame(type,time=0,gateAction='open'){const a=SPECIAL_ART[
 function line(el,g,a,b,classes){for(const cls of classes)g.append(el('path',{d:`M${a.x} ${a.y} L${b.x} ${b.y}`,class:cls}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,at(Math.max(0,t-.24)),at(t),['water-flow','water-reflection'])}
 const aperture=[[0.37004,0.639001],[0.37004,0.377921],[0.373279,0.352941],[0.379757,0.330379],[0.391903,0.30701],[0.409717,0.28606],[0.42996,0.265109],[0.454251,0.247381],[0.479352,0.230459],[0.505263,0.219984],[0.531174,0.212732],[0.555466,0.209508],[0.580567,0.212732],[0.603239,0.22079],[0.624291,0.233683],[0.641296,0.250604],[0.65587,0.270749],[0.663968,0.294118],[0.668826,0.314263],[0.668826,0.620467],[0.37004,0.652699]];
-export function drawSpecialArt({el,g,type,time=0,ports=specialPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,gateAction='open',width=92,bottom=35}){
+export function drawSpecialArt({el,g,type,time=0,ports=specialPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,gateAction='open',width=92,bottom=35,showCaption=true}){
  const art=SPECIAL_ART[type],f=specialFrame(type,time,gateAction),{t}=f,p=reduced?.5:f.p,a=f.active?bell(p):0,s=width/104,h=width*art.height/art.width,x=-width/2,y=bottom-h,point=(u,v)=>({x:x+u*width,y:y+v*h}),uid='special-'+(++serial),defs=el('defs');
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<art.workStart)pulse(el,g,outside,inside,t/art.workStart);if(p.kind==='out'&&t>=art.workEnd&&(type!=='fallgitter'||f.open>.99))pulse(el,g,inside,outside,(t-art.workEnd)/(art.duration-art.workEnd))}}
@@ -35,20 +35,17 @@ export function drawSpecialArt({el,g,type,time=0,ports=specialPorts(type),showPo
     if(!reduced)for(let i=0;i<9;i++){const q=(p-.08-i*.052)/.58;if(q<=0||q>=1)continue;const pos=local(.29+.43*q,.37+.23*q+.037*Math.sin(i*1.7+q*7)),r=(1.1+.25*(i%3))*s,rot=20+i*37+q*160,leaf=el('g',{'data-layer':'clearing-leaf',transform:`translate(${pos.x} ${pos.y}) rotate(${rot})`,opacity:bell(q)*.95});leaf.append(el('path',{d:`M${-r} 0 Q${-r*.25} ${-r*.95} ${r} 0 Q${r*.25} ${r*.9} ${-r} 0Z`,fill:['#c9ad66','#b6a36a','#d7c58c'][i%3],stroke:'#887c4c','stroke-width':.18*s}),el('path',{d:`M${-r*.8} 0H${r*.82}`,stroke:'#eee0ac','stroke-width':.22*s}));g.append(leaf)}
    }
   }else if(type==='dorffest'){
-   if(showParticles){texture('festival-warmth',[[.35,.61,12,10,a*(.8+.15*Math.sin(p*29))],[.36,.51,16,11,a*.35]],{light:[1.35,1.18,1.02]});
-    const fire=local(.35,.64);for(let i=0;i<9;i++){const q=(p*1.6+i*.137)%1,alpha=bell(q)*a*(reduced?.35:.85),cx=fire.x+Math.sin(i*3+q*5)*4*s,cy=fire.y-(3+q*16)*s;spark(cx,cy,(.25+.12*(i%3))*s,alpha,'festival-ember')}
-    for(let i=0;i<4;i++){const q=(p-.20-(i%2)*.10-Math.floor(i/2)*.05)/.55;if(q<=0||q>=1)continue;const start=local(i<2?.37:.64,i<2?.46:.56),target={x:(i<2?-43:43)*s,y:9*s},k=ease(q),cx=start.x+(target.x-start.x)*k,cy=start.y+(target.y-start.y)*k-15*s*bell(q),r=2.7*s,coin=el('g',{'data-layer':'festival-coin',transform:`translate(${cx} ${cy}) scale(${reduced?1:.6+.4*Math.abs(Math.cos(q*8))} 1)`,opacity:Math.min(1,q*9,(1-q)*9)});coin.append(el('circle',{cy:.55*s,r,fill:'#794b2f'}),el('circle',{r,fill:'#c28c54',stroke:'#e9bf87','stroke-width':.42*s}),el('circle',{r:r*.73,fill:'none',stroke:'#8f5c37','stroke-width':.25*s}),el('circle',{r:r*.29,fill:'#62452e',stroke:'#edd0a0','stroke-width':.22*s}),el('path',{d:`M${-r*.65} ${-r*.5}Q0 ${-r*.9} ${r*.55} ${-r*.55}`,fill:'none',stroke:'#ffe1ad','stroke-width':.3*s}));g.append(coin);if(i%2===0)spark(cx+r,cy-r,.55*s,bell(q)*.8,'festival-glint')}
-   }
+   if(showParticles&&!reduced){const palette=['#ba6651','#d4b875','#82a49a','#e9d8b7','#947f9e','#bc935e'];for(let i=0;i<38;i++){const q=(p-.035-(i%10)*.027)/(.60+.045*(i%4));if(q<=0||q>=1)continue;const start=local(.48+(i%3-1)*.075,.66),angle=(i*2.399963),vx=Math.cos(angle)*(13+((i*7)%17))*s,vy=(19+((i*11)%16))*s,cx=start.x+vx*q+Math.sin(q*7+i)*1.3*s,cy=start.y-vy*Math.sin(Math.PI*q*.85)+15*s*q*q,rot=i*71+q*(i%2?360:-310),size=(.8+(i%5)*.25)*s,flip=.28+.72*Math.abs(Math.cos(i+q*12)),alpha=Math.min(1,q*9,(1-q)*5);const piece=el('g',{'data-layer':'festival-confetti',transform:`translate(${cx} ${cy}) rotate(${rot}) scale(${flip} 1)`,opacity:alpha,'pointer-events':'none'});piece.append(el('path',{d:i%3===0?`M${-size} ${-size*.35}Q0 ${-size*.7} ${size} ${-size*.2}L${size*.8} ${size*.5}Q0 ${size*.2} ${-size} ${size*.45}Z`:`M${-size*.6} ${-size}L${size*.7} ${-size*.8}L${size*.5} ${size}L${-size*.7} ${size*.7}Z`,fill:palette[i%palette.length],stroke:'#775f49','stroke-opacity':.25,'stroke-width':.12*s}));g.append(piece)}}
   }else if(type==='naturwunder'){
    if(showParticles){texture('wonder-flower',[[.43,.22,17,13,a*.9],[.32,.08,6,9,a*.5]],{light:[1.24,1.19,1.27]});texture('wonder-water',[[.65,.55,9,10,a*.85],[.49,.68,17,8,a*.75]],{light:[1.1,1.23,1.24]});
     // Elliptical reflections are limited to the painted pool and dissolve at its edges.
     const pc=local(.49,.69),pool=el('clipPath',{id:uid+'-pool'});pool.append(el('ellipse',{cx:pc.x,cy:pc.y,rx:14*s,ry:7*s,transform:`rotate(-8 ${pc.x} ${pc.y})`}));defs.append(pool);const waves=el('g',{'clip-path':`url(#${uid}-pool)`,'data-layer':'wonder-ripple'});for(let i=0;i<4;i++){const q=(p*1.8+i*.25)%1;waves.append(el('ellipse',{cx:pc.x+4*s,cy:pc.y-3*s,rx:(2+15*q)*s,ry:(.8+6*q)*s,fill:'none',stroke:'#d7efdf','stroke-width':.45*s,opacity:bell(q)*a*.85}))}g.append(waves);
     if(!reduced)for(let i=0;i<12;i++){const q=(p-.05-i*.041)/.55;if(q<=0||q>=1)continue;const pos=local(.43+(i%2?1:-1)*(.04+.17*q)*((i%3+1)/3),.25+.05*Math.sin(i)-.18*q);spark(pos.x,pos.y,(.4+.22*(i%3))*s,bell(q)*a,'wonder-pollen')}
    }
-  }else if(showParticles){
-   const start=local(.23,.72),target=local(.54,.65);for(let i=0;i<3;i++){const q=(p-.08-i*.1)/.50;if(q<=0||q>=1)continue;const progress=f.open>.9?ease(q):0,cx=start.x+(target.x-start.x)*progress+i*2*s,cy=start.y-i*2.7*s-4*s*bell(q),cargo=el('g',{'data-layer':'gate-cargo',transform:`translate(${cx} ${cy})`,opacity:bell(q)});cargo.append(el('path',{d:`M${-2*s} 0L0 ${-1.6*s}L${2*s} 0L0 ${1.6*s}Z`,fill:'#bd986c',stroke:'#775d43','stroke-width':.25*s}),el('path',{d:`M${-2*s} 0V${2*s}L0 ${3.6*s}V${1.6*s}Z`,fill:'#806041'}),el('path',{d:`M0 ${1.6*s}V${3.6*s}L${2*s} ${2*s}V0Z`,fill:'#a37a50'}));g.append(cargo)}
+  }else if(type==='fallgitter'){
+   // No cargo, glow or airborne particles: the clipped gate is the animation.
   }
  }
  if(showPorts)for(const {p} of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:4.5*s,class:'port connected','data-port-kind':p.kind}));
- g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));return f.state;
+ if(showCaption)g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));return f.state;
 }
