@@ -1,8 +1,8 @@
-// Phase 10: approved artwork, atelier-only. No simulation or save mutations.
+// Phase 10: approved shared artwork. No simulation or save mutations.
 export const HAZARD_ART=Object.freeze({
  ruine:{name:'Ruine',file:'ruine-atelier-hd.webp',ports:1,duration:1900,workStart:450,workEnd:1450,description:'Sackgasse mit einem Anschluss, kein Effekt. Statische Ruine ohne Baum.'},
- schamanin:{name:'Schamanin',file:'schamanin-atelier-hd.webp',ports:2,duration:3200,workStart:450,workEnd:2550,description:'Geplant: −1 Geistesblitz bei Aktivierung, 4 Kristalle Gesamtvorrat. Ritualhain mit Birke, Rauchschale und gesammelten Kristallen; keine Person.'},
- wegelagerer:{name:'Wegelagerer',file:'wegelagerer-atelier-hd.webp',ports:2,duration:3000,workStart:450,workEnd:2400,description:'Geplant: Die nächsten drei Ressourcen werden ohne Einlagerungseffekt abgefangen. Dickicht ohne Banner, drei verborgene Augenpaare.'}
+ schamanin:{name:'Schamanin',file:'schamanin-atelier-hd.webp',ports:2,duration:3200,workStart:450,workEnd:2550,description:'−1 Geistesblitz bei jeder Wasseraktivierung (mindestens 0), 4 Kristalle Gesamtvorrat. Ritualhain mit Birke, Rauchschale und gesammelten Kristallen; keine Person.'},
+ wegelagerer:{name:'Wegelagerer',file:'wegelagerer-atelier-hd.webp',ports:2,duration:3000,workStart:450,workEnd:2400,description:'Die nächsten drei Ressourcen werden ohne Einlagerungseffekt abgefangen; danach normaler Durchfluss. Dickicht ohne Banner, drei verborgene Augenpaare.'}
 });
 let serial=0;
 const clamp=t=>Math.max(0,Math.min(1,t)),bell=t=>Math.sin(Math.PI*clamp(t));
@@ -35,7 +35,10 @@ export function drawHazardArt({el,g,type,time=0,ports=hazardPorts(type),showPort
    // Gentle traveling highlights along the already painted smoke ribbon.
    const smokePath=[[.484,.49],[.506,.455],[.474,.416],[.442,.38],[.49,.343],[.51,.305],[.48,.269]];
    const sample=q=>{const i=Math.min(smokePath.length-2,Math.floor(q*(smokePath.length-1))),u=q*(smokePath.length-1)-i;return [smokePath[i][0]+(smokePath[i+1][0]-smokePath[i][0])*u,smokePath[i][1]+(smokePath[i+1][1]-smokePath[i][1])*u]};
-   const regions=[];for(let i=0;i<3;i++){const q=(p*.95+i/3)%1,[u,v]=sample(q);regions.push([u,v,5.5+q*2,7+q*3,a*bell(q)*.8,-18])}texture('ritual-smoke',regions,[1.13,1.10,1.05]);
+   const regions=[];for(let i=0;i<3;i++){const q=(p*.95+i/3)%1,[u,v]=sample(q);regions.push([u,v,5.5+q*2,7+q*3,a*bell(q)*.8,-18])}texture('ritual-smoke',regions,[.92,.76,1.20]);
+   // Layered translucent watercolor wisps: rise from the bowl, expand and dissolve.
+   const mistId=uid+'-violet-mist',mist=el('radialGradient',{id:mistId});for(const [offset,color,opacity] of [['0%','#c4a4dc',.77],['38%','#ad85cc',.54],['72%','#8966af',.20],['100%','#8966af',0]])mist.append(el('stop',{offset,'stop-color':color,'stop-opacity':opacity}));defs.append(mist);
+   const cloud=el('g',{'data-layer':'ritual-violet-smoke','pointer-events':'none'});for(let i=0;i<13;i++){const q=(p-.025-i*.026)/.67;if(q<=0||q>=1)continue;const v=reduced?.48:q,base=point(.484+.037*Math.sin(v*8+i*.23)*v,.493-.29*v),r=(2.0+5.0*v)*s,opacity=bell(v)*a*.69;cloud.append(el('ellipse',{cx:base.x,cy:base.y,rx:r,ry:r*(.72+.35*v),transform:`rotate(${24*Math.sin(v*6)} ${base.x} ${base.y})`,fill:`url(#${mistId})`,opacity}))}g.append(cloud);
   }else if(type==='wegelagerer'){
    // Blink the three original pairs in sequence, not new painted-on eyes.
    const eyes=[[.276,.458],[.564,.352],[.705,.484]];

@@ -1,5 +1,5 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=132';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=136';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=121';
 import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=127';
@@ -35,6 +35,9 @@ export const TYPES={
  gefaengniskaserne:{name:'Gefängniskaserne',description:'5 Trolle Vorrat; entsendet 1 je Aktivierung.',inputs:1,outputs:1,rarity:2,amount:1},
  kriegsfeld:{name:'Kriegsfeld',description:'Defensiver Raubzug.',inputs:1,outputs:1,rarity:1,amount:0},
  lichtung:{name:'Lichtung',description:'Drei Anschlüsse. Je freiem Nachbarfeld einmal kostenlos neue Draft-Optionen ziehen.',inputs:1,outputs:2,rarity:2,amount:1},
+ ruine:{name:'Ruine',description:'Sackgasse mit einem Anschluss, kein Effekt.',inputs:1,outputs:0,rarity:2,amount:1},
+ schamanin:{name:'Schamanin',description:'Bei jeder Wasseraktivierung −1 Geistesblitz (mindestens 0); 4 Kristalle Gesamtvorrat, 1 Kristall pro Aktivierung bis zur Erschöpfung.',inputs:1,outputs:1,resource:'Kristall',rarity:2,amount:1},
+ wegelagerer:{name:'Wegelagerer',description:'Fängt die nächsten 3 Ressourcen ohne Einlagerungsbonus ab; danach normaler Durchfluss.',inputs:1,outputs:1,rarity:2,amount:1},
  fallgitter:{name:'Fallgitter',description:'Antippen: öffnen oder schließen. Geschlossen staut es Ressourcen und stoppt Wasser; beim Öffnen fließen wartende Ressourcen weiter.',inputs:1,outputs:1,rarity:2,amount:1},
  dorffest:{name:'Dorffest',description:'Je Wasseraktivierung 2 Münzen pro bereits gebauter Weiterverarbeitungsstätte.',inputs:1,outputs:1,rarity:2,amount:1},
  naturwunder:{name:'Naturwunder',description:'Erste Wasseraktivierung: +1 Restvorrat an jedem bereits gebauten Ressourcenvorkommen, auch erschöpften.',inputs:1,outputs:1,rarity:2,amount:1},
@@ -43,11 +46,11 @@ export const TYPES={
 // Physical port count is fixed by the entity's functional slots.
 // Single-copy cards; removal never returns a used card.
 for(const type of Object.values(TYPES))if(type.amount>0)type.amount=1;
-export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3,drachenhort:2});
+export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3,drachenhort:2,schamanin:4});
 export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
-export const PORT_SHAPES=Object.freeze({fallgitter:[2,0],dorffest:[2,0],lichtung:[2,3,1],naturwunder:[2,0],bergkaserne:[2,0],waldkaserne:[2,0],gefaengniskaserne:[2,0],kriegsfeld:[2,0],urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export const PORT_SHAPES=Object.freeze({ruine:[2],schamanin:[2,0],wegelagerer:[2,0],fallgitter:[2,0],dorffest:[2,0],lichtung:[2,3,1],naturwunder:[2,0],bergkaserne:[2,0],waldkaserne:[2,0],gefaengniskaserne:[2,0],kriegsfeld:[2,0],urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
 export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
 function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
@@ -98,7 +101,7 @@ export function normalizeGuild(raw={}){
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:GRID.depths-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [2,1,3,0,4]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
-  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];else if(type==='schrank'&&Array.isArray(n.portEdges)&&Number.isInteger(n.portEdges[0])&&n.portEdges[0]>=0&&n.portEdges[0]<4)e.portEdges=[n.portEdges[0]];if(TYPES[type].resource){e.natureBonus=n.natureBonus===1?1:0;e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)+e.natureBonus):sourceCapacity(type)}if(type==='fallgitter')e.gateOpen=n.gateOpen===true;if(type==='lichtung')e.refreshEdges=Array.isArray(n.refreshEdges)?[...new Set(n.refreshEdges.filter(x=>Number.isInteger(x)&&x>=0&&x<4))]:[];
+  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];else if(type==='schrank'&&Array.isArray(n.portEdges)&&Number.isInteger(n.portEdges[0])&&n.portEdges[0]>=0&&n.portEdges[0]<4)e.portEdges=[n.portEdges[0]];if(TYPES[type].resource){e.natureBonus=n.natureBonus===1?1:0;e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)+e.natureBonus):sourceCapacity(type)}if(type==='wegelagerer'){e.ambushRemaining=Number.isInteger(n.ambushRemaining)?clamp(n.ambushRemaining,0,3):Math.max(0,3-Object.values(stock).reduce((a,b)=>a+b,0));}if(type==='fallgitter')e.gateOpen=n.gateOpen===true;if(type==='lichtung')e.refreshEdges=Array.isArray(n.refreshEdges)?[...new Set(n.refreshEdges.filter(x=>Number.isInteger(x)&&x>=0&&x<4))]:[];
   if(Object.hasOwn(BARRACKS,type))e.militaryRemaining=Number.isInteger(n.militaryRemaining)?clamp(n.militaryRemaining,0,5):5;if(type==='kriegsfeld'){e.raid=normalizeRaid(n.raid);if(!e.raid)continue;}
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
@@ -143,7 +146,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund','drachenhort','lichtung','naturwunder','fallgitter','dorffest',...Object.keys(BARRACKS)].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund','drachenhort','lichtung','naturwunder','fallgitter','dorffest','ruine','schamanin','wegelagerer',...Object.keys(BARRACKS)].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function hasRemainingEntities(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).some(type=>remaining(g,type)>0)}
 function draftEligible(g,type){return (type!=='hauptstrasse'||g.entities.some(n=>n.type==='schrank'))&&(type===g.forcedDraft||deckSpec(g,type).rarity<=g.rank)}

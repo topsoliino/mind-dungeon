@@ -1,5 +1,5 @@
-import {GRID,TYPES} from './guild-model.mjs?v=132';
-import {portDirection,boardPortDirection,autoRoute,routeGeometry,previewGeometry} from './routing.mjs?v=132';
+import {GRID,TYPES} from './guild-model.mjs?v=136';
+import {portDirection,boardPortDirection,autoRoute,routeGeometry,previewGeometry} from './routing.mjs?v=136';
 export function project(lane,depth,portrait){const a=lane*GRID.step,b=depth*GRID.step;return portrait?{x:a,y:-b}:{x:b,y:a}}
 export function unproject(x,y,portrait){return {lane:Math.round((portrait?x:y)/GRID.step),depth:Math.round((portrait?-y:x)/GRID.step)}}
 export function logicalPoint(p,portrait){return [(portrait?p.x:p.y)/GRID.step,(portrait?-p.y:p.x)/GRID.step]}
