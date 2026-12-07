@@ -11,7 +11,7 @@ import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=122';
+import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=130';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
