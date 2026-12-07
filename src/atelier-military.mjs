@@ -1,6 +1,6 @@
 // Phase 09: military illustrations and localized, deterministic atelier activation effects.
 export const MILITARY_ART=Object.freeze({
- bergkaserne:{name:'Bergkaserne',file:'bergkaserne-v2.webp',unit:'Kampfzwerg',duration:3400,description:'Felsenkaserne mit Schmiedehof. Schmiedeglut, Funken und aufsteigender Kaminrauch.'},
+ bergkaserne:{name:'Bergkaserne',file:'bergkaserne-v3.webp',unit:'Kampfzwerg',duration:3400,description:'Felsenkaserne mit Schmiedehof. Schmiedeglut, Funken und aufsteigender Kaminrauch.'},
  waldkaserne:{name:'Waldkaserne',file:'waldkaserne.webp',unit:'Elfenmagier',duration:3400,description:'In einen alten Baum eingebettete Magierwarte. Magischer Lichtimpuls und feine schwebende Lichtteilchen.'},
  gefaengniskaserne:{name:'Gefängniskaserne',file:'gefaengniskaserne.webp',unit:'Troll',duration:3400,description:'Befestigter Gefängnishof. Das Gitter hebt sich zur Entsendung und schließt anschließend.'}
 });
@@ -16,7 +16,7 @@ export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showSt
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<450)pulse(el,g,outside,inside,t/450);if(p.kind==='out'&&t>=2650)pulse(el,g,inside,outside,(t-2650)/750)}}
  g.append(defs);
- const attrs={x,y,width,height:width,href:previews.get(type)??new URL('../assets/memento/agrar/military/'+art.file+'?v=135',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','pointer-events':'none'};
+ const attrs={x,y,width,height:width,href:previews.get(type)??new URL('../assets/memento/agrar/military/'+art.file+'?v=139',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','pointer-events':'none'};
  const img=el('image',{...attrs,'data-layer':'military-art'}),missing=el('text',{x:0,y:0,'text-anchor':'middle',class:'node-caption',visibility:'hidden'},'Bilddatei fehlt · WebP laden');img.addEventListener('error',()=>missing.setAttribute('visibility','visible'),{once:true});g.append(img,missing);
  const gradient=(name,color)=>{const id=uid+'-'+name,gr=el('radialGradient',{id});for(const [offset,opacity] of [['0%',.84],['38%',.36],['100%',0]])gr.append(el('stop',{offset,'stop-color':color,'stop-opacity':opacity}));defs.append(gr);return 'url(#'+id+')'};
  const warm=gradient('warm','#ffd399'),smoke=gradient('smoke','#b9ac96'),magic=gradient('magic','#d8e6ab'),dust=gradient('dust','#c3ab84');
@@ -25,11 +25,11 @@ export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showSt
   const a=bell(p);
   if(type==='bergkaserne'){
    const flicker=.65+.35*Math.sin(p*47)**2;
-   ellipse(.75,.55,10,7,warm,a*flicker*.9,'forge-glow');
-   ellipse(.68,.35,3.8,5,warm,a*.24,'window-glow');
+   ellipse(.745,.55,10,7,warm,a*flicker*.9,'forge-glow');
+   ellipse(.60,.345,3.8,5,warm,a*.24,'window-glow');
    if(showParticles&&!reduced){
-    for(let i=0;i<17;i++){const q=(p-.07-(i%6)*.105)/(.30+(i%3)*.035);if(q<=0||q>=1)continue;const u=.75+(.045+.10*(i%4)/3)*Math.cos(i*2.39996)*q,v=.55-.20*q+.065*q*q,r=(.36+(i%4)*.16)*s,z=point(u,v);g.append(el('path',{d:`M${z.x-r*.65} ${z.y+r}L${z.x+r*.65} ${z.y-r}`,stroke:i%3===0?'#ffe9b0':'#d99b58','stroke-width':r,'stroke-linecap':'round',opacity:bell(q)*a,'data-layer':'forge-spark'}))}
-    for(let i=0;i<9;i++){const q=(p-i*.071)/.58;if(q<=0||q>=1)continue;ellipse(.72+.13*q+.014*Math.sin(i+q*7),.26-.26*q,2.4+5.0*q,2.7+4.4*q,smoke,bell(q)*.55,'chimney-smoke')}
+    for(let i=0;i<17;i++){const q=(p-.07-(i%6)*.105)/(.30+(i%3)*.035);if(q<=0||q>=1)continue;const u=.745+(.045+.10*(i%4)/3)*Math.cos(i*2.39996)*q,v=.55-.20*q+.065*q*q,r=(.36+(i%4)*.16)*s,z=point(u,v);g.append(el('path',{d:`M${z.x-r*.65} ${z.y+r}L${z.x+r*.65} ${z.y-r}`,stroke:i%3===0?'#ffe9b0':'#d99b58','stroke-width':r,'stroke-linecap':'round',opacity:bell(q)*a,'data-layer':'forge-spark'}))}
+    for(let i=0;i<9;i++){const q=(p-i*.071)/.58;if(q<=0||q>=1)continue;ellipse(.723+.13*q+.014*Math.sin(i+q*7),.253-.26*q,2.4+5.0*q,2.7+4.4*q,smoke,bell(q)*.55,'chimney-smoke')}
    }
   }else if(type==='waldkaserne'){
    const wave=.65+.35*Math.sin(p*Math.PI*4)**2;
