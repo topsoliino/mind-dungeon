@@ -294,3 +294,7 @@ Drei reguläre Einzelkarten ab Rang 2. Ruine: ein Anschluss, Sackgasse ohne Bonu
 
 ## Anschluss-Balancing · T- und Eckmodule
 Neue Drafts: Kupfermine, Lehmgrube (quelleZ) und Naturwunder jeweils 3 Anschlüsse als T-Modul; Hauptstraße, Wegelagerer und Waldkaserne jeweils 2 benachbarte Anschlüsse als Eckmodul. Die Form bleibt je Typ fest; nur die vier 90°-Rotationen sind zulässig. Draft-Vorschau und Atelier folgen der neuen Form. Bereits gebaute Entitäten behalten ihre gespeicherten Kanten und bestehenden Stränge, auch bei früheren Zweierformen der neuen T-Module; ältere Datensätze ohne explizite Kanten behalten die bisherige Grundform. Keine Änderungen an Kosten, Ressourcen, Seltenheit oder Effekten. Zusätzliche Anschlüsse vervielfachen keine Ressourcen; normale Verzweigungsregeln gelten weiterhin.
+
+
+## Glanzfeld · Symbolgröße
+Sternschnuppe auf dem Glanzfeld optisch an die gekreuzten Schwerter des Kriegsfelds angeglichen (rund 28–29 von 110 SVG-Einheiten Gesamtbreite), zentriert. Nur die Symbolgruppe skaliert; Hintergrund, transparenter Aquarellrand, Feldgröße, HUD-Glanzsymbol und Spielregeln unverändert.
