@@ -2,7 +2,7 @@
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=118';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=121';
-import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=119';
+import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=125';
 import {normalizeAltar} from './altar-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;

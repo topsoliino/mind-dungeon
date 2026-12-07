@@ -1,8 +1,8 @@
 // Each find is registered to the existing painting, never redrawing the building.
-import {TOOLS,TOOL_FIND_SITES,toolUrl} from './tool-rules.mjs?v=122';
+import {TOOLS,TOOL_FIND_SITES,toolUrl} from './tool-rules.mjs?v=125';
 // Geometry measured on the exact approved paintings; normalized centers and scales.
 // width is relative to the painted tile, not the viewport. The forest has its own display scale.
-// Crystal: inside the boat. Mirrors: on the stone rims. Charcoal kiln: beside the charcoal table.
+// Crystal: inside the boat. Charcoal kiln: beside the charcoal table.
 // Road: verge. Storage: front floorboards. Forest: clearing beside the roots.
 export const TOOL_SCENES=Object.freeze({
  steinvorkommen:{ratio:236/300,u:.69,v:.57,size:.25,angle:-8,shadow:.22},
@@ -11,9 +11,7 @@ export const TOOL_SCENES=Object.freeze({
  koehlerei:{ratio:218/320,u:.77,v:.76,size:.19,angle:12,shadow:.23},
  schrank:{ratio:209/220,u:.55,v:.74,size:.19,angle:26,shadow:.24},
  hauptstrasse:{ratio:548/656,u:.24,v:.57,size:.15,angle:22,shadow:.21},
- kristallvorkommen:{ratio:188/270,u:.70,v:.43,size:.24,angle:13,shadow:.18},
- spiegel2:{ratio:178/240,u:.20,v:.62,size:.21,angle:77,shadow:.20},
- spiegel3:{ratio:175/240,u:.75,v:.75,size:.21,angle:12,shadow:.20}
+ kristallvorkommen:{ratio:188/270,u:.70,v:.43,size:.24,angle:13,shadow:.18}
 });
 export function toolSceneGeometry(type,width=200,bottom=78){
  const p=TOOL_SCENES[type];if(!p)return null;

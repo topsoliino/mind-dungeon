@@ -1,6 +1,6 @@
 import {normalizeSave,runStatus,pauseRun,resumeRun,endRun,startRun,applyRunPatch,settleDrafts} from './run-lifecycle.mjs?v=121';
 import {artifactGoal} from './campaign.mjs?v=104';
-import {Workshop} from './workshop.mjs?v=124';
+import {Workshop} from './workshop.mjs?v=125';
 import {Cloud} from './cloud.mjs?v=070';
 import {validatePack} from './learning/validate-pack.mjs';
 import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs?v=121';
