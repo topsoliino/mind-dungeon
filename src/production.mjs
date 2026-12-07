@@ -1,4 +1,4 @@
-import {BARRACKS,isSoldier,battle,RAID_LOOT,glanzReward} from './military.mjs';
+import {BARRACKS,isSoldier,battle,RAID_LOOT,glanzReward} from './military.mjs?v=141';
 import {normalizeGuild,TYPES,deckSpec,toggleGate} from './guild-model.mjs?v=138';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=121';

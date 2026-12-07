@@ -37,7 +37,7 @@ export function transportPosition(path,t,reverse=false,offset=15){
 // Shared pictograms for the focus inventory. Aggregate arbitrary stock sizes by resource.
 export function stockGlyphEntries(svg,stock){
  return Object.entries(stock??{}).filter(([,quantity])=>Number.isSafeInteger(quantity)&&quantity>0).map(([resource,quantity])=>{
-  const icon=svg('svg',{viewBox:'-14 -14 28 28',class:'focus-resource-icon','aria-hidden':'true',focusable:'false'});
+  const icon=svg('svg',{viewBox:isSoldier(resource)?'-17 -17 34 34':'-14 -14 28 28',class:'focus-resource-icon','aria-hidden':'true',focusable:'false'});
   icon.append(resourceGlyph(svg,resource,0,0));return {resource,quantity,icon}
  });
 }
