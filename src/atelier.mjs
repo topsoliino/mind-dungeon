@@ -9,7 +9,7 @@ import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
 import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=111';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
-import {TOOL_SCENES,createToolScene} from './tool-scenes.mjs?v=125';
+import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=122';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -49,7 +49,7 @@ function renderBase(stage,a,ms){
  if(ms>0&&ms<1300&&options.showParticles)g.append(el('circle',{cx:input.x,cy:input.y,r:4+16*ms/1300,opacity:1-ms/1300,class:'impulse-ring'}));
  return ms>0&&ms<1300?'Aktivierung · Platzhalter':'Idle';
 }
-function renderOne(stage,a,ms,present=false){const state=renderBase(stage,a,ms),g=stage.firstElementChild,layer=createToolScene(el,a.type,{present,width:a.craft?112:104,bottom:35});if(layer)g.append(layer);return state}
+function renderOne(stage,a,ms,present=false){const state=renderBase(stage,a,ms),g=stage.firstElementChild,layer=createToolScene(el,a.type,{present,width:a.craft?112:104,bottom:35});if(present)setToolPainting(g,a.type,true);if(layer)g.append(layer);return state}
 function draw(){
  const a=selected(),compare=$('compare').checked,other=assets.get($('compare-entity').value),t=Math.max(0,Math.min(1,time/duration(a)));
  $('tool-compare').hidden=!TOOL_SCENES[a.type];$('tool-preview-label').hidden=!TOOL_SCENES[a.type];$('compare-tool-preview-label').hidden=!(compare&&TOOL_SCENES[other.type]);

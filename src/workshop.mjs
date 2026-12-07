@@ -12,7 +12,7 @@ import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=119';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=122';
 import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=114';
 import {TOOLS,toolFind,fishAvailable,toolUrl} from './tool-rules.mjs?v=125';
-import {createToolScene} from './tool-scenes.mjs?v=125';
+import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {collectTool} from './guild-model.mjs?v=125';
 import {offeringRule} from './altar-rules.mjs';
 import {farmPorts,recipeText,resourceName} from './farm-recipes.mjs';
@@ -127,15 +127,30 @@ export class Workshop{
  this.drawToolFind(g,n,art);$('focus-panel').hidden=false;this.focusTap=null;const storage=n.type==='schrank',connected=originComponent(g).has(n.id),hasStock=Object.values(n.stock).some(v=>v>0);const processor=!!TYPES[n.type].farmRecipe||!!TYPES[n.type].recipe||Object.hasOwn(PROCESSING_RECIPES,n.type);this.drawFocusStock(n,storage,processor);$('empty-storage').hidden=true;$('empty-storage').disabled=!connected||!hasStock||!!g.pendingActivation;this.controls();$('focus-panel').focus({preventScroll:true});if(!sprite||storage||n.type==='koehlerei'||['kupfermine','tempel','hauptstrasse','altar','fischgrund','drachenhort'].includes(n.type)||this.reduced())return;const duration=source?Math.max(420,source.workDuration??420):TYPES[n.type].farmRecipe?.work??1000,started=performance.now();const tick=now=>{if(!this.focusOpen)return;const elapsed=now-started;if(source)updateGameSource(sprite,elapsed<duration?elapsed/duration:null,false);else updateGameFarm(sprite,[{id,at:0,duration}],id,elapsed,false);if(elapsed<duration)this.focusFrame=requestAnimationFrame(tick)};this.focusFrame=requestAnimationFrame(tick)
  }
  drawToolFind(g,n,art){
-  art.querySelectorAll('[data-tool-scene]').forEach(x=>x.remove());const site=toolFind(g,n),find=createToolScene(svg,n.type,{present:!!site,interactive:!!site,width:200,bottom:78});if(!find)return;
-  if(site){const pick=e=>{e.preventDefault();e.stopPropagation();this.pickTool(n.id,find)};find.addEventListener('click',pick);find.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')pick(e)})}
+  art.querySelectorAll('[data-tool-scene]').forEach(x=>x.remove());const site=toolFind(g,n),find=createToolScene(svg,n.type,{present:!!site,interactive:!!site,width:200,bottom:78});setToolPainting(art,n.type,!!site);if(!find)return;
+  if(site){const pick=e=>{e.preventDefault();e.stopPropagation();this.pickTool(n.id)};find.addEventListener('click',pick);find.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')pick(e)})}
   art.append(find);
  }
- async pickTool(id,element){
+ async pickTool(id){
   if(this.busy||this.toolPicking||!this.focusOpen||this.selected!==id||this.card||this.sequence)return;
-  const g=this.guild(),site=toolFind(g,g.entities.find(n=>n.id===id));if(!site)return;this.toolPicking=true;
-  try{const next=collectTool(g,id);if(await this.commit({guild:next})){element.remove();this.notice(TOOLS[site.tool].name+' gefunden · im Gildeninventar');if(this.focusOpen&&this.selected===id){const n=this.guild().entities.find(n=>n.id===id);if(n){this.drawToolFind(this.guild(),n,$('focus-art'));this.drawFocusStock(n,n.type==='schrank',!!TYPES[n.type].farmRecipe||!!TYPES[n.type].recipe||Object.hasOwn(PROCESSING_RECIPES,n.type))}}}}
-  catch(e){this.notice(e.message,true)}finally{this.toolPicking=false}
+  const g=this.guild(),n=g.entities.find(node=>node.id===id),site=toolFind(g,n);
+  if(!site)return;
+  this.toolPicking=true;
+  try{
+   const next=collectTool(g,id);
+   this.drawToolFind(next,n,$('focus-art'));
+   if(await this.commit({guild:next})){
+    this.notice(TOOLS[site.tool].name+' gefunden · im Gildeninventar');
+    if(this.focusOpen&&this.selected===id)this.drawFocusStock(n,n.type==='schrank',!!TYPES[n.type].farmRecipe||!!TYPES[n.type].recipe||Object.hasOwn(PROCESSING_RECIPES,n.type));
+   }
+  }catch(e){this.notice(e.message,true)}
+  finally{
+   this.toolPicking=false;
+   if(this.focusOpen&&this.selected===id){
+    const saved=this.guild(),node=saved.entities.find(entry=>entry.id===id);
+    if(node)this.drawToolFind(saved,node,$('focus-art'));
+   }
+  }
  }
  drawFocusStock(n,storage,processor){
  const inventory=$('focus-stock'),fish=fishAvailable(this.guild(),n),visible=storage||processor||n.type==='altar'||fish;inventory.replaceChildren();inventory.hidden=!visible;$('storage-actions').hidden=!visible;

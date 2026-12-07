@@ -1,42 +1,58 @@
-// Each find is registered to the existing painting, never redrawing the building.
-import {TOOLS,TOOL_FIND_SITES,toolUrl} from './tool-rules.mjs?v=125';
-// Geometry measured on the exact approved paintings; normalized centers and scales.
-// width is relative to the painted tile, not the viewport. The forest has its own display scale.
-// Crystal: inside the boat. Charcoal kiln: beside the charcoal table.
-// Road: verge. Storage: front floorboards. Forest: clearing beside the roots.
-export const TOOL_SCENES=Object.freeze({
- steinvorkommen:{ratio:236/300,u:.69,v:.57,size:.25,angle:-8,shadow:.22},
- kupfermine:{ratio:616/656,baked:true},
- gehoelz:{ratio:355/320,displayScale:.86,u:.55,v:.73,size:.24,angle:28,shadow:.24},
- koehlerei:{ratio:218/320,u:.77,v:.76,size:.19,angle:12,shadow:.23},
- schrank:{ratio:209/220,u:.55,v:.74,size:.19,angle:26,shadow:.24},
- hauptstrasse:{ratio:548/656,u:.24,v:.57,size:.15,angle:22,shadow:.21},
- kristallvorkommen:{ratio:188/270,u:.70,v:.43,size:.24,angle:13,shadow:.18}
+import {TOOLS, TOOL_FIND_SITES} from './tool-rules.mjs?v=125';
+
+// Hit regions in the original illustration's pixel coordinates.
+export const TOOL_SCENES = Object.freeze({
+ steinvorkommen: {width:300, height:236, box:[155,105,45,78], files:['steinvorkommen-refined']},
+ kupfermine: {width:656, height:616, box:[501,286,92,120], baked:true},
+ gehoelz: {width:320, height:355, displayScale:.86, box:[115,237,73,36], files:['gehoelz-compact061']},
+ koehlerei: {width:320, height:218, box:[211,117,33,54], files:['koehlerei-063']},
+ schrank: {width:720, height:684, box:[332,490,119,59], files:['lager-waldkiste','lager-waldkiste-hd']},
+ hauptstrasse: {width:656, height:548, box:[140,311,108,56], files:['hauptstrasse-hd']},
+ kristallvorkommen: {width:720, height:501, box:[443,194,122,48], files:['kristallvorkommen-balanced','kristallvorkommen-balanced-hd']}
 });
+
 export function toolSceneGeometry(type,width=200,bottom=78){
- const p=TOOL_SCENES[type];if(!p)return null;
- const w=width*(p.displayScale??1),h=w*p.ratio,x=-w/2,y=bottom-h;
- if(p.baked)return {x:x+w*501/656,y:y+h*286/616,w:w*92/656,h:h*120/616};
- return {x:x+w*p.u,y:y+h*p.v,size:w*p.size,angle:p.angle,shadow:p.shadow};
+ const scene=TOOL_SCENES[type];
+ if(!scene)return null;
+ const scale=width*(scene.displayScale??1)/scene.width;
+ const [x,y,w,h]=scene.box;
+ return {x:(x-scene.width/2)*scale,y:bottom+(y-scene.height)*scale,w:w*scale,h:h*scale};
 }
-const mineCover=new URL('../assets/memento/agrar/tools/kupfermine-ohne-spitzhacke.webp',import.meta.url).href;
-// The original mine has a painted pickaxe. Its alternate version uses only a tight
-// transparent restoration patch; every pixel outside that mask is the original artwork.
-export function createToolScene(el,type,{present=false,width=200,bottom=78,interactive=false}={}){
- const scene=TOOL_SCENES[type],site=TOOL_FIND_SITES[type],p=toolSceneGeometry(type,width,bottom);
- if(!scene||!site||(!present&&!scene.baked))return null;
- const attrs={'data-tool-scene':type,'data-tool-variant':present?'with':'without','pointer-events':'none'};
- if(present&&interactive)Object.assign(attrs,{'data-tool-find':site.tool,role:'button',tabindex:0,'aria-label':TOOLS[site.tool].name+' aufnehmen',class:'focus-tool-find scene-tool-find','pointer-events':'all'});
- const g=el('g',attrs);
- if(scene.baked){
-  if(!present)g.append(el('image',{href:mineCover,x:p.x,y:p.y,width:p.w,height:p.h,preserveAspectRatio:'none','pointer-events':'none','data-layer':'mine-restoration'}));
-  else if(interactive){g.append(el('title',{},TOOLS[site.tool].name+' aufnehmen'),el('rect',{x:p.x-4,y:p.y-4,width:p.w+8,height:p.h+8,rx:4,fill:'transparent','pointer-events':'all',class:'scene-tool-hit'}))}
-  return g;
+
+// Replace the source of every matching image, including masked animation copies.
+// Filters, transforms, clip paths and particle layers stay on their original nodes.
+export function setToolPainting(root,type,present){
+ const files=TOOL_SCENES[type]?.files;
+ if(!files)return;
+ for(const image of root.querySelectorAll('image')){
+  const original=image.dataset.toolOriginal??image.getAttribute('href');
+  const name=original?.split('/').pop()?.replace(/\.webp$/,'');
+  if(!files.includes(name))continue;
+  if(present){
+   image.dataset.toolOriginal=original;
+   image.setAttribute('href',new URL('../assets/memento/agrar/tools/'+name+'-fund.webp',import.meta.url).href);
+  }else if(image.dataset.toolOriginal){
+   image.setAttribute('href',original);
+   delete image.dataset.toolOriginal;
+  }
  }
- // Real object art and contact shadow, tailored to the terrain; no glowing pickup badge.
- const s=p.size,pose=el('g',{transform:'translate('+p.x+' '+p.y+') rotate('+p.angle+')'});
- g.append(el('ellipse',{cx:p.x-s*.07,cy:p.y+s*.27,rx:s*.21,ry:s*.052,fill:'#483823',opacity:p.shadow,'pointer-events':'none','data-layer':'tool-contact-shadow'}));
- pose.append(el('image',{href:toolUrl(site.tool),x:-s/2,y:-s/2,width:s,height:s,preserveAspectRatio:'xMidYMid meet','pointer-events':'none',class:'scene-tool-painting','data-layer':'tool-painting'}));
- if(interactive){const hit=Math.max(s,42);g.append(el('title',{},TOOLS[site.tool].name+' aufnehmen'));pose.append(el('rect',{x:-hit/2,y:-hit/2,width:hit,height:hit,rx:4,fill:'transparent','pointer-events':'all',class:'scene-tool-hit'}))}
- g.append(pose);return g;
+}
+
+const mineCover=new URL('../assets/memento/agrar/tools/kupfermine-ohne-spitzhacke.webp',import.meta.url).href;
+export function createToolScene(el,type,{present=false,width=200,bottom=78,interactive=false}={}){
+ const scene=TOOL_SCENES[type],site=TOOL_FIND_SITES[type];
+ if(!scene||!site||(!present&&!scene.baked))return null;
+ const p=toolSceneGeometry(type,width,bottom);
+ const label=TOOLS[site.tool].name+' aufnehmen';
+ const attrs={'data-tool-scene':type,'data-tool-variant':present?'with':'without','pointer-events':'none'};
+ if(present&&interactive)Object.assign(attrs,{'data-tool-find':site.tool,role:'button',tabindex:0,'aria-label':label,class:'focus-tool-find scene-tool-find','pointer-events':'all'});
+ const g=el('g',attrs);
+ if(!present){
+  g.append(el('image',{href:mineCover,x:p.x,y:p.y,width:p.w,height:p.h,preserveAspectRatio:'none','pointer-events':'none','data-layer':'mine-restoration'}));
+ }else if(interactive){
+  const minSize=scene.baked?0:42;
+  const w=Math.max(p.w+8,minSize),h=Math.max(p.h+8,minSize);
+  g.append(el('title',{},label),el('rect',{x:p.x+(p.w-w)/2,y:p.y+(p.h-h)/2,width:w,height:h,rx:4,fill:'transparent','pointer-events':'all',class:'scene-tool-hit'}));
+ }
+ return g;
 }
