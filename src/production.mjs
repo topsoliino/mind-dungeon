@@ -12,10 +12,10 @@ export const GATE_MOTION_MS=1100;
 export const FESTIVAL_FLIGHT_MS=700;
 // Visual release at the open prison gate; simulation order and costs remain unchanged.
 export const MILITARY_RELEASE_MS=1000;
-export function operateGate(raw,id){const g=toggleGate(raw,id),n=g.entities.find(n=>n.id===id),gateMotion={id,open:n.gateOpen,at:0,duration:GATE_MOTION_MS};const net=waterNetwork(g);if(n.gateOpen&&Object.values(n.stock).some(v=>v>0)&&net.distance.has(id)&&net.downstream(id).length)return produce(g,{gateReleaseId:id,gateMotion});return {guild:g,plan:{nodes:[],edges:[],crafts:[],deposits:[],transfers:[],sacrifices:[],rewards:[],battles:[],militaryDispatches:[],gates:[gateMotion],duration:GATE_MOTION_MS+T.settle},gain:0,coinGain:0,insightGain:0,insightSpend:0,glanzGain:0,created:{},released:{},lost:{}};}
+export function operateGate(raw,id){const g=toggleGate(raw,id),n=g.entities.find(n=>n.id===id),gateMotion={id,open:n.gateOpen,at:0,duration:GATE_MOTION_MS};const net=waterNetwork(g);if(n.gateOpen&&Object.values(n.stock).some(v=>v>0)&&net.distance.has(id)&&net.downstream(id).length)return produce(g,{gateReleaseId:id,gateMotion});return {guild:g,plan:{nodes:[],edges:[],crafts:[],deposits:[],transfers:[],sacrifices:[],rewards:[],battles:[],militaryDispatches:[],militaryDepartures:[],gates:[gateMotion],duration:GATE_MOTION_MS+T.settle},gain:0,coinGain:0,insightGain:0,insightSpend:0,glanzGain:0,created:{},released:{},lost:{}};}
 export function produce(raw,{releaseId=null,gateReleaseId=null,gateMotion=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
- const {by,distance,queue,downstream}=waterNetwork(g),releaseOnly=gateReleaseId!==null,nodes=[],edges=[],crafts=[],deposits=[],logicalDeposits=[],transfers=[],sacrifices=[],rewards=[],battles=[],militaryDispatches=[],lost={},created={},released={};let gain=0,coinGain=0,insightGain=0,insightSpend=0,glanzGain=0,randomState=(g.seed^Math.imul(g.tick,2654435761))>>>0;
+ const {by,distance,queue,downstream}=waterNetwork(g),releaseOnly=gateReleaseId!==null,nodes=[],edges=[],crafts=[],deposits=[],logicalDeposits=[],transfers=[],sacrifices=[],rewards=[],battles=[],militaryDispatches=[],militaryDepartures=[],lost={},created={},released={};let gain=0,coinGain=0,insightGain=0,insightSpend=0,glanzGain=0,randomState=(g.seed^Math.imul(g.tick,2654435761))>>>0;
  const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296};
  const choose=out=>{if(!out.length)return null;const rank=by.get(out[0].to).depth,dist=distance.get(out[0].to),ties=out.filter(e=>by.get(e.to).depth===rank&&distance.get(e.to)===dist);return ties.length===1?ties[0]:ties[Math.floor(random()*ties.length)]};
  const arrival=new Map(queue.map(id=>[id,id==='origin'?0:T.origin+T.hop+(distance.get(id)-1)*(T.hop+T.arrival)]));
@@ -38,7 +38,8 @@ export function produce(raw,{releaseId=null,gateReleaseId=null,gateMotion=null,r
    if(n.type!=='kriegsfeld'||!n.raid||n.raid.defense===0)return false;
    const before=n.raid.defense,result=battle(r,n.raid.enemy,before);n.raid.defense=result.remaining;battles.push({id:n.id,at:visualAt,soldier:r,enemy:n.raid.enemy,before,remaining:result.remaining,survives:result.survives});
    if(result.remaining===0){const loot=RAID_LOOT[n.raid.loot];coinGain+=loot.coins??0;insightGain+=loot.insights??0;if(loot.tool&&!g.tools.includes(loot.tool))g.tools.push(loot.tool);rewards.push({id:n.id,at:visualAt,raid:true,label:loot.label,...(loot.coins?{coins:loot.coins}:{}),...(loot.insights?{insights:loot.insights}:{})});}
-   return !result.survives;
+   if(result.survives){n.raid.stationed??={};add(n.raid.stationed,r,1)}
+   return true;
   }
   if(n.type==='wegelagerer'&&n.ambushRemaining>0){n.ambushRemaining--;add(n.stock,r,1);rewards.push({id:n.id,at:visualAt,ambush:true,resource:r});return true;}
   if(n.type==='fallgitter'&&!n.gateOpen){add(n.stock,r,1);return true;}
@@ -71,6 +72,8 @@ export function produce(raw,{releaseId=null,gateReleaseId=null,gateMotion=null,r
  if(releaseOnly&&(!by.has(gateReleaseId)||by.get(gateReleaseId).type!=='fallgitter'||!by.get(gateReleaseId).gateOpen||!distance.has(gateReleaseId)||!downstream(gateReleaseId).length))throw Error('Kein offener Abfluss am Fallgitter.');
  for(const id of (releaseOnly?[gateReleaseId]:queue)){const n=by.get(id);if(n.type!=='fallgitter'||!n.gateOpen||!downstream(id).length)continue;let i=0;for(const [r,v] of Object.entries(n.stock)){for(let k=0;k<v;k++){if(++steps>limit)throw Error('Ressourcenstau zu groß.');add(released,r,1);sendFrom(id,r,(releaseOnly?GATE_MOTION_MS:arrival.get(id))+i++*45)}n.stock[r]=0;}}
  drain();
+ if(!releaseOnly)for(const id of queue){const n=by.get(id);if(n.type!=='kriegsfeld'||!n.raid||n.raid.defense!==0)continue;const stock={...n.raid.stationed};n.raid.stationed={};let offset=0;for(const [unit,qty] of Object.entries(stock))for(let k=0;k<qty;k++){if(++steps>limit)throw Error('Militärvorrat zu groß.');const at=arrival.get(id)+T.origin+offset++*45;militaryDepartures.push({id,unit,at:at+(downstream(id).length?T.arrival:0)});sendFrom(id,unit,at)}}
+ drain();
  // Water activates every connected resource field exactly once, including fields with no exit.
  if(!releaseOnly)for(const id of queue){const n=by.get(id),r=TYPES[n.type].resource;if(Object.hasOwn(BARRACKS,n.type)&&n.militaryRemaining>0){n.militaryRemaining--;const unit=BARRACKS[n.type];add(created,unit,1);const at=arrival.get(id);militaryDispatches.push({id,at,unit});sendFrom(id,unit,at+T.origin,null,new Set(),false,null,at+MILITARY_RELEASE_MS-T.arrival)}if((BASIC.has(r)||n.type==='drachenhort')&&n.remaining>0){n.remaining--;add(created,r,1);sendFrom(id,r,arrival.get(id)+T.origin)}const extra=extraSource(g,n);if(extra){add(created,r,extra);sendFrom(id,r,arrival.get(id)+T.origin+90)}if(fishAvailable(g,n)){g.fished.push(id);add(created,'Fisch',1);sendFrom(id,'Fisch',arrival.get(id)+T.origin+180)}}
  drain();
@@ -82,5 +85,5 @@ export function produce(raw,{releaseId=null,gateReleaseId=null,gateMotion=null,r
  // Festival distributes run currency to existing processing buildings; no resource input consumed.
  if(!releaseOnly)for(const id of queue){const n=by.get(id);if(n.type!=='dorffest')continue;const at=arrival.get(id),targets=g.entities.filter(x=>Object.hasOwn(recipes,x.type)).map(x=>({id:x.id,amount:2}));rewards.push({id,at,festival:true,targets});for(const target of targets){coinGain+=target.amount;rewards.push({id:target.id,at:at+2050+FESTIVAL_FLIGHT_MS,coins:target.amount,festivalReceipt:true})}}
  const duration=Math.max(gateMotion?gateMotion.duration:0,...rewards.filter(x=>x.festivalReceipt).map(x=>x.at),0,...nodes.map(n=>n.at),...edges.map(e=>e.end),...crafts.map(c=>c.at+c.duration),...deposits.map(d=>d.at),...transfers.map(d=>d.end),...sacrifices.map(d=>d.at))+T.origin+T.settle;
- return {guild:g,plan:{nodes,edges,crafts,deposits,transfers,sacrifices,rewards,battles,militaryDispatches,gates:gateMotion?[gateMotion]:[],duration},gain,coinGain,insightGain,insightSpend,glanzGain,created,released,lost}
+ return {guild:g,plan:{nodes,edges,crafts,deposits,transfers,sacrifices,rewards,battles,militaryDispatches,militaryDepartures,gates:gateMotion?[gateMotion]:[],duration},gain,coinGain,insightGain,insightSpend,glanzGain,created,released,lost}
 }

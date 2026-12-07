@@ -114,3 +114,8 @@
 #guild .war-field-art{pointer-events:none}
 #guild .grid-cell.field-war:hover + .war-field-art,#guild .grid-cell.field-war:focus-visible + .war-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9866955)}
 #guild .grid-cell.field-war:focus-visible{outline:none}
+
+/* Military portraits are intentionally more prominent than normal cargo. */
+#guild .military-focus-option{display:flex;align-items:center;gap:.45rem;font-size:.83rem;margin:.75rem 0;color:#6b563d}
+#guild .military-focus .transport-resource:not(.transport-soldier){opacity:.16}
+#guild .raid-focus-icons{width:128px;height:76px;display:block;margin:auto}

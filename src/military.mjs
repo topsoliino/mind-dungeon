@@ -18,8 +18,11 @@ export function warCells(g,grid,isGlanz){
  for(const target of [2,4,6].slice(existing.length)){pool.sort((a,b)=>Number(a.glanz)-Number(b.glanz)||Math.abs(a.d-target)-Math.abs(b.d-target)||a.order-b.order);if(pool.length)existing.push(pool.shift().k)}
  return existing;
 }
-export function normalizeRaid(r){if(!r||!Object.hasOwn(RAID_LOOT,r.loot)||!isSoldier(r.enemy))return null;const max=RAID_LOOT[r.loot].guards*2;return {loot:r.loot,enemy:r.enemy,defense:Number.isInteger(r.defense)?Math.max(0,Math.min(max,r.defense)):max}}
+export function normalizeRaid(r){if(!r||!Object.hasOwn(RAID_LOOT,r.loot)||!isSoldier(r.enemy))return null;const max=RAID_LOOT[r.loot].guards*2;const defense=Number.isInteger(r.defense)?Math.max(0,Math.min(max,r.defense)):max;const stationed=defense===0?Object.fromEntries(SOLDIERS.filter(s=>Number.isSafeInteger(r.stationed?.[s])&&r.stationed[s]>0).map(s=>[s,r.stationed[s]])):{};return {loot:r.loot,enemy:r.enemy,defense,stationed}}
 export function raidChoices(g,l,d){const reserved=new Set(g.entities.filter(n=>n.type==='kriegsfeld'&&n.raid).map(n=>n.raid.loot)),r=rng(g.seed,'raid:'+l+':'+d),pool=Object.keys(RAID_LOOT).filter(id=>!RAID_LOOT[id].tool||!g.tools.includes(RAID_LOOT[id].tool)&&!reserved.has(id)),out=[];for(let j=0;j<3&&pool.length;j++){const loot=pool.splice(Math.floor(r()*pool.length),1)[0];out.push({loot,enemy:SOLDIERS[Math.floor(r()*3)],defense:RAID_LOOT[loot].guards*2})}return out}
 export function raidLabel(r){return !r?'':r.defense===0?'Befriedet':(r.defense/2).toLocaleString('de-DE')+' '+r.enemy+' · '+RAID_LOOT[r.loot].label}
 export function glanzReward(g,n){return n>0&&g.tools.includes('reliquie')?n+1:n}
 export function tradePrice(g,n){return Math.max(0,n-(g.tools.includes('friedensvertrag')?1:0))}
+
+// Visual state is replayed from the pre-pulse snapshot; saved raid state is never mutated.
+export function raidFrame(raid,id,plan=null,elapsed=0){if(!raid)return null;const out={...raid,stationed:{...raid.stationed}};const events=[...(plan?.militaryDepartures??[]).filter(e=>e.id===id).map(e=>({...e,departure:true})),...(plan?.battles??[]).filter(e=>e.id===id)].sort((a,b)=>a.at-b.at);for(const e of events){if(e.at>elapsed)break;if(e.departure){const qty=(out.stationed[e.unit]??0)-1;if(qty>0)out.stationed[e.unit]=qty;else delete out.stationed[e.unit]}else{out.defense=e.remaining;if(e.survives)out.stationed[e.soldier]=(out.stationed[e.soldier]??0)+1}}return out}
