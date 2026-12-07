@@ -1,14 +1,14 @@
 // Phase 08: approved watercolor icons, shared between transport, inventory and HUD.
 export const ICON_NAMES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Holzkohle','Resilienz','Münzen','Glanz','Geistesblitze','Anhänger']);
 import {SOLDIERS,isSoldier} from './military.mjs?v=141';
-const soldierFiles=Object.freeze({Kampfzwerg:'kampfzwerg.svg',Elfenmagier:'elfenmagier.svg',Troll:'troll.svg'});
+const soldierFiles=Object.freeze({Kampfzwerg:'kampfzwerg-aquarell.webp',Elfenmagier:'elfenmagier-aquarell.webp',Troll:'troll-aquarell.webp'});
 const atlas=new URL('../assets/memento/agrar/icons/phase08.webp',import.meta.url).href;
 const glanzArt=new URL('../assets/memento/agrar/icons/glanz.svg?v=092',import.meta.url).href;
 const atlasCells=Object.freeze({Geistesblitze:11,Anhänger:12,Gefolgschaft:12});
 const aliases={Rohholz:'Holz',Feldstein:'Stein',Kristalle:'Kristall',Gefolgschaft:'Anhänger',Kohle:'Holzkohle'};
 export function iconIndex(name){return ICON_NAMES.indexOf(Object.hasOwn(aliases,name)?aliases[name]:name)}
 export function illustratedIcon(svg,name,{x=-14,y=-14,size=28}={}){
- if(isSoldier(name)){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:new URL('../assets/memento/agrar/icons/'+soldierFiles[name]+'?v=141',import.meta.url).href,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
+ if(isSoldier(name)){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:new URL('../assets/memento/agrar/icons/'+soldierFiles[name]+'?v=143',import.meta.url).href,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
  if(['Lehm','Keramik','Fisch','Kupfer'].includes(name)){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:new URL('../assets/memento/agrar/icons/'+name.toLowerCase()+(['Fisch','Lehm'].includes(name)?'.webp?v=122':'.svg'),import.meta.url).href,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
  const index=iconIndex(name);if(index<0)return null;
  if(name==='Glanz'){const tile=svg('svg',{x,y,width:size,height:size,viewBox:'0 0 112 112',overflow:'hidden','aria-hidden':'true','pointer-events':'none'});tile.append(svg('image',{href:glanzArt,x:0,y:0,width:112,height:112,preserveAspectRatio:'xMidYMid meet'}));return tile}
@@ -45,7 +45,7 @@ export function stockGlyphEntries(svg,stock){
 // A compact portrait medallion reads separately from unframed resource cargo.
 export function soldierGlyph(svg,unit,x=0,y=0,scale=1,{side='ally',wounded=false}={}){
  const enemy=side==='enemy',g=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')','data-unit':unit,'data-side':side,'pointer-events':'none'});
- g.append(svg('circle',{r:15.5,fill:enemy?'#f0d7c6':'#f3e8cc',stroke:'#493c2d','stroke-width':2,opacity:.98}),svg('circle',{r:14.1,fill:'none',stroke:enemy?'#a45043':'#75877b','stroke-width':1.7}),illustratedIcon(svg,unit,{x:-12.5,y:-13,size:25}));
+ g.append(svg('circle',{r:15.5,fill:enemy?'#f0d7c6':'#f3e8cc',stroke:'#493c2d','stroke-width':2,opacity:.98}),svg('circle',{r:14.1,fill:'none',stroke:enemy?'#a45043':'#75877b','stroke-width':1.7}),illustratedIcon(svg,unit,{x:-14,y:-14,size:28}));
  if(wounded)g.append(svg('path',{d:'M-10 10L10 10',stroke:'#a45043','stroke-width':2.8,'stroke-linecap':'round'}),svg('path',{d:'M-10 10H0',stroke:'#f0d7c6','stroke-width':2.8,'stroke-linecap':'round'}));return g;
 }
 export function raidUnitGlyphs(svg,raid,{scale=1}={}){

@@ -9,7 +9,7 @@ import {cameraLayout,cameraPoint,initialCamera,resizeCamera,clampCamera,dragCame
 import {originComponent} from './flow.mjs?v=138';
 import {produce,operateGate,FESTIVAL_FLIGHT_MS,PROCESSING_RECIPES} from './production.mjs?v=142';
 import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=122';
-import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon,soldierGlyph,raidUnitGlyphs} from './resource-icons.mjs?v=142';
+import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon,soldierGlyph,raidUnitGlyphs} from './resource-icons.mjs?v=143';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=127';
 import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameGate,updateGameFarm,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=140';
 import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=132';
