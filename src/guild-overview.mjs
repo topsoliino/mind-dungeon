@@ -1,4 +1,4 @@
-import {TOOLS,normalizeTools} from './tool-rules.mjs?v=119';
+import {TOOLS,normalizeTools} from './tool-rules.mjs?v=127';
 // Read-only view model for the preliminary guild HUD and menu. No grants or save mutations.
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const list=v=>Array.isArray(v)?v:[];

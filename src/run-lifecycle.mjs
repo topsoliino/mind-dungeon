@@ -1,4 +1,4 @@
-import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=121';
+import {freshRunGuild,normalizeGuild,resolveBlockedDrafts} from './guild-model.mjs?v=127';
 import {normalizeCampaign,artifactGoal} from './campaign.mjs?v=104';
 const copy=v=>JSON.parse(JSON.stringify(v));
 export function normalizeSave(raw){
@@ -38,6 +38,7 @@ export function applyRunPatch(raw,patch){
  const old=normalizeSave(raw);if(!old||old.guild.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');
  const s=normalizeSave({...old,...patch,progress:{...old.progress,...patch.progress,campaign:old.progress.campaign}});
  for(const [key,reward] of [['coins',patch.coinGain??0],['insights',patch.insightGain??0]]){if(!Number.isSafeInteger(reward)||reward<0)throw Error('Ungültiger Ressourcengewinn.');if(reward>0){if(s.guild.tick!==old.guild.tick+1)throw Error('Ressourcengewinn gehört nicht zu einem neuen Produktionstakt.');const balance=old.guild[key];s.guild[key]=Math.min(Number.MAX_SAFE_INTEGER,balance+reward);}}
+ if(s.guild.tick===old.guild.tick+1){const prev=new Map(old.guild.entities.map(n=>[n.id,n]));for(const n of s.guild.entities){if(n.type!=='kriegsfeld'||n.raid?.loot!=='follower'||n.raid.defense!==0||!(prev.get(n.id)?.raid?.defense>0))continue;const id='raid-'+s.guild.runNumber+'-'+n.id;if(!s.progress.campaign.employees.some(e=>e?.id===id))s.progress.campaign.employees.push({id,name:'Anhänger',active:true});}}
  if(s.guild.runStatus==='ended')return recordEnd(s,s.guild.endReason??'stability');
  if(patch.craftedArtifact)return settleDrafts({...s,...completeArtifact(s,patch.craftedArtifact)});
  return settleDrafts(s)

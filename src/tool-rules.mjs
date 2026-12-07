@@ -1,5 +1,7 @@
 // Run-local tools. Independent seeded draws: reopening focus or reloading never rerolls.
 export const TOOLS=Object.freeze({
+ reliquie:{name:'Heilige Reliquie',description:'Jede Entität, die Glanz verleiht, gewährt zusätzlich 1 Glanz.',file:null},
+ friedensvertrag:{name:'Friedensvertrag',description:'Handelspreise sinken um 1 Münze (mindestens 0).',file:null},
  spitzhacke:{name:'Spitzhacke',description:'Jedes aktivierte Steinvorkommen erzeugt einen zusätzlichen Stein, auch bei erschöpftem Vorrat.',file:'spitzhacke.webp'},
  saege:{name:'Säge',description:'Jedes aktivierte Gehölz erzeugt ein zusätzliches Holz, auch bei erschöpftem Vorrat.',file:'saege.webp'},
  hammer:{name:'Hammer',description:'Bei jeder tatsächlichen Platzierung besteht eine Chance von 25 %, dass sie keine Resilienz kostet.',file:'hammer.webp'},
@@ -13,4 +15,4 @@ export function toolFind(g,n){const site=TOOL_FIND_SITES[n?.type];if(!site||g.to
 export function hammerFree(g){return g.tools?.includes('hammer')===true&&roll(g.seed,'hammer:'+g.draftIndex)<.25}
 export function extraSource(g,n){return n.type==='steinvorkommen'&&g.tools.includes('spitzhacke')?1:n.type==='gehoelz'&&g.tools.includes('saege')?1:0}
 export function fishAvailable(g,n){return g.tools?.includes('angel')===true&&FISH_WATER_TYPES.includes(n?.type)&&!g.fished?.includes(n.id)}
-export function toolUrl(id){return new URL('../assets/memento/agrar/tools/'+TOOLS[id].file,import.meta.url).href}
+export function toolUrl(id){return TOOLS[id]?.file?new URL('../assets/memento/agrar/tools/'+TOOLS[id].file,import.meta.url).href:null}

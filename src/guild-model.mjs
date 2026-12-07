@@ -2,7 +2,8 @@
 import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=118';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=121';
-import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=125';
+import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=127';
+import {BARRACKS,warCells,raidChoices,normalizeRaid} from './military.mjs';
 import {normalizeAltar} from './altar-rules.mjs';
 import {FARM_RECIPES,FARM_RESOURCES,recipeText} from './farm-recipes.mjs';
 export const GRID=ROUTE_GRID;
@@ -29,6 +30,10 @@ export const TYPES={
  steinvorkommen:{name:'Steinvorkommen',description:'4 Stein Vorrat; liefert bei Wasserzufluss 1 Stein.',inputs:0,outputs:2,resource:'Stein',rarity:1,amount:7},
  kristallvorkommen:{name:'Kristallvorkommen',description:'12 Kristalle Vorrat; liefert bei Wasserzufluss 1 Kristall.',inputs:0,outputs:2,resource:'Kristall',rarity:3,amount:4},
  humuslager:{name:'Humusvorrat',description:'12 Humus Vorrat; erzeugt 1 Humus je Produktionstakt.',inputs:0,outputs:2,resource:'Humus',rarity:2,amount:3},
+ bergkaserne:{name:'Bergkaserne',description:'5 Kampfzwerge Vorrat; entsendet 1 je Aktivierung.',inputs:1,outputs:1,rarity:2,amount:1},
+ waldkaserne:{name:'Waldkaserne',description:'5 Elfenmagier Vorrat; entsendet 1 je Aktivierung.',inputs:1,outputs:1,rarity:2,amount:1},
+ gefaengniskaserne:{name:'Gefängniskaserne',description:'5 Trolle Vorrat; entsendet 1 je Aktivierung.',inputs:1,outputs:1,rarity:2,amount:1},
+ kriegsfeld:{name:'Kriegsfeld',description:'Defensiver Raubzug.',inputs:1,outputs:1,rarity:1,amount:0},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
 // Physical port count is fixed by the entity's functional slots.
@@ -38,7 +43,7 @@ export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3
 export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
-export const PORT_SHAPES=Object.freeze({urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export const PORT_SHAPES=Object.freeze({bergkaserne:[2,0],waldkaserne:[2,0],gefaengniskaserne:[2,0],kriegsfeld:[2,0],urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
 export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
 function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
@@ -69,16 +74,16 @@ export function glanzLanesForDepth(g,depth){
  for(let i=order.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
  return order.slice(0,GLANZ_FIELDS_PER_RANK[depth]);
 }
-export function fieldKind(g,lane,depth){return validCell(lane,depth)&&glanzLanesForDepth(g,depth).includes(lane)?'glanz':'normal'}
+export function fieldKind(g,lane,depth){return validCell(lane,depth)&&g.warFields?.includes(key(lane,depth))?'war':validCell(lane,depth)&&glanzLanesForDepth(g,depth).includes(lane)?'glanz':'normal'}
 // The actual field remains secret until an adjacent entity has a facing physical socket.
-export function visibleFieldKind(g,lane,depth){return adjacentField(g,lane,depth)?(fieldCost(g,lane,depth)?'glanz':'normal'):'hidden'}
-export function fieldCost(raw,lane,depth){const kind=fieldKind(raw,lane,depth);return kind==='normal'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
+export function visibleFieldKind(g,lane,depth){return adjacentField(g,lane,depth)?(fieldKind(g,lane,depth)==='war'?'war':fieldCost(g,lane,depth)?'glanz':'normal'):'hidden'}
+export function fieldCost(raw,lane,depth){const kind=fieldKind(raw,lane,depth);return kind!=='glanz'||raw.unlockedFields?.includes(key(lane,depth))?null:{kind,...FIELD_RULES[kind]}}
 export function canAffordField(g,lane,depth){const cost=fieldCost(g,lane,depth);return !cost||count(g.glanz)>=cost.cost}
 export function canUnlockField(g,lane,depth){return g.runStatus==='active'&&!g.pendingActivation&&!!fieldCost(g,lane,depth)&&adjacentField(g,lane,depth)&&canAffordField(g,lane,depth)}
 export function unlockField(raw,lane,depth){const g=normalizeGuild(raw);if(!canUnlockField(g,lane,depth))throw Error('Dieses Feld kann noch nicht freigeschaltet werden oder es fehlt 1 Glanz.');g.glanz-=FIELD_RULES.glanz.cost;g.unlockedFields.push(key(lane,depth));return g}
 export function normalizeGuild(raw={}){
  const g=copy(raw??{});const legacy=!g.schema||g.schema<2;
- const oldSchema=g.schema??0;g.schema=17;g.tools=normalizeTools(g.tools);g.coins=count(g.coins);g.insights=count(g.insights);g.glanz=Number.isSafeInteger(g.glanz)&&g.glanz>=0?g.glanz:Math.min(Number.MAX_SAFE_INTEGER,count(g.fieldTokens?.fairy)+count(g.fieldTokens?.fact));delete g.fieldTokens;g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
+ const oldSchema=g.schema??0;g.schema=18;g.tools=normalizeTools(g.tools);g.coins=count(g.coins);g.insights=count(g.insights);g.glanz=Number.isSafeInteger(g.glanz)&&g.glanz>=0?g.glanz:Math.min(Number.MAX_SAFE_INTEGER,count(g.fieldTokens?.fairy)+count(g.fieldTokens?.fact));delete g.fieldTokens;g.unlockedFields=Array.isArray(g.unlockedFields)?[...new Set(g.unlockedFields.filter(x=>typeof x==='string'))]:[];g.resilience=Math.max(0,Math.round(Number.isFinite(g.resilience)?g.resilience:Number.isFinite(g.stability)?g.stability:RULES.startingResilience));delete g.stability;
  let entities=Array.isArray(g.entities)?g.entities:[];if(!entities.some(n=>n.id==='origin'))entities.unshift({id:'origin',type:'urquelle'});
  // Shift the old board as one unit, keeping the previous topology intact.
  if(oldSchema<13&&entities.find(n=>n.id==='origin')?.lane===1){entities=entities.map(n=>({...n,lane:Number.isInteger(n.lane)?n.lane+1:n.lane}));if(Array.isArray(g.strands))g.strands=g.strands.map(s=>({...s,route:Array.isArray(s.route)?s.route.map(p=>[p[0]+1,p[1]]):s.route}));g.unlockedFields=g.unlockedFields.map(k=>{const [l,d]=k.split(':').map(Number);return key(l+1,d)})}
@@ -90,14 +95,16 @@ export function normalizeGuild(raw={}){
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
   const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];else if(type==='schrank'&&Array.isArray(n.portEdges)&&Number.isInteger(n.portEdges[0])&&n.portEdges[0]>=0&&n.portEdges[0]<4)e.portEdges=[n.portEdges[0]];if(TYPES[type].resource)e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)):sourceCapacity(type);
+  if(Object.hasOwn(BARRACKS,type))e.militaryRemaining=Number.isInteger(n.militaryRemaining)?clamp(n.militaryRemaining,0,5):5;if(type==='kriegsfeld'){e.raid=normalizeRaid(n.raid);if(!e.raid)continue;}
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
  // Legacy free-position test networks are mapped to cells; retain valid links only.
  const input=Array.isArray(g.strands)?g.strands:[],ports=new Set();g.strands=[];
  const by=new Map(g.entities.map(n=>[n.id,n]));
  for(const s of input){const a=by.get(s.from),b=by.get(s.to),fp=s.fromPort??0,tp=s.toPort??0,fk=s.fromKind??'out',tk=s.toKind??'in';if(!a||!b||a.id===b.id||!validPort(a,fk,fp)||!validPort(b,tk,tp))continue;const ak=portKey(a.id,fk,fp),bk=portKey(b.id,tk,tp);if(ports.has(ak)||ports.has(bk))continue;const route=validRoute(a,b,fp,s.route,fk,tk,tp)?s.route:autoRoute(a,b,fp,fk,tk,tp);if(!route)continue;ports.add(ak);ports.add(bk);g.strands.push({id:s.neutral?JSON.stringify([a.id,fk,fp,b.id,tk,tp]):JSON.stringify([a.id,fp,b.id]),from:a.id,to:b.id,fromPort:fp,toPort:tp,...(s.neutral?{fromKind:fk,toKind:tk,neutral:true}:{}),route})}
+ g.seed=(Number.isInteger(g.seed)?g.seed:1831565813)>>>0;g.warFields=warCells(g,GRID,(l,d)=>glanzLanesForDepth(g,d).includes(l));
  g.resources={Wasser:0,Flachs:0,Lehm:0,...normalizeStock(g.resources)};
- if(g.connectionMode==='adjacent'){g.strands=adjacentStrands(g.entities);for(const n of g.entities)if(fieldKind(g,n.lane,n.depth)!=='normal'&&!g.unlockedFields.includes(key(n.lane,n.depth)))g.unlockedFields.push(key(n.lane,n.depth))}
+ if(g.connectionMode==='adjacent'){g.strands=adjacentStrands(g.entities);for(const n of g.entities)if(fieldKind(g,n.lane,n.depth)==='glanz'&&!g.unlockedFields.includes(key(n.lane,n.depth)))g.unlockedFields.push(key(n.lane,n.depth))}
  // Rank and chosen-copy ledger are monotonic, even when an entity is removed.
  g.rank=clamp(Math.max(count(g.rank),1,...g.entities.map(n=>n.depth+1)),1,GRID.depths);
  g.level=g.level===2?2:1;g.deckChanges=g.deckChanges&&typeof g.deckChanges==='object'&&!Array.isArray(g.deckChanges)?g.deckChanges:{};
@@ -108,7 +115,7 @@ export function freshGuild(seed=1831565813){return normalizeGuild({schema:14,see
 export function freshRunGuild(seed){return normalizeGuild({...freshGuild(seed),connectionMode:'adjacent'})}
 export function collectTool(raw,id){const g=normalizeGuild(raw),n=g.entities.find(e=>e.id===id),find=toolFind(g,n);if(g.runStatus!=='active'||g.pendingActivation||!find)throw Error('Dieses Werkzeug ist nicht verfügbar.');g.tools.push(find.tool);return g}
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
-export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
+export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');if(g.entities.some(n=>n.id===id&&n.type==='kriegsfeld'))throw Error('Kriegsfelder können nicht entfernt werden.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
 function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
 function portKey(id,kind,index){return JSON.stringify([id,kind,index])}
 export function portConnected(g,id,kind,index){return g.strands.some(s=>s.from===id&&(s.fromKind??'out')===kind&&s.fromPort===index||s.to===id&&(s.toKind??'in')===kind&&(s.toPort??0)===index)}
@@ -131,7 +138,7 @@ export function disconnect(raw,id){const g=normalizeGuild(raw);g.strands=g.stran
 function random(seed){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 // Each physical copy has equal weight; the three offers are distinct types.
 // Only the chosen copy is permanently consumed. Unchosen candidates return to the urn.
-export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund','drachenhort'].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
+export function deckSpec(g,type){const base=TYPES[type],stage=levelDeck(g.level)[type]??{},override=g.deckChanges?.[type]??{},s={...base,...stage};const enabled=['gehoelz','steinvorkommen','kristallvorkommen','schrank','spiegel2','spiegel3','quelleZ','kupfermine','hauptstrasse','tempel','altar','fischgrund','drachenhort',...Object.keys(BARRACKS)].includes(type)||Object.hasOwn(PROCESSING_RECIPES,type);return {...s,amount:!enabled?0:clamp(count(Number.isInteger(override.amount)?override.amount:s.amount),0,1)+(enabled?count(g.bonusCards?.[type]):0),rarity:clamp(count(Number.isInteger(override.rarity)?override.rarity:s.rarity)||1,1,GRID.depths)}}
 function remaining(g,type){return Math.max(0,deckSpec(g,type).amount-(g.draftTaken[type]??0))}
 export function hasRemainingEntities(raw){const g=normalizeGuild(raw);return Object.keys(TYPES).some(type=>remaining(g,type)>0)}
 function draftEligible(g,type){return (type!=='hauptstrasse'||g.entities.some(n=>n.type==='schrank'))&&(type===g.forcedDraft||deckSpec(g,type).rarity<=g.rank)}
@@ -154,7 +161,7 @@ export function incomingBuildEdges(g,lane,depth){
 export function adjacentField(g,lane,depth){return incomingBuildEdges(g,lane,depth).length>0}
 export function hasBuildField(g){for(let d=0;d<GRID.depths;d++)for(let l=0;l<GRID.lanes;l++)if(adjacentField(g,l,d))return true;return false}
 export function canPlace(raw,lane,depth){const g=normalizeGuild(raw);return g.runStatus==='active'&&!g.pendingActivation&&g.resilience>=RULES.draftCost&&adjacentField(g,lane,depth)&&!fieldCost(g,lane,depth)&&draftOffers(g,lane,depth).length>0}
-export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&(!adjacentField(g,lane,depth)||fieldCost(g,lane,depth)))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&draftEligible(g,t)&&remaining(g,t)>0&&((lane===undefined&&depth===undefined)||eligibleRotations(g,t,lane,depth).length>0)),offers=[];
+export function draftOffers(raw,lane,depth){const g=normalizeGuild(raw);if((lane!==undefined||depth!==undefined)&&(!adjacentField(g,lane,depth)||fieldCost(g,lane,depth)||fieldKind(g,lane,depth)==='war'))return [];if(g.runStatus!=='active'||g.pendingActivation||g.resilience<RULES.draftCost||g.entities.length>=GRID.lanes*GRID.depths)return [];const r=random((g.seed^Math.imul(g.draftIndex+1,2654435761))>>>0);const pool=Object.keys(TYPES).filter(t=>deckSpec(g,t).amount>0&&draftEligible(g,t)&&remaining(g,t)>0&&((lane===undefined&&depth===undefined)||eligibleRotations(g,t,lane,depth).length>0)),offers=[];
  if(g.forcedDraft&&pool.includes(g.forcedDraft)){offers.push(g.forcedDraft);pool.splice(pool.indexOf(g.forcedDraft),1)}
  if(g.draftIndex===0&&pool.includes('gehoelz')){offers.push('gehoelz');pool.splice(pool.indexOf('gehoelz'),1)}
  while(offers.length<3&&pool.length){let draw=Math.floor(r()*pool.reduce((sum,t)=>sum+remaining(g,t),0));let index=0;for(;index<pool.length-1;index++){draw-=remaining(g,pool[index]);if(draw<0)break}offers.push(pool.splice(index,1)[0])}return offers}
@@ -171,6 +178,8 @@ export function draftRotation(raw,type,lane,depth){
 }
 export function draftPortEdges(raw,type,lane,depth){const rotation=draftRotation(raw,type,lane,depth);return rotation===null?[]:rotatedPortEdges(type,rotation)}
 export function placeDraft(raw,type,id,lane,depth){const g=normalizeGuild(raw);if(!canPlace(g,lane,depth)||g.entities.some(n=>n.id===id))throw Error('Wähle ein freies Feld mit zuführendem Verbindungspunkt.');if(!draftOffers(g,lane,depth).includes(type))throw Error('Diese Entität steht nicht zur Auswahl.');g.entities.push({id,type,lane,depth,rotation:draftRotation(g,type,lane,depth),portEdges:draftPortEdges(g,type,lane,depth),cursor:0,stock:{},...(TYPES[type].resource?{remaining:sourceCapacity(type)}:{})});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.draftTaken[type]++;if(g.forcedDraft&&draftOffers(raw,lane,depth).includes(g.forcedDraft))g.forcedDraft=null;g.rank=Math.max(g.rank,depth+1);const free=hammerFree(g);g.draftIndex++;spendResilience(g,free?0:RULES.draftCost);return g}
+export function warDraftOffers(raw,lane,depth){const g=normalizeGuild(raw);if(g.runStatus!=='active'||g.pendingActivation||fieldKind(g,lane,depth)!=='war'||!adjacentField(g,lane,depth)||!eligibleRotations(g,'kriegsfeld',lane,depth).length)return [];return raidChoices(g,lane,depth)}
+export function placeWarDraft(raw,loot,id,lane,depth){const g=normalizeGuild(raw),raid=warDraftOffers(g,lane,depth).find(r=>r.loot===loot);if(!raid||g.entities.some(n=>n.id===id))throw Error('Dieser Raubzug ist nicht verfügbar.');const rotation=draftRotation(g,'kriegsfeld',lane,depth);g.entities.push({id,type:'kriegsfeld',lane,depth,rotation,portEdges:rotatedPortEdges('kriegsfeld',rotation),cursor:0,stock:{},raid});if(g.connectionMode==='adjacent')g.strands=adjacentStrands(g.entities);g.rank=Math.max(g.rank,depth+1);return g}
 export function spendResilience(g,points){g.resilience=Math.max(0,g.resilience-points);if(g.resilience===0){g.runStatus='ended';g.endReason='resilience';g.pendingActivation=null}return g}
 // No draft credits or rejection penalty: free fields may be inspected or left unbuilt.
 export function resolveBlockedDrafts(raw){return normalizeGuild(raw)}
