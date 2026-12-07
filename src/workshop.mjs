@@ -192,7 +192,45 @@ export class Workshop{
  point(e){const p=this.board.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(this.board.getScreenCTM().inverse())}
 
  draw(){if(!this.save)return;const g=this.displayed(),c=this.camera,p=this.portrait;$('guild').dataset.level=String(g.level??1);this.raidSprites=new Map();this.sourceSprites=new Map();this.farmSprites=new Map();this.waterChannels=new Map();this.applyCamera();const children=[],defs=svg('defs'),marker=svg('marker',{id:'guild-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});marker.append(svg('path',{d:'M0 0L10 5 0 10Z',class:'strand-arrow'}));defs.append(marker);children.push(defs);
- const stackAvailable=hasRemainingEntities(g),offersAvailable=draftOffers(g).length>0,occupied=new Set(g.entities.map(n=>n.lane+':'+n.depth));for(let depth=0;depth<GRID.depths;depth++)for(let lane=0;lane<GRID.lanes;lane++){const q=this.boardPoint(project(lane,depth,p)),used=occupied.has(lane+':'+depth),allowed=depth<Math.min(GRID.depths,g.rank+1),war=!used&&visibleFieldKind(g,lane,depth)==='war',eligible=(stackAvailable||war)&&adjacentField(g,lane,depth),glanzLocked=stackAvailable&&!used&&visibleFieldKind(g,lane,depth)==='glanz',available=eligible&&!glanzLocked&&g.resilience>=RULES.draftCost&&!g.pendingActivation&&g.runStatus==='active'&&offersAvailable&&draftOffers(g,lane,depth).length>0,canTap=eligible&&(glanzLocked||war)&&g.runStatus==='active'&&!g.pendingActivation;const cell=svg('rect',{x:q.x-55,y:q.y-55,width:110,height:110,rx:4,class:'grid-cell'+(used?' occupied':'')+(available?' available':'')+(eligible?' build-field':'')+(war?' field-war':'')+(glanzLocked?' field-glanz'+(canTap?' glanz-reachable':' glanz-distant')+(canAffordField(g,lane,depth)?'':' glanz-unaffordable'):'')+(eligible&&!available&&!glanzLocked&&!war?' field-cost-locked':'')+(!allowed?' rank-locked':depth===g.rank?' rank-next':''),'data-cell':lane+':'+depth,...(available||canTap?{tabindex:0,role:'button','aria-label':(war?'Kriegsfeld, Raubzug wählen':glanzLocked?'Sternenfeld, 1 Glanz zum Freischalten':'Freies Feld')+', Rang '+(depth+1)+', Bahn '+(lane+1)}:{})});if(available||canTap)cell.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();this.activateField(lane,depth)}});children.push(cell);if(war){children.push(svg('image',{x:q.x-53,y:q.y-53,width:106,height:106,href:new URL('../assets/memento/agrar/war-field.svg?v=129',import.meta.url).href,class:'war-field-art','pointer-events':'none','aria-hidden':'true'}))}if(glanzLocked){children.push(svg('image',{x:q.x-53,y:q.y-53,width:106,height:106,href:new URL('../assets/memento/agrar/glanz-field.svg?v=139',import.meta.url).href,class:'glanz-field-art'+(canTap?' glanz-reachable':' glanz-distant'),'pointer-events':'none','aria-hidden':'true'}))}if(available){const plus=svg('g',{transform:'translate('+q.x+' '+q.y+')',class:'build-plus','pointer-events':'none','aria-hidden':'true'});plus.append(svg('circle',{r:16,class:'build-plus-disc'}),svg('path',{d:'M-8 0H8 M0 -8V8',class:'build-plus-mark'}));children.push(plus)}if(lane===0&&allowed){const pos=this.boardPoint(project(lane,depth,p));children.push(svg('text',{x:pos.x+(p?-58:0),y:pos.y+(p?-60:-64),'text-anchor':p?'start':'middle',class:'rank-caption','pointer-events':'none'},'Rang '+(depth+1)+(depth===g.rank?' · neu':'')))}}
+ const wash=svg('radialGradient',{id:'guild-build-wash'});
+ for(const [offset,color,opacity] of [[0,'#fff0bd',.96],[.44,'#e7c56e',.70],[.72,'#d7ad52',.30],[1,'#c29b4d',0]]){
+  wash.append(svg('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
+ }
+ defs.append(wash);
+ const stackAvailable=hasRemainingEntities(g),occupied=new Set(g.entities.map(n=>n.lane+':'+n.depth));
+ for(let depth=0;depth<GRID.depths;depth++)for(let lane=0;lane<GRID.lanes;lane++){
+  const q=this.boardPoint(project(lane,depth,p));
+  if(this.draftInspect&&lane===0&&depth<Math.min(GRID.depths,g.rank+1)){
+   children.push(svg('text',{x:q.x+(p?-58:0),y:q.y+(p?-60:-64),'text-anchor':p?'start':'middle',class:'rank-caption','pointer-events':'none'},'Rang '+(depth+1)+(depth===g.rank?' · neu':'')));
+  }
+  if(occupied.has(lane+':'+depth))continue;
+  const kind=visibleFieldKind(g,lane,depth);
+  if(kind==='hidden'||(!stackAvailable&&kind!=='war'))continue;
+  const special=kind==='glanz'||kind==='war';
+  const active=g.runStatus==='active'&&!g.pendingActivation;
+  const available=active&&(special||g.resilience>=RULES.draftCost&&draftOffers(g,lane,depth).length>0);
+  if(!available&&!special)continue;
+  const label=kind==='war'?'Kriegsfeld, Raubzug wählen':kind==='glanz'?'Sternenfeld, 1 Glanz zum Freischalten':'Freies Feld';
+  const cell=svg('rect',{x:q.x-55,y:q.y-55,width:110,height:110,class:'field-hit','data-cell':lane+':'+depth,
+   ...(available?{tabindex:0,role:'button','aria-label':label+', Rang '+(depth+1)+', Bahn '+(lane+1)}:{})});
+  if(available)cell.addEventListener('keydown',e=>{
+   if(!this.locked()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();this.activateField(lane,depth)}
+  });
+  children.push(cell);
+  const mark=svg('g',{transform:'translate('+q.x+' '+q.y+')',class:'field-mark','pointer-events':'none','aria-hidden':'true'});
+  if(special){
+   const file=kind==='war'?'war-field.svg?v=129':'glanz-field.svg?v=139';
+   mark.append(svg('image',{x:-53,y:-53,width:106,height:106,href:new URL('../assets/memento/agrar/'+file,import.meta.url).href,class:kind+'-field-art'}));
+  }else{
+   const angle=((lane*7+depth*11)%5-2)*7;
+   const pigment=svg('g',{transform:'rotate('+angle+')',fill:'url(#guild-build-wash)'});
+   pigment.append(svg('ellipse',{cx:-3,cy:1,rx:52,ry:40}),svg('ellipse',{cx:6,cy:-4,rx:37,ry:32,opacity:.48}));
+   mark.append(pigment,svg('path',{d:'M-8 0H8 M0 -8V8',class:'build-plus-mark'}));
+  }
+  if(this.draftInspect&&this.draftCell?.[0]===lane&&this.draftCell[1]===depth)mark.classList.add('draft-target');
+  mark.append(svg('ellipse',{rx:48,ry:39,class:'field-focus-ring'}));
+  children.push(mark);
+ }
  const nodes=new Map(g.entities.map(n=>[n.id,n])),styles=strandStyles(g.strands),active=originComponent(g);for(const s of g.strands){const a=nodes.get(s.from),b=nodes.get(s.to);if(!a||!b)continue;const style=styles.get(s.id),points=strandPoints(a,b,s.fromPort,p,s.route,g.entities,g.connectionMode==='adjacent'?0:style.offset,s.fromKind??'out',s.toKind??'in',s.toPort??0).map(v=>this.boardPoint(v)),d=pathOf(points),markerId='guild-arrow-'+style.slot;if(!defs.querySelector('#'+markerId)){const arrow=svg('marker',{id:markerId,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});arrow.append(svg('path',{d:'M0 0L10 5 0 10Z',fill:style.color}));defs.append(arrow)}const group=svg('g',{'data-strand':s.id,class:active.has(s.from)&&active.has(s.to)?'strand-active':'strand-dormant','aria-hidden':'true','pointer-events':'none'});if((g.level??1)===1){const channelPoints=extendChannelUnderArt(points,this.boardPoint(project(a.lane,a.depth,p)),this.boardPoint(project(b.lane,b.depth,p)));const sprite=createWaterChannel(svg,channelPoints,{color:style.color,slot:g.connectionMode==='adjacent'?0:style.slot,dormant:!active.has(s.from)||!active.has(s.to)});group.append(sprite.g);this.waterChannels.set(s.id,{sprite,strand:s});}else group.append(svg('path',{d,class:'water-bank'}),svg('path',{d,class:'water-bed'}),svg('path',{d,class:'strand-line',style:'stroke:'+style.color+';stroke-width:'+(g.strands.length>15?1.35:2), ...(s.neutral?{}:{'marker-end':'url(#'+markerId+')'})}));children.push(group)}
  for(const n of g.entities){const q=this.boardPoint(project(n.lane,n.depth,p)),spec=TYPES[n.type],origin=n.type==='urquelle',source=!!spec.resource,art=gameSourceArt(n.type,g.level),name=spec.name;const group=svg('g',{transform:'translate('+q.x+' '+q.y+')','data-node':n.id,role:'button',tabindex:0,'aria-label':name+(n.type==='fallgitter'?(n.gateOpen?' · offen':' · geschlossen')+' · Antippen zum Umschalten, Umschalt+Enter für Vorrat':name!==spec.name?' · '+spec.name:''),class:'guild-node'+(this.link?.id===n.id?' linking':'')+(source&&n.type!=='schamanin'&&n.remaining===0&&!Object.values(n.stock).some(v=>v>0)?' node-closed':'')});const painting=art??gameFarmArt(n.type),layout=painting?boardArtLayout(painting):null;
  const hit=layout?{x:-layout.width*.52,y:layout.bottom-BOARD_ART.maxHeight,width:layout.width*1.04,height:BOARD_ART.maxHeight}:{x:-36,y:-36,width:72,height:72};

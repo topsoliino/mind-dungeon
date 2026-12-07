@@ -6,9 +6,7 @@
  background-image:url("../assets/memento/agrar/pergament.svg");background-size:100% 100%;background-position:center;background-repeat:no-repeat;
 }
 #guild[data-level="1"] #guild-board{color:#796749}
-#guild[data-level="1"] .grid-cell:not(.available){stroke-opacity:.045}
-#guild[data-level="1"] .grid-cell.available,.agrar-preview .grid-cell.available{fill:#b5a16b17;stroke:#9c803e;stroke-opacity:.85;stroke-width:1.3;stroke-dasharray:6 5}
-#guild[data-level="1"] .grid-cell.available:hover,#guild[data-level="1"] .grid-cell.available:focus{fill:#d7bc7766;stroke-opacity:1}
+.agrar-preview .grid-cell.available{fill:#b5a16b17;stroke:#9c803e;stroke-opacity:.85;stroke-width:1.3;stroke-dasharray:6 5}
 #guild[data-level="1"] .node-body,.agrar-preview .node-body{fill:#f4e3bf;stroke:#94774f;stroke-width:1.4;filter:drop-shadow(0 3px 3px #69533235)}
 #guild[data-level="1"] .node-ring,.agrar-preview .node-ring{stroke:#927445;stroke-dasharray:3 2}
 #guild[data-level="1"] .origin-core,.agrar-preview .origin-core{fill:#78b1b8;stroke:#527b7e;stroke-width:1}
@@ -63,11 +61,8 @@
 /* Portrait-specific parchment with ornaments anchored to its edges. */
 #guild[data-level="1"]{background-size:100% 100%}
 @media (orientation:portrait){#guild[data-level="1"]{background-image:url("../assets/memento/agrar/pergament-portrait.svg")}}
-#guild[data-level="1"] .grid-cell:not(.available){stroke-opacity:.22}
-#guild[data-level="1"] .grid-cell.rank-locked{stroke-opacity:.10}
 
 
-#guild[data-level="1"] .grid-cell.field-cost-locked{stroke-dasharray:3 4;opacity:.65}
 
 /* Phase 09 — the port is a brass socket, dry until the water front reaches it. */
 #guild[data-level="1"] .neutral-port{fill:#c5a474;stroke:#84613c;stroke-width:1.4}
@@ -82,11 +77,6 @@
 #guild[data-level="1"] .cargo-dot.resource-Flachs{fill:#a9cbb1}
 #guild[data-level="1"] .cargo-dot.resource-Lehm{fill:#bb7958}
 
-/* Build markers have a soft painted gold glow, without changing inactive cells. */
-#guild[data-level="1"] .grid-cell.available{fill:#efd69d55;stroke:#c09b50;stroke-dasharray:none;stroke-width:1.5;filter:drop-shadow(0 0 4px #d4ae5a44)}
-#guild[data-level="1"] .grid-cell.available:hover,#guild[data-level="1"] .grid-cell.available:focus{fill:#f1d38c99;stroke-opacity:1}
-#guild[data-level="1"] .build-plus-disc{fill:#f4e3ba;stroke:#b59a61}
-#guild[data-level="1"] .build-plus-mark{stroke:#94733c}
 
 #guild[data-level="1"] #guild-hud{background:#f8efd9ed;border-color:#b9a07970;box-shadow:0 2px 8px #67492b12}
 #guild[data-level="1"] #guild-hud #stability-hud strong{color:#70502a}
@@ -99,21 +89,11 @@
 /* Glanz gates */
 /* A Glanz field is a watercolor wash directly on the board, not a framed tile.
    Keep the full rectangular hit target invisible, including hover and focus. */
-#guild .grid-cell.field-glanz{fill:transparent;stroke:none;filter:none;animation:none;pointer-events:all}
-#guild .grid-cell.field-glanz.glanz-reachable{cursor:pointer}
-#guild .grid-cell.field-glanz.glanz-reachable.glanz-unaffordable{cursor:help}
-#guild .grid-cell.field-glanz.glanz-distant{cursor:default}
 #guild .glanz-field-art{pointer-events:none}
-#guild .glanz-field-art.glanz-distant{opacity:.52}
-#guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9a76b55)}
-#guild .grid-cell.glanz-reachable:focus-visible{outline:none}
 
 
 /* War tiles reuse the Glanz watercolor silhouette, without a rectangular board frame. */
-#guild .grid-cell.field-war{fill:transparent;stroke:none;filter:none;animation:none;pointer-events:all;cursor:pointer}
 #guild .war-field-art{pointer-events:none}
-#guild .grid-cell.field-war:hover + .war-field-art,#guild .grid-cell.field-war:focus-visible + .war-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9866955)}
-#guild .grid-cell.field-war:focus-visible{outline:none}
 
 /* Military portraits are intentionally more prominent than normal cargo. */
 #guild .military-focus-option{display:flex;align-items:center;gap:.45rem;font-size:.83rem;margin:.75rem 0;color:#6b563d}
@@ -124,3 +104,12 @@
 #guild-board image,#focus-art image,.draft-port-preview image{image-rendering:auto}
 #guild #focus-art{filter:none}
 #guild .raid-focus-icons{width:min(220px,70vw);height:110px}
+
+/* The square tap target is independent of the painted construction site. */
+#guild-board .field-hit{fill:transparent;stroke:none;pointer-events:none;outline:none}
+#guild-board .field-hit[role=button]{pointer-events:all;cursor:pointer}
+#guild #guild-board .build-plus-mark{fill:none;stroke:#805c2e;stroke-width:3.1;stroke-linecap:round}
+#guild-board .field-focus-ring{fill:none;stroke:#8b652e;stroke-width:2;stroke-dasharray:6 5;opacity:0}
+#guild-board .field-hit:focus-visible + .field-mark .field-focus-ring,
+#guild-board .draft-target .field-focus-ring{opacity:1}
+@media(hover:hover){#guild-board .field-hit[role=button]:hover + .field-mark{filter:brightness(1.06)}}
