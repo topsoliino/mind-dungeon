@@ -7,6 +7,7 @@ import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.m
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=138';
 import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,drawSpecialArt} from './atelier-special.mjs?v=138';
+import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=140';
 import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=138';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
 import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=122';
@@ -15,10 +16,15 @@ const WOODLAND_GAME=Object.fromEntries(Object.entries(WOODLAND_ART).map(([type,a
 const DRAGON_GAME={...DRAGON_ART,type:'drachenhort',file:DRAGON_ART.gameFile,effect:'dragon',integratedTile:true,workDuration:DRAGON_ART.workEnd-DRAGON_ART.workStart};
 const SPECIAL_GAME=Object.fromEntries(['lichtung','naturwunder','fallgitter','dorffest'].map(type=>{const a=SPECIAL_ART[type];return [type,{...a,type,effect:'special',integratedTile:true,workDuration:a.workEnd-a.workStart}]}));
 const HAZARD_GAME=Object.fromEntries(Object.entries(HAZARD_ART).map(([type,a])=>[type,{...a,type,effect:'hazard',integratedTile:true,workDuration:a.workEnd-a.workStart}]));
-export function gameSourceArt(type,level=1){return HAZARD_GAME[type]??SPECIAL_GAME[type]??(type==='drachenhort'?DRAGON_GAME:null)??WOODLAND_GAME[type]?? (type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
+const MILITARY_GAME=Object.fromEntries(Object.entries(MILITARY_ART).map(([type,a])=>[type,{...a,type,effect:'military',integratedTile:true,workStart:450,workEnd:2650,workDuration:2200}]));
+export function gameSourceArt(type,level=1){return MILITARY_GAME[type]??HAZARD_GAME[type]??SPECIAL_GAME[type]??(type==='drachenhort'?DRAGON_GAME:null)??WOODLAND_GAME[type]?? (type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level))}
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}
 export function gameFarmArt(type){return (type==='koehlerei'?CRAFT_ART[type]:null)??FARM_MOTION[type]??FARM_ART[type]}
 export function createGameSource(el,art,options={}){
+ if(art.effect==='military'){
+  const width=options.width??82,bottom=options.bottom??34,g=el('g',{'pointer-events':'none'}),image=el('image',{...militaryImageAttrs(art.type,{width,bottom,game:true}),'data-layer':'military-art'}),fx=el('g',{'pointer-events':'none','aria-hidden':'true'});
+  g.append(image,fx);return {el,g,image,fx,art,kind:'military',width,bottom,lastGamePhase:null};
+ }
  if(art.effect==='hazard'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'hazard',width:(options.width??82)*92/104,bottom:options.bottom??34};updateGameSource(sprite,null);return sprite;}
  if(art.effect==='special'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'special',width:(options.width??82)*92/104,bottom:options.bottom??34,gateOpen:options.gateOpen===true};updateGameSource(sprite,null);return sprite;}
  if(art.effect==='dragon'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'dragon',width:options.width??82,bottom:options.bottom??34,focus:!!options.focus};updateGameSource(sprite,null);return sprite;}
@@ -35,11 +41,12 @@ export function createGameFarm(el,type,{width=82,bottom=34}={}){
  local.append(s.g);g.append(el('ellipse',{cx:0,cy:bottom-4,rx:width*.44,ry:5.5,fill:'#58462c',opacity:.12}),local);updateFarmMotion(s,null);
  return {...s,g,local,kind:'farm-motion',lastGamePhase:null};
 }
-export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(['crystal','mirror','woodland','dragon','special','hazard'].includes(sprite.art?.effect)?sprite.art.workDuration:420),reduced)}
+export function gameSourcePhase(sprite,visits,id,elapsed,reduced=false){return sourcePhase(visits,id,elapsed,sprite.kind==='forest'?FOREST_ART.workDuration:(['crystal','mirror','woodland','dragon','special','hazard','military'].includes(sprite.art?.effect)?sprite.art.workDuration:420),reduced)}
 export function updateGameGate(sprite,position,reduced=false){if(sprite.art?.type!=='fallgitter')return;position=Math.max(0,Math.min(1,position));if(sprite.lastGatePosition===position)return;sprite.lastGatePosition=position;sprite.g.replaceChildren();drawSpecialArt({el:sprite.el,g:sprite.g,type:'fallgitter',time:0,gatePosition:position,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,showParticles:false,reduced});}
 export function updateGameSource(sprite,phase,reduced=false){
  if(sprite.art?.type==='fallgitter')return updateGameGate(sprite,sprite.gateOpen?1:0,reduced);
  if(sprite.kind==='storage')return;
+ if(sprite.kind==='military'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.fx.replaceChildren();if(phase!=null){const a=sprite.art;drawMilitaryArt({el:sprite.el,g:sprite.fx,type:a.type,time:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:true,showImage:false,showCaption:false,showPorts:false,showStrands:false,reduced});}return;}
  if(sprite.kind==='hazard'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawHazardArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
  if(sprite.kind==='special'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawSpecialArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
  if(sprite.kind==='dragon'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawDragonArt({el:sprite.el,g:sprite.g,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:!sprite.focus,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
@@ -60,5 +67,5 @@ export function gamePulseDuration(plan,entities,reduced=false){
  if(reduced)return plan.duration;
  const durations=new Map(entities.filter(n=>HAZARD_GAME[n.type]||SPECIAL_GAME[n.type]||WOODLAND_GAME[n.type]||MIRROR_ART[n.type]||(n.remaining>0&&['gehoelz','kristallvorkommen','drachenhort'].includes(n.type))).map(n=>[n.id,gameSourceArt(n.type).workDuration]));
  const receipts=storageDepositSchedule(plan,entities);
- return Math.max(plan.duration,...plan.nodes.filter(n=>durations.has(n.id)&&!WOODLAND_GAME[entities.find(e=>e.id===n.id)?.type]&&!['naturwunder','dorffest','fallgitter','ruine','schamanin','wegelagerer'].includes(entities.find(e=>e.id===n.id)?.type)).map(n=>n.at+durations.get(n.id)),...(plan.rewards??[]).map(n=>n.at+(durations.get(n.id)??0)+(n.nature?650:0)),...(plan.sacrifices??[]).map(n=>n.at+(durations.get(n.id)??0)),...(plan.transfers??[]).map(n=>n.start+(durations.get(n.from)??0)),...[...receipts.values()].map(b=>b.at(-1).end));
+ return Math.max(plan.duration,...(plan.militaryDispatches??[]).map(n=>n.at+(MILITARY_GAME[entities.find(e=>e.id===n.id)?.type]?.workDuration??0)),...plan.nodes.filter(n=>durations.has(n.id)&&!WOODLAND_GAME[entities.find(e=>e.id===n.id)?.type]&&!['naturwunder','dorffest','fallgitter','ruine','schamanin','wegelagerer'].includes(entities.find(e=>e.id===n.id)?.type)).map(n=>n.at+durations.get(n.id)),...(plan.rewards??[]).map(n=>n.at+(durations.get(n.id)??0)+(n.nature?650:0)),...(plan.sacrifices??[]).map(n=>n.at+(durations.get(n.id)??0)),...(plan.transfers??[]).map(n=>n.start+(durations.get(n.from)??0)),...[...receipts.values()].map(b=>b.at(-1).end));
 }

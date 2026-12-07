@@ -11,13 +11,17 @@ let serial=0;
 export function militaryFrame(type,time=0){const duration=MILITARY_ART[type].duration,t=Math.max(0,Math.min(duration,Number.isFinite(time)?time:0)),p=clamp((t-450)/2200),gate=ease((t-630)/560)*(1-ease((t-2040)/570));return {t,p,gate,active:t>450&&t<2650,state:t===0||t===duration?'Idle':t<450?'Input · Wasserzufluss':t<2650?'Aktivierung · '+MILITARY_ART[type].unit+' wird entsendet':'Output · Wasserimpuls'}}
 function line(el,g,a,b,classes){for(const cls of classes)g.append(el('path',{d:`M${a.x} ${a.y} L${b.x} ${b.y}`,class:cls}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:mix(a.x,b.x,k),y:mix(a.y,b.y,k)});line(el,g,at(Math.max(0,t-.24)),at(t),['water-flow','water-reflection'])}
-export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showStrands=true,showParticles=true,reduced=false,width=94,bottom=38}){
+// The same approved HD image is used in both game and atelier. Local previews never leak into gameplay.
+export function militaryImageAttrs(type,{width=94,bottom=38,game=false}={}){
+ const art=MILITARY_ART[type];return {x:-width/2,y:bottom-width,width,height:width,href:(!game&&previews.get(type))||new URL('../assets/memento/agrar/military/'+art.file+'?v=139',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','pointer-events':'none'};
+}
+export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showStrands=true,showParticles=true,showCaption=true,showImage=true,game=false,reduced=false,width=94,bottom=38}){
  const art=MILITARY_ART[type],f=militaryFrame(type,time),{t}=f,p=f.p,s=width/94,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid='military-'+(++serial),defs=el('defs');
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<450)pulse(el,g,outside,inside,t/450);if(p.kind==='out'&&t>=2650)pulse(el,g,inside,outside,(t-2650)/750)}}
  g.append(defs);
- const attrs={x,y,width,height:width,href:previews.get(type)??new URL('../assets/memento/agrar/military/'+art.file+'?v=139',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','pointer-events':'none'};
- const img=el('image',{...attrs,'data-layer':'military-art'}),missing=el('text',{x:0,y:0,'text-anchor':'middle',class:'node-caption',visibility:'hidden'},'Bilddatei fehlt · WebP laden');img.addEventListener('error',()=>missing.setAttribute('visibility','visible'),{once:true});g.append(img,missing);
+ const attrs=militaryImageAttrs(type,{width,bottom,game});
+ if(showImage){const img=el('image',{...attrs,'data-layer':'military-art'}),missing=el('text',{x:0,y:0,'text-anchor':'middle',class:'node-caption',visibility:'hidden'},'Bilddatei fehlt · WebP laden');img.addEventListener?.('error',()=>missing.setAttribute('visibility','visible'),{once:true});g.append(img,missing);}
  const gradient=(name,color)=>{const id=uid+'-'+name,gr=el('radialGradient',{id});for(const [offset,opacity] of [['0%',.84],['38%',.36],['100%',0]])gr.append(el('stop',{offset,'stop-color':color,'stop-opacity':opacity}));defs.append(gr);return 'url(#'+id+')'};
  const warm=gradient('warm','#ffd399'),smoke=gradient('smoke','#b9ac96'),magic=gradient('magic','#d8e6ab'),dust=gradient('dust','#c3ab84');
  const ellipse=(u,v,rx,ry,fill,opacity,layer)=>{const q=point(u,v);g.append(el('ellipse',{cx:q.x,cy:q.y,rx:rx*s,ry:ry*s,fill,opacity,'data-layer':layer,'pointer-events':'none'}))};
@@ -50,6 +54,6 @@ export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showSt
   }
  }
  if(showPorts)for(const {p} of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:4.5*s,class:'port connected','data-port-kind':p.kind}));
- g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));
+ if(showCaption)g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));
  return f.state;
 }
