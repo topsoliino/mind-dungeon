@@ -1,3 +1,4 @@
+import {atelierPortLayout} from './guild-model.mjs?v=138';
 // Phase 10: approved shared artwork. No simulation or save mutations.
 export const HAZARD_ART=Object.freeze({
  ruine:{name:'Ruine',file:'ruine-atelier-hd.webp',ports:1,duration:1900,workStart:450,workEnd:1450,description:'Sackgasse mit einem Anschluss, kein Effekt. Statische Ruine ohne Baum.'},
@@ -7,6 +8,7 @@ export const HAZARD_ART=Object.freeze({
 let serial=0;
 const clamp=t=>Math.max(0,Math.min(1,t)),bell=t=>Math.sin(Math.PI*clamp(t));
 export function hazardPorts(type,rotation=0,half=36){
+ if(type==='wegelagerer')return atelierPortLayout(type,rotation,half);
  const n=((Math.round(rotation/90)%4)+4)%4,dirs=[[-half,0],[0,-half],[half,0],[0,half]];
  return (HAZARD_ART[type].ports===1?[0]:[0,2]).map((edge,i)=>{const [x,y]=dirs[(edge+n)%4];return {x,y,kind:i?'out':'in',index:0}});
 }

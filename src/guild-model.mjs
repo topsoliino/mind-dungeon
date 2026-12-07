@@ -1,5 +1,5 @@
 // Canonical coordinates: five lanes, nine downstream stages, independent of screen orientation.
-import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=136';
+import {ROUTE_GRID,rotations,validRoute,autoRoute,portDirection,boardPortDirection} from './routing.mjs?v=138';
 import {levelDeck} from './campaign.mjs?v=104';
 import {PROCESSING_RESOURCES,PROCESSING_RECIPES} from './resource-rules.mjs?v=121';
 import {normalizeTools,toolFind,hammerFree} from './tool-rules.mjs?v=127';
@@ -12,7 +12,7 @@ export const RESOURCE_TYPES=Object.freeze([...new Set(['Holz','Stein','Kristall'
 export const TYPES={
  urquelle:{name:'Brunnen',description:'Aktiviert den Wasserkreislauf. Richtig: −1, falsch: −5 Resilienz.',inputs:0,outputs:3,rarity:1,amount:0},
  schrank:{name:'Lager',description:'Lagert Ressourcen für diese Partie. Holz +1, Stein +2, Kristall +4, Fisch +2 Resilienz; Kohle +5 Münzen; Lehm +1 Geistesblitz. Sackgasse mit einem Anschluss.',inputs:1,outputs:0,rarity:1,amount:8},
- kupfermine:{name:'Kupfermine',description:'Erste Aktivierung: +5 Münzen.',inputs:1,outputs:1,rarity:2,amount:1},
+ kupfermine:{name:'Kupfermine',description:'Erste Aktivierung: +5 Münzen.',inputs:1,outputs:2,rarity:2,amount:1},
  hauptstrasse:{name:'Hauptstraße',description:'Leitet ankommende Ressourcen direkt ins Lager und vergütet je Stück 1 Münze. Benötigt ein gebautes Lager.',inputs:1,outputs:1,rarity:2,amount:1},
  tempel:{name:'Tempel',description:'Erste Aktivierung: +1 Glanz, +1 Geistesblitz, +1 Münze. Sackgasse.',inputs:1,outputs:0,rarity:2,amount:1},
  altar:{name:'Altar',description:'Opfert zwei für diese Partie ausgewählte Ressourcenarten sofort. Jede Opferbelohnung einmalig.',inputs:1,outputs:1,rarity:2,amount:1},
@@ -23,7 +23,7 @@ export const TYPES={
  spiegel3:{name:'Tripelspiegel',description:'Vervielfacht einen Impuls auf drei Ausgänge.',inputs:1,outputs:3,rarity:3,amount:5},
  quelleX:{name:'Wildgetreide',description:'12 Ähren Vorrat; erzeugt 1 Ähre je Produktionstakt.',inputs:0,outputs:2,resource:'Ähren',rarity:1,amount:2},
  quelleY:{name:'Flachswiese',description:'12 Flachs Vorrat; erzeugt 1 Flachs je Produktionstakt.',inputs:0,outputs:2,resource:'Flachs',rarity:2,amount:4},
- quelleZ:{name:'Lehmgrube',description:'3 Lehm Vorrat; liefert je Produktionstakt 1 Lehm. Im Lager +1 Geistesblitz.',inputs:0,outputs:2,resource:'Lehm',rarity:2,amount:1},
+ quelleZ:{name:'Lehmgrube',description:'3 Lehm Vorrat; liefert je Produktionstakt 1 Lehm. Im Lager +1 Geistesblitz.',inputs:0,outputs:3,resource:'Lehm',rarity:2,amount:1},
  waage:{name:'Waage',description:'Vorläufiges Waagenrezept: 3 Wasser → 1 Flachs.',inputs:1,outputs:1,rarity:2,amount:4,recipe:{from:'Wasser',to:'Flachs',cost:3}},
  waageZ:{name:'Resonanzwaage',description:'Vorläufiges Waagenrezept: 3 Flachs → 1 Lehm.',inputs:1,outputs:1,rarity:4,amount:0,recipe:{from:'Flachs',to:'Lehm',cost:3}},
  gehoelz:{name:'Gehölz',description:'4 Holz Vorrat; liefert bei Wasserzufluss 1 Holz.',inputs:0,outputs:2,resource:'Holz',rarity:1,amount:8},
@@ -40,7 +40,7 @@ export const TYPES={
  wegelagerer:{name:'Wegelagerer',description:'Fängt die nächsten 3 Ressourcen ohne Einlagerungsbonus ab; danach normaler Durchfluss.',inputs:1,outputs:1,rarity:2,amount:1},
  fallgitter:{name:'Fallgitter',description:'Antippen: öffnen oder schließen. Geschlossen staut es Ressourcen und stoppt Wasser; beim Öffnen fließen wartende Ressourcen weiter.',inputs:1,outputs:1,rarity:2,amount:1},
  dorffest:{name:'Dorffest',description:'Je Wasseraktivierung 2 Münzen pro bereits gebauter Weiterverarbeitungsstätte.',inputs:1,outputs:1,rarity:2,amount:1},
- naturwunder:{name:'Naturwunder',description:'Erste Wasseraktivierung: +1 Restvorrat an jedem bereits gebauten Ressourcenvorkommen, auch erschöpften.',inputs:1,outputs:1,rarity:2,amount:1},
+ naturwunder:{name:'Naturwunder',description:'Erste Wasseraktivierung: +1 Restvorrat an jedem bereits gebauten Ressourcenvorkommen, auch erschöpften.',inputs:1,outputs:2,rarity:2,amount:1},
  ...Object.fromEntries(Object.entries(FARM_RECIPES).map(([id,f])=>[id,{name:f.name,description:recipeText(f)+(f.starter?' · Startvorrat: 2 Saatgut':''),inputs:Object.keys(f.inputs).length,outputs:Object.keys(f.outputs).length,rarity:f.rarity,amount:f.amount,farmRecipe:f}]))
 };
 // Physical port count is fixed by the entity's functional slots.
@@ -50,9 +50,13 @@ export const SOURCE_CAPACITY=Object.freeze({gehoelz:4,steinvorkommen:4,quelleZ:3
 export function sourceCapacity(type){return SOURCE_CAPACITY[type]??RULES.sourceStock}
 export function portCount(type){return TYPES[type].inputs+TYPES[type].outputs}
 // Canonical edge order: forward, right, back, left. Rotate the whole shape, never individual edges.
-export const PORT_SHAPES=Object.freeze({ruine:[2],schamanin:[2,0],wegelagerer:[2,0],fallgitter:[2,0],dorffest:[2,0],lichtung:[2,3,1],naturwunder:[2,0],bergkaserne:[2,0],waldkaserne:[2,0],gefaengniskaserne:[2,0],kriegsfeld:[2,0],urquelle:[0,3,1],schrank:[2],kupfermine:[2,0],hauptstrasse:[2,0],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
+export const PORT_SHAPES=Object.freeze({ruine:[2],schamanin:[2,0],wegelagerer:[2,1],fallgitter:[2,0],dorffest:[2,0],lichtung:[2,3,1],naturwunder:[2,0,1],bergkaserne:[2,0],waldkaserne:[2,1],gefaengniskaserne:[2,0],kriegsfeld:[2,0],urquelle:[0,3,1],schrank:[2],kupfermine:[2,0,1],hauptstrasse:[2,1],tempel:[2],altar:[2,0],fischgrund:[2,0,3,1],drachenhort:[0,2],koehlerei:[2,0],spiegel2:[2,3,1],spiegel3:[2,0,3,1],quelleX:[0,2],quelleY:[0,1],quelleZ:[0,2,1],waage:[2,0],waageZ:[2,1],gehoelz:[0,2],steinvorkommen:[0,1],kristallvorkommen:[0,2],humuslager:[0,1],acker:[2,3,1,0],dreschwerk:[2,0,1],saatgutsortierer:[2,1],kornmuehle:[2,0],backofen:[2,3,1,0],komposter:[2,3,0]});
 export function rotatedPortEdges(type,rotation){return (PORT_SHAPES[type]??Array.from({length:portCount(type)},(_,i)=>i)).map(e=>(e+rotation/90)%4)}
-function validEdges(type,edges){return Array.isArray(edges)&&edges.length===portCount(type)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
+export const REBALANCED_PORT_TYPES=Object.freeze(['kupfermine','naturwunder','quelleZ','hauptstrasse','wegelagerer','waldkaserne']);
+export function atelierPortLayout(type,rotation=0,half=36){const dirs=[[half,0],[0,half],[-half,0],[0,-half]],inputs=TYPES[type].inputs;return rotatedPortEdges(type,rotation).map((edge,i)=>{const [x,y]=dirs[edge];return {x,y,kind:i<inputs?'in':'out',index:i<inputs?i:i-inputs}})}
+// Grandfather the two physical sockets of already placed T-module predecessors.
+const LEGACY_TWO_PORT_TYPES=new Set(['kupfermine','naturwunder','quelleZ']);
+function validEdges(type,edges){return Array.isArray(edges)&&(edges.length===portCount(type)||LEGACY_TWO_PORT_TYPES.has(type)&&edges.length===2)&&new Set(edges).size===edges.length&&edges.every(e=>Number.isInteger(e)&&e>=0&&e<4)}
 const copy=v=>JSON.parse(JSON.stringify(v));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const count=v=>Number.isSafeInteger(v)&&v>=0?v:0;
@@ -101,7 +105,7 @@ export function normalizeGuild(raw={}){
   if(!validCell(lane,depth)||used.has(key(lane,depth))){let found=false;const preferred=legacy?legacyDepth.get(n.id)??0:0;const depths=[...Array.from({length:GRID.depths-preferred},(_,i)=>i+preferred),...Array.from({length:preferred},(_,i)=>i)];for(const d of depths){for(const l of [2,1,3,0,4]){if(!used.has(key(l,d))){lane=l;depth=d;found=true;break}}if(found)break}}
   const type=n.id==='origin'?'urquelle':n.type==='test-schrank'?'schrank':n.type==='spiegel4'?'spiegel3':TYPES[n.type]&&n.type!=='urquelle'?n.type:'schrank';
   const stock=normalizeStock(n.stock);
-  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];else if(type==='schrank'&&Array.isArray(n.portEdges)&&Number.isInteger(n.portEdges[0])&&n.portEdges[0]>=0&&n.portEdges[0]<4)e.portEdges=[n.portEdges[0]];if(TYPES[type].resource){e.natureBonus=n.natureBonus===1?1:0;e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)+e.natureBonus):sourceCapacity(type)}if(type==='wegelagerer'){e.ambushRemaining=Number.isInteger(n.ambushRemaining)?clamp(n.ambushRemaining,0,3):Math.max(0,3-Object.values(stock).reduce((a,b)=>a+b,0));}if(type==='fallgitter')e.gateOpen=n.gateOpen===true;if(type==='lichtung')e.refreshEdges=Array.isArray(n.refreshEdges)?[...new Set(n.refreshEdges.filter(x=>Number.isInteger(x)&&x>=0&&x<4))]:[];
+  const e={id:n.id,type,lane,depth,stock,rotation:rotations.includes(n.rotation)?n.rotation:0,cursor:count(n.cursor)};if(validEdges(type,n.portEdges))e.portEdges=[...n.portEdges];else if(REBALANCED_PORT_TYPES.includes(type)&&!Array.isArray(n.portEdges)){const old=type==='quelleZ'?[0,2]:[2,0];e.portEdges=old.map(v=>(v+e.rotation/90)%4)}else if(type==='schrank'&&Array.isArray(n.portEdges)&&Number.isInteger(n.portEdges[0])&&n.portEdges[0]>=0&&n.portEdges[0]<4)e.portEdges=[n.portEdges[0]];if(TYPES[type].resource){e.natureBonus=n.natureBonus===1?1:0;e.remaining=Number.isInteger(n.remaining)?clamp(n.remaining,0,sourceCapacity(type)+e.natureBonus):sourceCapacity(type)}if(type==='wegelagerer'){e.ambushRemaining=Number.isInteger(n.ambushRemaining)?clamp(n.ambushRemaining,0,3):Math.max(0,3-Object.values(stock).reduce((a,b)=>a+b,0));}if(type==='fallgitter')e.gateOpen=n.gateOpen===true;if(type==='lichtung')e.refreshEdges=Array.isArray(n.refreshEdges)?[...new Set(n.refreshEdges.filter(x=>Number.isInteger(x)&&x>=0&&x<4))]:[];
   if(Object.hasOwn(BARRACKS,type))e.militaryRemaining=Number.isInteger(n.militaryRemaining)?clamp(n.militaryRemaining,0,5):5;if(type==='kriegsfeld'){e.raid=normalizeRaid(n.raid);if(!e.raid)continue;}
   used.add(key(lane,depth));ids.add(n.id);g.entities.push(e);
  }
@@ -124,7 +128,7 @@ export function collectTool(raw,id){const g=normalizeGuild(raw),n=g.entities.fin
 export function moveNode(){throw Error('Platzierte Entitäten können nicht verschoben werden.');}
 export function toggleGate(raw,id){const g=normalizeGuild(raw),n=g.entities.find(n=>n.id===id);if(g.runStatus!=='active'||g.pendingActivation||n?.type!=='fallgitter')throw Error('Das Fallgitter kann gerade nicht bedient werden.');n.gateOpen=!n.gateOpen;return g;}
 export function removeNode(raw,id){if(id==='origin')throw Error('Die Urquelle bleibt erhalten.');const g=normalizeGuild(raw);if(g.pendingActivation)throw Error('Schließe zuerst die begonnene Karte ab.');if(g.entities.some(n=>n.id===id&&n.type==='kriegsfeld'))throw Error('Kriegsfelder können nicht entfernt werden.');g.entities=g.entities.filter(n=>n.id!==id);g.strands=g.connectionMode==='adjacent'?adjacentStrands(g.entities):g.strands.filter(s=>s.from!==id&&s.to!==id);return g}
-function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)}
+function validPort(n,kind,index){return Number.isInteger(index)&&index>=0&&(kind==='in'?index<TYPES[n.type].inputs:kind==='out'&&index<TYPES[n.type].outputs)&&!!portDirection(n,kind,index)}
 function portKey(id,kind,index){return JSON.stringify([id,kind,index])}
 export function portConnected(g,id,kind,index){return g.strands.some(s=>s.from===id&&(s.fromKind??'out')===kind&&s.fromPort===index||s.to===id&&(s.toKind??'in')===kind&&(s.toPort??0)===index)}
 // Draw direction never defines transport. Conventional links are normalized to their original direction.

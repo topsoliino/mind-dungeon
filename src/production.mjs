@@ -1,12 +1,12 @@
 import {BARRACKS,isSoldier,battle,RAID_LOOT,glanzReward} from './military.mjs';
-import {normalizeGuild,TYPES,deckSpec,toggleGate} from './guild-model.mjs?v=136';
+import {normalizeGuild,TYPES,deckSpec,toggleGate} from './guild-model.mjs?v=138';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=121';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
 const BASIC=new Set(BASIC_RESOURCES);
 import {extraSource,fishAvailable} from './tool-rules.mjs?v=127';
 import {altarNeeds,offeringRule} from './altar-rules.mjs';
-import {waterNetwork} from './flow.mjs?v=136';
+import {waterNetwork} from './flow.mjs?v=138';
 export {waterNetwork};
 export const GATE_MOTION_MS=1100;
 export const FESTIVAL_FLIGHT_MS=700;

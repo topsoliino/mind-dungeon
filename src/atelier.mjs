@@ -1,19 +1,19 @@
-import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs?v=136';
+import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges,REBALANCED_PORT_TYPES} from './guild-model.mjs?v=138';
 import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=122';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
-import {project,portPoint} from './grid-layout.mjs?v=136';
+import {project,portPoint} from './grid-layout.mjs?v=138';
 import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-sources.mjs?v=097';
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
 import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
-import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=111';
+import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=138';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=132';
+import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=138';
 import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs?v=135';
-import {HAZARD_ART,hazardPorts,drawHazardArt} from './atelier-hazards.mjs?v=136';
+import {HAZARD_ART,hazardPorts,drawHazardArt} from './atelier-hazards.mjs?v=138';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];
@@ -29,7 +29,7 @@ function renderBase(stage,a,ms){
  if(HAZARD_ART[a.type])return drawHazardArt({el,g,type:a.type,time:ms,ports:hazardPorts(a.type,Number($('mirror-rotation').value)),showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches});
  if(SPECIAL_ART[a.type])return drawSpecialArt({el,g,type:a.type,time:ms,ports:specialPorts(a.type,Number($('mirror-rotation').value)),gateAction:$('gate-action').value,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches});
  if(a.type==='drachenhort')return drawDragonArt({el,g,time:ms,ports:dragonPorts(Number($('mirror-rotation').value)),showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches});
- const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0,...((MILITARY_ART[a.type]||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank')?{portEdges:rotatedPortEdges(a.type,Number($('mirror-rotation').value))}:a.type==='kristallvorkommen'?{portEdges:PORT_SHAPES.kristallvorkommen}:{})};let ports=[];
+ const spec=TYPES[a.type],n={type:a.type,lane:0,depth:0,rotation:0,...((REBALANCED_PORT_TYPES.includes(a.type)||MILITARY_ART[a.type]||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank')?{portEdges:rotatedPortEdges(a.type,Number($('mirror-rotation').value))}:a.type==='kristallvorkommen'?{portEdges:PORT_SHAPES.kristallvorkommen}:{})};let ports=[];
  if(spec){const q=project(0,0,false);for(const kind of ['in','out'])for(let i=0;i<(kind==='in'?spec.inputs:spec.outputs);i++){const p=portPoint(n,kind,i,false);ports.push({x:p.x-q.x,y:p.y-q.y,kind,index:i})}}else ports=[{x:-36,y:0,kind:'in',index:0},{x:36,y:0,kind:'out',index:0}];
  const options={el,g,time:ms,ports,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches};
  if(MILITARY_ART[a.type])return drawMilitaryArt({...options,type:a.type});
@@ -59,7 +59,7 @@ function draw(){
  $('tool-compare').hidden=!TOOL_SCENES[a.type];$('tool-preview-label').hidden=!TOOL_SCENES[a.type];$('compare-tool-preview-label').hidden=!(compare&&TOOL_SCENES[other.type]);
  $('military-files-label').hidden=!(MILITARY_ART[a.type]||(compare&&MILITARY_ART[other.type]));
  $('storage-resource-label').hidden=!(a.type==='schrank'||(compare&&other.type==='schrank'));
- $('mirror-rotation-label').hidden=!(HAZARD_ART[a.type]||MILITARY_ART[a.type]||SPECIAL_ART[a.type]||a.type==='drachenhort'||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(HAZARD_ART[other.type]||MILITARY_ART[other.type]||SPECIAL_ART[other.type]||other.type==='drachenhort'||WOODLAND_ART[other.type]||MIRROR_ART[other.type]||other.type==='schrank')));
+ $('mirror-rotation-label').hidden=!(REBALANCED_PORT_TYPES.includes(a.type)||HAZARD_ART[a.type]||MILITARY_ART[a.type]||SPECIAL_ART[a.type]||a.type==='drachenhort'||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(REBALANCED_PORT_TYPES.includes(other.type)||HAZARD_ART[other.type]||MILITARY_ART[other.type]||SPECIAL_ART[other.type]||other.type==='drachenhort'||WOODLAND_ART[other.type]||MIRROR_ART[other.type]||other.type==='schrank')));
  $('gate-action-label').hidden=!(a.type==='fallgitter'||(compare&&other.type==='fallgitter'));
  $('gate-toggle').hidden=a.type!=='fallgitter';
  if(a.type==='fallgitter')$('gate-toggle').textContent=specialFrame(a.type,time,$('gate-action').value).open>.5?'Gitter schließen':'Gitter öffnen';

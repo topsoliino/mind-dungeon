@@ -1,3 +1,4 @@
+import {atelierPortLayout} from './guild-model.mjs?v=138';
 // Phase 05: texture-based animation of the original paintings. Preview only.
 export const WOODLAND_ART=Object.freeze({
  kupfermine:{name:'Kupfermine',file:'kupfermine-hd.webp',width:656,height:616,gameFile:'kupfermine-atelier.webp',duration:2600,workStart:440,workEnd:2040,action:'Warmes Stollenlicht · Kupfer schimmert',description:'Unbewegte Originalillustration mit sanftem Stollenlicht und zeitversetzten Reflexen auf dem Kupfer.'},
@@ -9,7 +10,7 @@ const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=clamp(t);return t*t*(3-2*t)}
 let serial=0;
 export function woodlandFrame(type,ms){const a=WOODLAND_ART[type],t=Math.max(0,Math.min(a.duration,Number.isFinite(ms)?ms:0)),phase=clamp((t-a.workStart)/(a.workEnd-a.workStart));return {t,phase,active:t>a.workStart&&t<a.workEnd,state:t===0||t===a.duration?'Idle':t<a.workStart?'Input · Wasserzufluss':t<a.workEnd?'Aktivierung · '+a.action:'Output · Wasserimpuls'}}
 // Cardinal sockets; temple is a dead end. Art remains upright on all rotations.
-export function woodlandPorts(type,rotation=0,half=36){const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return (type==='tempel'?['in']:['in','out']).map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
+export function woodlandPorts(type,rotation=0,half=36){if(type==='kupfermine'||type==='hauptstrasse')return atelierPortLayout(type,rotation,half);const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return (type==='tempel'?['in']:['in','out']).map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
 const line=(el,g,a,b,classes)=>{for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls}))};
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
 export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true}){
