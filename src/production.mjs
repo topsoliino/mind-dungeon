@@ -1,12 +1,12 @@
 import {BARRACKS,isSoldier,battle,RAID_LOOT,glanzReward} from './military.mjs';
-import {normalizeGuild,TYPES,deckSpec} from './guild-model.mjs?v=127';
+import {normalizeGuild,TYPES,deckSpec} from './guild-model.mjs?v=128';
 import {IMPULSE_TIMING as T} from './impulse.mjs?v=075';
 import {PROCESSING_RECIPES,RESILIENCE_VALUES,BASIC_RESOURCES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=121';
 export {PROCESSING_RECIPES,RESILIENCE_VALUES};
 const BASIC=new Set(BASIC_RESOURCES);
 import {extraSource,fishAvailable} from './tool-rules.mjs?v=127';
 import {altarNeeds,offeringRule} from './altar-rules.mjs';
-import {waterNetwork} from './flow.mjs?v=127';
+import {waterNetwork} from './flow.mjs?v=128';
 export {waterNetwork};
 export function produce(raw,{releaseId=null,recipes=PROCESSING_RECIPES,values=RESILIENCE_VALUES}={}){
  const g=normalizeGuild(raw);if(g.runStatus!=='active')throw Error('Diese Partie ist nicht aktiv.');g.tick++;
