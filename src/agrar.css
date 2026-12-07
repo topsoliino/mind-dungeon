@@ -108,3 +108,9 @@
 #guild .grid-cell.glanz-reachable:hover+ .glanz-field-art,#guild .grid-cell.glanz-reachable:focus-visible+ .glanz-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9a76b55)}
 #guild .grid-cell.glanz-reachable:focus-visible{outline:none}
 
+
+/* War tiles reuse the Glanz watercolor silhouette, without a rectangular board frame. */
+#guild .grid-cell.field-war{fill:transparent;stroke:none;filter:none;animation:none;pointer-events:all;cursor:pointer}
+#guild .war-field-art{pointer-events:none}
+#guild .grid-cell.field-war:hover + .war-field-art,#guild .grid-cell.field-war:focus-visible + .war-field-art{filter:brightness(1.07) drop-shadow(0 0 2px #c9866955)}
+#guild .grid-cell.field-war:focus-visible{outline:none}
