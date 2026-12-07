@@ -198,3 +198,10 @@ html:has(#guild:not([hidden])),body:has(#guild:not([hidden])){overflow:hidden;ov
 /* Find artwork shares the original scene coordinates. Only keyboard focus gets a visible outline. */
 .scene-tool-painting{filter:drop-shadow(.25px .45px .35px #49372655)}
 .scene-tool-find:focus-visible .scene-tool-hit{stroke:#f4d18c;stroke-width:1.2;stroke-dasharray:3 2}
+
+#focus-panel #focus-art{width:min(74vw,480px,58dvh);height:auto;aspect-ratio:250/260}
+#focus-legend{flex:0 0 auto;max-width:100%;padding:5px 24px 8px;text-align:center;color:#493822;background:linear-gradient(90deg,transparent,#f7ead3ed 18%,#f7ead3ed 82%,transparent)}
+#focus-title{margin:0;font:normal clamp(1.45rem,4vw,2rem)/1.16 Georgia,serif;letter-spacing:.015em;text-shadow:0 1px 5px #f8efdb}
+#focus-reserve{display:flex;align-items:center;justify-content:center;gap:6px;margin:3px 0 0;font:500 .94rem/1.3 system-ui;font-variant-numeric:tabular-nums}
+.last-resource-count{font:bold 14px Georgia,serif;fill:#47351e;stroke:#f8ecd5;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.gate-info-mark{font:italic bold 14px Georgia,serif;fill:#5c492f}
