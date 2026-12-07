@@ -1,14 +1,15 @@
+import {renderFrame} from './render-reuse.mjs?v=147';
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
 import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=099';
 import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=056';
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
-import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=138';
-import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=146';
-import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=140';
-import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=138';
+import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=147';
+import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=147';
+import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=147';
+import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=147';
+import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=147';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
 import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=144';
 export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
@@ -46,11 +47,11 @@ export function updateGameGate(sprite,position,reduced=false){if(sprite.art?.typ
 export function updateGameSource(sprite,phase,reduced=false){
  if(sprite.art?.type==='fallgitter')return updateGameGate(sprite,sprite.gateOpen?1:0,reduced);
  if(sprite.kind==='storage')return;
- if(sprite.kind==='military'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.fx.replaceChildren();if(phase!=null){const a=sprite.art;drawMilitaryArt({el:sprite.el,g:sprite.fx,type:a.type,time:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:true,showImage:false,showCaption:false,showPorts:false,showStrands:false,reduced});}return;}
- if(sprite.kind==='hazard'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawHazardArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
- if(sprite.kind==='special'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawSpecialArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
- if(sprite.kind==='dragon'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawDragonArt({el:sprite.el,g:sprite.g,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:false,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
- if(sprite.kind==='woodland'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;sprite.g.replaceChildren();const a=sprite.art;drawWoodlandArt({el:sprite.el,g:sprite.g,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:false,showCaption:false,showPorts:false,showStrands:false,reduced});return;}
+ if(sprite.kind==='military'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;renderFrame(sprite.fx,sprite.el,(el,g,renderId)=>{if(phase!=null){const a=sprite.art;drawMilitaryArt({el,g,renderId,type:a.type,time:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:true,showImage:false,showCaption:false,showPorts:false,showStrands:false,reduced});}});return;}
+ if(sprite.kind==='hazard'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;const a=sprite.art;renderFrame(sprite.g,sprite.el,(el,g,renderId)=>drawHazardArt({el,g,renderId,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced}));return;}
+ if(sprite.kind==='special'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;const a=sprite.art;renderFrame(sprite.g,sprite.el,(el,g,renderId)=>drawSpecialArt({el,g,renderId,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,showCaption:false,showPorts:false,showStrands:false,reduced}));return;}
+ if(sprite.kind==='dragon'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;const a=sprite.art;renderFrame(sprite.g,sprite.el,(el,g,renderId)=>drawDragonArt({el,g,renderId,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:false,showCaption:false,showPorts:false,showStrands:false,reduced}));return;}
+ if(sprite.kind==='woodland'){if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;const a=sprite.art;renderFrame(sprite.g,sprite.el,(el,g,renderId)=>drawWoodlandArt({el,g,renderId,type:a.type,time:phase==null?0:a.workStart+phase*a.workDuration,width:sprite.width,bottom:sprite.bottom,game:false,showCaption:false,showPorts:false,showStrands:false,reduced}));return;}
  if(sprite.kind!=='forest')return updateSourceSprite(sprite,phase,reduced);
  if(sprite.lastGamePhase===phase&&sprite.lastGameReduced===reduced)return;
  sprite.lastGamePhase=phase;sprite.lastGameReduced=reduced;updateForestSprite(sprite,phase,{reduced});

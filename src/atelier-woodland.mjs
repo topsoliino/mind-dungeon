@@ -13,9 +13,9 @@ export function woodlandFrame(type,ms){const a=WOODLAND_ART[type],t=Math.max(0,M
 export function woodlandPorts(type,rotation=0,half=36){if(type==='kupfermine'||type==='hauptstrasse')return atelierPortLayout(type,rotation,half);const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return (type==='tempel'?['in']:['in','out']).map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
 const line=(el,g,a,b,classes)=>{for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls}))};
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
-export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true}){
+export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true,renderId=null}){
  const art=WOODLAND_ART[type],f=woodlandFrame(type,time),w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,s=w/104,point=(u,v)=>({x:x+w*u,y:y+h*v});
- const t=f.t,p=reduced?.5:f.phase,a=f.active?bell(p):0,uid='woodland-'+(++serial);
+ const t=f.t,p=reduced?.5:f.phase,a=f.active?bell(p):0,uid=renderId??('woodland-'+(++serial));
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<art.workStart)pulse(el,g,outside,inside,t/art.workStart);if(p.kind==='out'&&t>=art.workEnd)pulse(el,g,inside,outside,(t-art.workEnd)/(art.duration-art.workEnd))}}
  g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.14,'pointer-events':'none'}));

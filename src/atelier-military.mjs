@@ -15,8 +15,8 @@ function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:mix(a.x,b.x,k),y
 export function militaryImageAttrs(type,{width=94,bottom=38,game=false}={}){
  const art=MILITARY_ART[type];return {x:-width/2,y:bottom-width,width,height:width,href:(!game&&previews.get(type))||new URL('../assets/memento/agrar/military/'+art.file+'?v=139',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','pointer-events':'none'};
 }
-export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showStrands=true,showParticles=true,showCaption=true,showImage=true,game=false,reduced=false,width=94,bottom=38}){
- const art=MILITARY_ART[type],f=militaryFrame(type,time),{t}=f,p=f.p,s=width/94,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid='military-'+(++serial),defs=el('defs');
+export function drawMilitaryArt({el,g,type,ports=[],time=0,showPorts=true,showStrands=true,showParticles=true,showCaption=true,showImage=true,game=false,reduced=false,width=94,bottom=38,renderId=null}){
+ const art=MILITARY_ART[type],f=militaryFrame(type,time),{t}=f,p=f.p,s=width/94,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid=renderId??('military-'+(++serial)),defs=el('defs');
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<450)pulse(el,g,outside,inside,t/450);if(p.kind==='out'&&t>=2650)pulse(el,g,inside,outside,(t-2650)/750)}}
  g.append(defs);

@@ -6,8 +6,8 @@ export function dragonPorts(rotation=0,half=36){const d=[[-half,0],[0,-half],[ha
 export function dragonFrame(ms=0){const {duration,workStart,workEnd}=DRAGON_ART,t=Math.max(0,Math.min(duration,Number.isFinite(ms)?ms:0)),phase=clamp((t-workStart)/(workEnd-workStart));return {t,phase,active:t>workStart&&t<workEnd,state:t===0||t===duration?'Idle':t<workStart?'Input · Wasserzufluss':t<workEnd?'Aktivierung · Der Drache erwacht':'Output · Wasserimpuls'}}
 function line(el,g,a,b,classes){for(const cls of classes)g.append(el('path',{d:`M${a.x} ${a.y} L${b.x} ${b.y}`,class:cls}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,at(Math.max(0,t-.24)),at(t),['water-flow','water-reflection'])}
-export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true}){
- const {t,phase,active,state}=dragonFrame(time),{workStart,workEnd,duration,file}=DRAGON_ART,p=reduced?.5:phase,a=active?bell(p):0,s=width/104,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid='dragon-'+(++serial);
+export function drawDragonArt({el,g,time=0,ports=dragonPorts(),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true,renderId=null}){
+ const {t,phase,active,state}=dragonFrame(time),{workStart,workEnd,duration,file}=DRAGON_ART,p=reduced?.5:phase,a=active?bell(p):0,s=width/104,x=-width/2,y=bottom-width,point=(u,v)=>({x:x+u*width,y:y+v*width}),uid=renderId??('dragon-'+(++serial));
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<workStart)pulse(el,g,outside,inside,t/workStart);if(p.kind==='out'&&t>=workEnd)pulse(el,g,inside,outside,(t-workEnd)/(duration-workEnd))}}
  g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.14,'pointer-events':'none'}));

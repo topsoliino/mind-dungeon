@@ -19,8 +19,8 @@ export function hazardFrame(type,time=0){
 }
 function line(el,g,a,b,classes){for(const cls of classes)g.append(el('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,class:cls,'pointer-events':'none'}))}
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const at=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,at(Math.max(0,t-.24)),at(t),['water-flow','water-reflection'])}
-export function drawHazardArt({el,g,type,time=0,ports=hazardPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=92,bottom=35,showCaption=true}){
- const art=HAZARD_ART[type],f=hazardFrame(type,time),{t}=f,p=reduced?.5:f.p,s=width/104,h=width,x=-width/2,y=bottom-h,point=(u,v)=>({x:x+u*width,y:y+v*h}),uid='hazard-'+(++serial);
+export function drawHazardArt({el,g,type,time=0,ports=hazardPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=92,bottom=35,showCaption=true,renderId=null}){
+ const art=HAZARD_ART[type],f=hazardFrame(type,time),{t}=f,p=reduced?.5:f.p,s=width/104,h=width,x=-width/2,y=bottom-h,point=(u,v)=>({x:x+u*width,y:y+v*h}),uid=renderId??('hazard-'+(++serial));
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<art.workStart)pulse(el,g,outside,inside,t/art.workStart);if(p.kind==='out'&&t>=art.workEnd)pulse(el,g,inside,outside,(t-art.workEnd)/(art.duration-art.workEnd))}}
  const defs=el('defs'),attrs={x,y,width,height:h,preserveAspectRatio:'none','pointer-events':'none',href:new URL('../assets/memento/agrar/sources/'+art.file,import.meta.url).href};
