@@ -12,7 +12,7 @@ import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=1
 import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=132';
-import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs';
+import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs?v=134';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 function el(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 const planned=['Flachsröste','Spinnrad','Webstuhl','Seilerei','Töpferei','Brennofen','Getreidesilo','Wasserreservoir','Lagerhaus','Wasserrad','Bewässerungsverteiler','Materialweiche','Granarium'];

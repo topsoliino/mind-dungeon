@@ -9,7 +9,7 @@ export function setMilitaryPreviewFiles(files){for(const f of files){const entry
 export function drawMilitaryArt({el,g,type,ports,showPorts=true,showStrands=true,width=94,bottom=38}){
  const art=MILITARY_ART[type];
  if(showStrands)for(const p of ports){const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;for(const cls of ['water-bank','water-bed','strand-line'])g.append(el('path',{d:`M${p.x} ${p.y} L${dx*185} ${dy*185}`,class:cls}))}
- const img=el('image',{x:-width/2,y:bottom-width,width,height:width,href:previews.get(type)??new URL('../assets/memento/agrar/military/'+art.file,import.meta.url).href,preserveAspectRatio:'xMidYMid meet','data-layer':'military-art'});
+ const img=el('image',{x:-width/2,y:bottom-width,width,height:width,href:previews.get(type)??new URL('../assets/memento/agrar/military/'+art.file+'?v=134',import.meta.url).href,preserveAspectRatio:'xMidYMid meet','data-layer':'military-art'});
  const missing=el('text',{x:0,y:0,'text-anchor':'middle',class:'node-caption',visibility:'hidden'},'Bilddatei fehlt · WebP laden');
  img.addEventListener('error',()=>missing.setAttribute('visibility','visible'),{once:true});
  g.append(img,missing);
