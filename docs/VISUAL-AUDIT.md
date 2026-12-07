@@ -67,3 +67,7 @@ Stilziel: sichtbare Aquarelllasuren, organische asymmetrische Silhouetten, handw
 - **Gefängniskaserne:** Malerische unregelmäßige Mauern, Käfig und Nebendach erzeugen eine glaubhafte Szene. Fast ausschließlich Beige-Grau; kleine dunkle und grüne Akzente, Wärme am Tor, klarere Silhouette; Freistellung prüfen.
 - **Fischgrund:** Keine eigenständige Illustration im aktiven Renderer. Neuer wuseliger Uferort als eigenes Motiv, nicht nur Kopie des Kristallvorkommens; kein bestehendes Artwork bewertet.
 - **Kriegsfeld:** Keine eigenständige Umgebungsillustration im aktiven Renderer; dynamische Soldatensymbole. Terrain als dezente separate Landschaftsebene konzipieren, Kampfzustände und Lesbarkeit erhalten; keine statische Bildbewertung.
+
+
+## Phase 02 – Visual DNA
+Der verbindliche Arbeitsstandard ist in [Visual DNA / Style Bible v1.0](VISUAL-DNA.md) dokumentiert und unter `atelier/style/` visuell zugänglich. Die statischen Punktwerte bleiben als Ausgangsbefund erhalten; Animation und reale Mobilwirkung sind weiterhin offen. Keine Spielgrafik wurde ausgetauscht.
