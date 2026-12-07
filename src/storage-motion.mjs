@@ -1,6 +1,6 @@
 // Shared approved woodland storage animation for atelier and gameplay.
-import {resourceGlyph} from './resource-icons.mjs?v=122';
-export const STORAGE_ART=Object.freeze({name:'Lager',file:'lager-waldkiste.webp',width:220,height:209,integratedTile:true,duration:2100,description:'Rustikale Waldkiste mit beweglichem Deckel. Ressourcen fliegen hinein, die Kiste schließt und wackelt kurz. Boden, Sack, Fass und Pflanzen bleiben stehen.'});
+import {resourceGlyph} from './resource-icons.mjs?v=144';
+export const STORAGE_ART=Object.freeze({name:'Lager',file:'lager-waldkiste-hd.webp',width:220,height:209,integratedTile:true,duration:2100,description:'Rustikale Waldkiste mit beweglichem Deckel. Ressourcen fliegen hinein, die Kiste schließt und wackelt kurz. Boden, Sack, Fass und Pflanzen bleiben stehen.'});
 export const STORAGE_PREVIEW_RESOURCES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Kohle','Lehm','Keramik','Kupfer','Fisch']);
 // Natural oak grading: reduce red-green separation while preserving neutral colors and alpha.
 export const STORAGE_COLOR_MATRIX='0.80 0.20 0 0 0  0.10 0.90 0 0 0  0.07 0 0.93 0 0  0 0 0 1 0';
@@ -29,7 +29,7 @@ export function storageLidMatrix(open){
  return [a,b,c,d,45-a*45-c*57,57-b*45-d*57];
 }
 function drawCrate(el,g,frame,focus=false){
- const image=attrs=>el('image',{href:focus?href.replace('.webp','-hd.webp'):href,x:0,y:0,width:220,height:209,preserveAspectRatio:'none','pointer-events':'none',...attrs});
+ const image=attrs=>el('image',{href,x:0,y:0,width:220,height:209,preserveAspectRatio:'none','pointer-events':'none',...attrs});
  if(frame.open<.001&&Math.abs(frame.shake)<.001){g.append(image({'data-layer':'storage-art'}));return}
  const opening=frame.open>=.001,poly=opening?LID:CHEST,id='storage-rig-'+(++serial),defs=el('defs');
  const clip=el('clipPath',{id:id+'-part',clipPathUnits:'userSpaceOnUse'});clip.append(el('polygon',{points:poly}));

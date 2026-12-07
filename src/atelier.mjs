@@ -1,5 +1,5 @@
 import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges,REBALANCED_PORT_TYPES} from './guild-model.mjs?v=138';
-import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=122';
+import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=144';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
 import {project,portPoint} from './grid-layout.mjs?v=138';
@@ -11,7 +11,7 @@ import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=126';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=138';
+import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=144';
 import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs?v=140';
 import {HAZARD_ART,hazardPorts,drawHazardArt} from './atelier-hazards.mjs?v=138';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';

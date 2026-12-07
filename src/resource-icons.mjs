@@ -37,7 +37,7 @@ export function transportPosition(path,t,reverse=false,offset=15){
 // Shared pictograms for the focus inventory. Aggregate arbitrary stock sizes by resource.
 export function stockGlyphEntries(svg,stock){
  return Object.entries(stock??{}).filter(([,quantity])=>Number.isSafeInteger(quantity)&&quantity>0).map(([resource,quantity])=>{
-  const icon=svg('svg',{viewBox:isSoldier(resource)?'-17 -17 34 34':'-14 -14 28 28',class:'focus-resource-icon','aria-hidden':'true',focusable:'false'});
+  const icon=svg('svg',{viewBox:isSoldier(resource)?'-21 -21 42 42':'-14 -14 28 28',class:'focus-resource-icon','aria-hidden':'true',focusable:'false'});
   icon.append(resourceGlyph(svg,resource,0,0));return {resource,quantity,icon}
  });
 }
@@ -45,13 +45,13 @@ export function stockGlyphEntries(svg,stock){
 // A compact portrait medallion reads separately from unframed resource cargo.
 export function soldierGlyph(svg,unit,x=0,y=0,scale=1,{side='ally',wounded=false}={}){
  const enemy=side==='enemy',g=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')','data-unit':unit,'data-side':side,'pointer-events':'none'});
- g.append(svg('circle',{r:15.5,fill:enemy?'#f0d7c6':'#f3e8cc',stroke:'#493c2d','stroke-width':2,opacity:.98}),svg('circle',{r:14.1,fill:'none',stroke:enemy?'#a45043':'#75877b','stroke-width':1.7}),illustratedIcon(svg,unit,{x:-14,y:-14,size:28}));
+ g.append(svg('circle',{r:19.5,fill:enemy?'#f0d7c6':'#f3e8cc',stroke:'#493c2d','stroke-width':2,opacity:.98}),svg('circle',{r:18.1,fill:'none',stroke:enemy?'#a45043':'#75877b','stroke-width':1.7}),illustratedIcon(svg,unit,{x:-18,y:-18,size:36}));
  if(wounded)g.append(svg('path',{d:'M-10 10L10 10',stroke:'#a45043','stroke-width':2.8,'stroke-linecap':'round'}),svg('path',{d:'M-10 10H0',stroke:'#f0d7c6','stroke-width':2.8,'stroke-linecap':'round'}));return g;
 }
 export function raidUnitGlyphs(svg,raid,{scale=1}={}){
  const g=svg('g',{transform:'scale('+scale+')','pointer-events':'none'});if(!raid)return g;
  const defense=Math.max(0,raid.defense),guards=Math.ceil(defense/2);
- for(let j=0;j<guards;j++)g.append(soldierGlyph(svg,raid.enemy,(j-(guards-1)/2)*28,guards>0?-7:0,.83,{side:'enemy',wounded:j===guards-1&&defense%2===1}));
- const own=SOLDIERS.filter(s=>(raid.stationed?.[s]??0)>0);for(let j=0;j<own.length;j++){const unit=own[j],qty=raid.stationed[unit],x=(j-(own.length-1)/2)*29,y=defense?25:2;g.append(soldierGlyph(svg,unit,x,y,.86));if(qty>1)g.append(svg('text',{x:x+10,y:y+13,'text-anchor':'middle',fill:'#3c493d',stroke:'#f6ead3','stroke-width':2.5,'paint-order':'stroke','font-size':11,'font-weight':700},String(qty)))}
+ for(let j=0;j<guards;j++)g.append(soldierGlyph(svg,raid.enemy,(j-(guards-1)/2)*38,guards>0?-7:0,.96,{side:'enemy',wounded:j===guards-1&&defense%2===1}));
+ const own=SOLDIERS.filter(s=>(raid.stationed?.[s]??0)>0);for(let j=0;j<own.length;j++){const unit=own[j],qty=raid.stationed[unit],x=(j-(own.length-1)/2)*39,y=defense?31:2;g.append(soldierGlyph(svg,unit,x,y,.98));if(qty>1)g.append(svg('text',{x:x+15,y:y+16,'text-anchor':'middle',fill:'#3c493d',stroke:'#f6ead3','stroke-width':2.5,'paint-order':'stroke','font-size':11,'font-weight':700},String(qty)))}
  if(!guards&&!own.length)g.append(svg('path',{d:'M-9 0L-2 7 11 -7',fill:'none',stroke:'#75877b','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'}));return g;
 }

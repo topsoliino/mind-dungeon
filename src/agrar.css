@@ -119,3 +119,8 @@
 #guild .military-focus-option{display:flex;align-items:center;gap:.45rem;font-size:.83rem;margin:.75rem 0;color:#6b563d}
 #guild .military-focus .transport-resource:not(.transport-soldier){opacity:.16}
 #guild .raid-focus-icons{width:128px;height:76px;display:block;margin:auto}
+
+/* Native image sources at every display size; do not force a filtered focus bitmap. */
+#guild-board image,#focus-art image,.draft-port-preview image{image-rendering:auto}
+#guild #focus-art{filter:none}
+#guild .raid-focus-icons{width:min(220px,70vw);height:110px}

@@ -51,3 +51,20 @@ export function drawSpecialArt({el,g,type,time=0,ports=specialPorts(type),showPo
  if(showPorts)for(const {p} of sockets)g.append(el('circle',{cx:p.x,cy:p.y,r:4.5*s,class:'port connected','data-port-kind':p.kind}));
  if(showCaption)g.append(el('text',{x:0,y:bottom+18*s,'text-anchor':'middle',class:'node-caption'},art.name));return f.state;
 }
+
+ // Persistent gate layers: no image URL changes or SVG teardown during an opening.
+const gateFiles=['fallgitter-v2.webp','fallgitter-offen-v2.webp','fallgitter-gitter-v2.webp'];
+const gateURL=file=>new URL('../assets/memento/agrar/sources/'+file,import.meta.url).href;
+let gatePreload;
+export function preloadGateArt(){
+ if(typeof Image==='undefined')return Promise.resolve();
+ return gatePreload??=Promise.all(gateFiles.map(file=>new Promise(resolve=>{const img=new Image();img.onload=()=>{if(img.decode)img.decode().catch(()=>{}).then(resolve);else resolve()};img.onerror=resolve;img.src=gateURL(file)})));
+}
+export function createGateRig(el,g,{width=92,bottom=35}={}){
+ const art=SPECIAL_ART.fallgitter,h=width*art.height/art.width,x=-width/2,y=bottom-h,s=width/104,id='gate-rig-'+(++serial),attrs={x,y,width,height:h,preserveAspectRatio:'none','pointer-events':'none'},defs=el('defs'),clip=el('clipPath',{id,clipPathUnits:'userSpaceOnUse'});
+ clip.append(el('polygon',{points:aperture.map(([u,v])=>[x+u*width,y+v*h].join(',')).join(' ')}));defs.append(clip);
+ const closed=el('image',{...attrs,href:gateURL(gateFiles[0]),'data-layer':'gate-closed'}),open=el('image',{...attrs,href:gateURL(gateFiles[1]),'data-layer':'gate-open'}),lattice=el('image',{...attrs,href:gateURL(gateFiles[2]),'data-layer':'gate-moving'}),cut=el('g',{'clip-path':'url(#'+id+')'});cut.append(lattice);
+ g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.12,'pointer-events':'none'}),defs,open,cut,closed);
+ const rig={closed,open,lattice,h};paintGateRig(rig,0);return rig;
+}
+export function paintGateRig(rig,position){const p=clamp(position);rig.closed.setAttribute('opacity',p===0?1:0);rig.lattice.setAttribute('transform','translate(0 '+(-rig.h*.46*p)+')');rig.lattice.setAttribute('opacity',p>0?1:0)}
