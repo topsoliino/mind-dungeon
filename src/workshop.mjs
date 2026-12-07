@@ -1,4 +1,4 @@
-import {warmTypes,warmGuild,warmVisible} from './game-preload.mjs?v=147';
+import {warmTypes,warmGuild,warmVisible} from './game-preload.mjs?v=148';
 import {TransportPool,nearViewport,pulseIndex,sourceVisits} from './render-reuse.mjs?v=147';
 import {BARRACKS,raidLabel,RAID_LOOT,isSoldier,raidFrame} from './military.mjs?v=141';
 import {warDraftOffers,placeWarDraft} from './guild-model.mjs?v=138';
@@ -13,10 +13,10 @@ import {produce,operateGate,FESTIVAL_FLIGHT_MS,PROCESSING_RECIPES} from './produ
 import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=122';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon,soldierGlyph,raidUnitGlyphs} from './resource-icons.mjs?v=144';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=127';
-import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameGate,updateGameFarm,gameFocusDuration,updateGameFocus,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=147';
+import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameGate,updateGameFarm,gameFocusDuration,updateGameFocus,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=148';
 import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=132';
 import {TOOLS,toolFind,fishAvailable,toolUrl} from './tool-rules.mjs?v=127';
-import {preloadGateArt} from './atelier-special.mjs?v=147';
+import {preloadGateArt} from './atelier-special.mjs?v=148';
 import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
 import {collectTool} from './guild-model.mjs?v=138';
 import {offeringRule} from './altar-rules.mjs';
@@ -29,7 +29,6 @@ function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.t
 const pathOf=points=>points.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
 export class Workshop{
  constructor(commit,notice,onRunEnded){Object.assign(this,{commit,notice,onRunEnded,board:$('guild-board'),camera:{x:0,y:0,w:800,h:500},cameraLayout:null,portrait:false,selected:'origin',link:null,drag:null,save:null,packs:[],card:null,feedback:null,last:null,busy:false,identity:null,sequence:null,pulse:null,frameId:0,camFrame:0,finishTimer:0,closingTimer:0,menuOpen:false,draftOpen:false,draftInspect:false,draftCell:null,draftSeen:null,focusFrame:0,focusOpen:false,focusTap:null,placing:null,visualGuild:null,hudBase:null,hudSeen:null,hudOverlay:null,hudFlights:new Map(),militaryFocus:false});
- preloadGateArt();
  const b=this.board;b.addEventListener('pointerdown',e=>this.down(e));b.addEventListener('pointermove',e=>this.move(e));b.addEventListener('pointerup',e=>this.up(e));b.addEventListener('pointercancel',e=>this.cancelPan(e));b.addEventListener('lostpointercapture',e=>this.cancelPan(e));b.addEventListener('wheel',e=>{e.preventDefault();if(!this.card&&!this.draftOpen&&!this.focusOpen&&!this.menuOpen&&!this.drag&&this.cameraLayout){cancelAnimationFrame(this.camFrame);const rect=b.getBoundingClientRect(),unit=e.deltaMode===1?16:e.deltaMode===2?rect.height:1;this.camera=clampCamera({...this.camera,x:this.camera.x+(e.shiftKey?e.deltaY:e.deltaX)*unit*this.camera.w/rect.width,y:this.camera.y+(e.shiftKey?0:e.deltaY)*unit*this.camera.h/rect.height},this.cameraLayout);this.applyCamera()}},{passive:false});
  $('military-focus').onchange=e=>{this.militaryFocus=e.target.checked;this.board.classList.toggle('military-focus',this.militaryFocus)};$('guild-menu').onclick=()=>this.toggleMenu();$('node-delete').onclick=()=>{this.toggleMenu(false);if(this.selected!=='origin'&&confirm('Entität und ihre Stränge entfernen? Gespeicherte Ressourcen dieser Entität gehen verloren.'))this.edit(g=>removeNode(g,this.selected),true)};$('draft-open').onclick=()=>this.toggleMenu(false);$('draft-inspect').onclick=()=>this.inspectDraft();$('draft-return').onclick=()=>this.returnToDraft();$('placement-cancel').onclick=()=>this.closeDraftToGrid();$('draft-back').onclick=()=>this.closeDraftToGrid();const focusPanel=$('focus-panel');
  focusPanel.addEventListener('pointerdown',e=>{this.focusTap=this.focusOpen&&e.isPrimary&&e.button===0&&!e.target.closest('#storage-actions,[data-tool-find]')?{pointer:e.pointerId,x:e.clientX,y:e.clientY}:null});
@@ -110,7 +109,7 @@ export class Workshop{
   const vw=window.innerWidth,vh=window.innerHeight;this.hudOverlay.setAttribute('viewBox','0 0 '+vw+' '+vh);
   const matrix=this.board.getScreenCTM();if(!matrix)return;
   for(const e of active){
-   const n=this.displayed().entities.find(x=>x.id===e.id),target=$(HUD_RESOURCES[e.key].id)?.parentElement?.querySelector('.guild-icon-slot');if(!n||!target)continue;
+   const n=pulse.index.nodes.get(e.id),target=$(HUD_RESOURCES[e.key].id)?.parentElement?.querySelector('.guild-icon-slot');if(!n||!target)continue;
    const q=this.boardPoint(project(n.lane,n.depth,this.portrait)),sp=this.board.createSVGPoint();sp.x=q.x;sp.y=q.y-28;const screen=sp.matrixTransform(matrix),rect=target.getBoundingClientRect();
    const from={x:Math.min(vw-16,Math.max(16,screen.x)),y:Math.min(vh-16,Math.max(90,screen.y))},to={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
    let token=this.hudFlights.get(e);if(!token){token=svg('g',{'pointer-events':'none'});const icon=illustratedIcon(svg,HUD_RESOURCES[e.key].name,{x:-18,y:-18,size:36});if(icon)token.append(icon);if(e.amount>1)token.append(svg('text',{x:18,y:3,class:'hud-flight-amount','text-anchor':'start'},'+'+e.amount));this.hudOverlay.append(token);this.hudFlights.set(e,token)}

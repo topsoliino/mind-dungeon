@@ -1,3 +1,4 @@
+import {imageCache} from './asset-cache.mjs?v=148';
 import {atelierPortLayout} from './guild-model.mjs?v=138';
 // Phase 07: shared approved illustrations; visual effects never mutate simulation.
 export const SPECIAL_ART=Object.freeze({
@@ -55,11 +56,7 @@ export function drawSpecialArt({el,g,type,time=0,ports=specialPorts(type),showPo
  // Persistent gate layers: no image URL changes or SVG teardown during an opening.
 const gateFiles=['fallgitter-v2.webp','fallgitter-offen-v2.webp','fallgitter-gitter-v2.webp'];
 const gateURL=file=>new URL('../assets/memento/agrar/sources/'+file,import.meta.url).href;
-let gatePreload;
-export function preloadGateArt(){
- if(typeof Image==='undefined')return Promise.resolve();
- return gatePreload??=Promise.all(gateFiles.map(file=>new Promise(resolve=>{const img=new Image();img.onload=()=>{if(img.decode)img.decode().catch(()=>{}).then(resolve);else resolve()};img.onerror=resolve;img.src=gateURL(file)})));
-}
+export function preloadGateArt(){return typeof Image==='undefined'?Promise.resolve([]):imageCache.warm(gateFiles.map(gateURL),0)}
 export function createGateRig(el,g,{width=92,bottom=35}={}){
  const art=SPECIAL_ART.fallgitter,h=width*art.height/art.width,x=-width/2,y=bottom-h,s=width/104,id='gate-rig-'+(++serial),attrs={x,y,width,height:h,preserveAspectRatio:'none','pointer-events':'none'},defs=el('defs'),clip=el('clipPath',{id,clipPathUnits:'userSpaceOnUse'});
  clip.append(el('polygon',{points:aperture.map(([u,v])=>[x+u*width,y+v*h].join(',')).join(' ')}));defs.append(clip);

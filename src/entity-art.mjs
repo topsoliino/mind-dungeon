@@ -7,11 +7,11 @@ import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=147';
 import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=147';
-import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=147';
+import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=148';
 import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=147';
 import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=147';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
-import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=144';
+import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=148';
 export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
 const WOODLAND_GAME=Object.fromEntries(Object.entries(WOODLAND_ART).map(([type,a])=>[type,{...a,type,file:a.file,effect:'woodland',integratedTile:true,workDuration:a.workEnd-a.workStart}]));
 const DRAGON_GAME={...DRAGON_ART,type:'drachenhort',file:DRAGON_ART.file,effect:'dragon',integratedTile:true,workDuration:DRAGON_ART.workEnd-DRAGON_ART.workStart};
