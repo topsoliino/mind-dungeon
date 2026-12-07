@@ -1,4 +1,4 @@
-import {TYPES} from './guild-model.mjs?v=131';
+import {TYPES} from './guild-model.mjs?v=132';
 // Water moves outward from the origin. Resource branch choice is resolved per transport.
 export function originComponent(g){
  const active=new Set(g.entities.some(n=>n.id==='origin')?['origin']:[]),queue=[...active];
@@ -10,9 +10,10 @@ export function waterNetwork(g){
  for(const s of g.strands){if(!by.has(s.from)||!by.has(s.to))continue;neighbors.get(s.from).push({s,to:s.to,reverse:false});neighbors.get(s.to).push({s,to:s.from,reverse:true})}
  for(const list of neighbors.values())list.sort((a,b)=>a.to.localeCompare(b.to));
  const distance=new Map([['origin',0]]),queue=['origin'];
- for(let i=0;i<queue.length;i++)for(const e of neighbors.get(queue[i])??[])if(!distance.has(e.to)){distance.set(e.to,distance.get(queue[i])+1);queue.push(e.to)}
+ const blocked=id=>by.get(id)?.type==='fallgitter'&&!by.get(id).gateOpen;
+ for(let i=0;i<queue.length;i++)for(const e of blocked(queue[i])?[]:neighbors.get(queue[i])??[])if(!distance.has(e.to)){distance.set(e.to,distance.get(queue[i])+1);queue.push(e.to)}
  // Acyclic water direction: away from the origin. Equal-distance edges follow rank then stable ID.
- const forward=(from,e)=>{const a=by.get(from),b=by.get(e.to),x=distance.get(from),y=distance.get(e.to);return y!==undefined&&(y>x||y===x&&(b.depth>a.depth||b.depth===a.depth&&b.id.localeCompare(a.id)>0))};
+ const forward=(from,e)=>{const a=by.get(from),b=by.get(e.to),x=distance.get(from),y=distance.get(e.to);return !blocked(from)&&y!==undefined&&(y>x||y===x&&(b.depth>a.depth||b.depth===a.depth&&b.id.localeCompare(a.id)>0))};
  const downstream=id=>(neighbors.get(id)??[]).filter(e=>forward(id,e)).sort((a,b)=>by.get(b.to).depth-by.get(a.to).depth||distance.get(b.to)-distance.get(a.to)||a.to.localeCompare(b.to));
  return {by,neighbors,distance,queue,downstream}
 }

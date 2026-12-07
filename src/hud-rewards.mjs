@@ -11,7 +11,7 @@ export function hudRewardEvents(plan,entities,storage,durationFor,reduced=false)
  function animationEnd(id,at){const d=durationFor(by.get(id)?.type);let end=at+d;for(const start of visits.get(id)??[]){if(start<at)continue;if(start>end)break;end=Math.max(end,start+d)}return end}
 
  function add(id,at,values){let offset=0;for(const key of ['coins','insights','glanz']){const amount=count(values[key]);if(!amount)continue;const start=Math.max(0,at)+offset,end=start+(reduced?0:680);events.push({id,key,amount,start,end});offset+=reduced?0:105}}
- for(const reward of plan.rewards??[])add(reward.id,animationEnd(reward.id,reward.at),reward);
+ for(const reward of plan.rewards??[])add(reward.id,reward.festivalReceipt?reward.at:animationEnd(reward.id,reward.at),reward);
  for(const d of plan.deposits??[]){const batch=storage.get(d.id)?.find(b=>d.at>=b.firstAt&&d.at-b.firstAt<=160);add(d.id,batch?.end??(d.at+180),d)}
  for(const t of plan.transfers??[])add(t.from,Math.max(t.end,animationEnd(t.from,t.start)),{coins:t.coins??1});
  // Coalesce identical-time awards from one entity, keeping the display legible.
