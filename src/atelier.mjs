@@ -11,7 +11,7 @@ import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
 import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=145';
+import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=146';
 import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs?v=140';
 import {HAZARD_ART,hazardPorts,drawHazardArt} from './atelier-hazards.mjs?v=138';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';

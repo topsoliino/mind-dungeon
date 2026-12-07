@@ -1,7 +1,7 @@
 import {atelierPortLayout} from './guild-model.mjs?v=138';
 // Phase 07: shared approved illustrations; visual effects never mutate simulation.
 export const SPECIAL_ART=Object.freeze({
- lichtung:{name:'Lichtung',file:'lichtung-v2.webp',width:720,height:696,ports:3,duration:2800,workStart:450,workEnd:2200,action:'Frischer Wind · neue Draft-Optionen',description:'Drei drehbare Anschlüsse. Ein kostenloser Draft-Refresh je offenem Anschluss.'},
+ lichtung:{name:'Lichtung',file:'lichtung-hell-v3.webp',width:720,height:696,ports:3,duration:2800,workStart:450,workEnd:2200,action:'Frischer Wind · neue Draft-Optionen',description:'Drei drehbare Anschlüsse. Ein kostenloser Draft-Refresh je offenem Anschluss.'},
  fallgitter:{name:'Fallgitter',file:'fallgitter-v2.webp',width:717,height:720,ports:2,duration:3000,workStart:450,workEnd:2300,action:'Gitter bewegt sich',description:'Zwei gegenüberliegende Anschlüsse. Antippen zum Öffnen oder Schließen; geschlossen staut es Ressourcen und stoppt Wasser.'},
  dorffest:{name:'Dorffest',file:'dorffest-v2.webp',width:720,height:625,ports:2,duration:3200,workStart:450,workEnd:2500,action:'Festliches Konfetti · je zwei Münzen',description:'Je Wasseraktivierung 2 Münzen pro bereits gebauter Weiterverarbeitungsstätte. Zwei gegenüberliegende Anschlüsse.'},
  naturwunder:{name:'Naturwunder',file:'naturwunder-v2.webp',width:703,height:720,ports:3,duration:3400,workStart:450,workEnd:2650,action:'Die Blüte erwacht · Vorräte wachsen',description:'Erste Wasseraktivierung: +1 Restvorrat je bereits gebautem Ressourcenvorkommen. Drei Anschlüsse.'}

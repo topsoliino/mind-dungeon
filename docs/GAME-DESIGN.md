@@ -298,3 +298,7 @@ Neue Drafts: Kupfermine, Lehmgrube (quelleZ) und Naturwunder jeweils 3 Anschlüs
 
 ## Glanzfeld · Symbolgröße
 Sternschnuppe auf dem Glanzfeld optisch an die gekreuzten Schwerter des Kriegsfelds angeglichen (rund 28–29 von 110 SVG-Einheiten Gesamtbreite), zentriert. Nur die Symbolgruppe skaliert; Hintergrund, transparenter Aquarellrand, Feldgröße, HUD-Glanzsymbol und Spielregeln unverändert.
+
+
+## Lichtung · Helligkeitsrevision
+Freigegebene helle Originalillustration (helle_waldlichtung_im_aquarellstil.png) transparent freigestellt, auf die bestehende 720×696-WebP-Geometrie gebracht. Hellerer Holz-/Messingrahmen und hellere Lichtung. Gemeinsames Asset für Spielfeld, Draft, Fokus und Atelier. Anschlussform, Animationslogik, Effekte und Spielregeln unverändert. Altes Motiv bleibt als Referenz erhalten.

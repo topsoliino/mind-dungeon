@@ -11,10 +11,10 @@ import {produce,operateGate,FESTIVAL_FLIGHT_MS,PROCESSING_RECIPES} from './produ
 import {storageEffects,appendStorageEffects} from './storage-effects.mjs?v=122';
 import {resourceGlyph,transportPosition,stockGlyphEntries,illustratedIcon,soldierGlyph,raidUnitGlyphs} from './resource-icons.mjs?v=144';
 import {guildOverview,guildEntryLabel} from './guild-overview.mjs?v=127';
-import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameGate,updateGameFarm,gameFocusDuration,updateGameFocus,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=145';
+import {gameSourceArt,gameSourceName,gameFarmArt,createGameSource,createGameFarm,gameSourcePhase,updateGameSource,updateGameGate,updateGameFarm,gameFocusDuration,updateGameFocus,gamePulseDuration,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './entity-art.mjs?v=146';
 import {HUD_RESOURCES,hudRewardEvents,hudValues,rewardFlight} from './hud-rewards.mjs?v=132';
 import {TOOLS,toolFind,fishAvailable,toolUrl} from './tool-rules.mjs?v=127';
-import {preloadGateArt} from './atelier-special.mjs?v=145';
+import {preloadGateArt} from './atelier-special.mjs?v=146';
 import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
 import {collectTool} from './guild-model.mjs?v=138';
 import {offeringRule} from './altar-rules.mjs';

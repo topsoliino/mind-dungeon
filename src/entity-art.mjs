@@ -6,7 +6,7 @@ import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=138';
 import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=118';
-import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=145';
+import {SPECIAL_ART,drawSpecialArt,createGateRig,paintGateRig} from './atelier-special.mjs?v=146';
 import {MILITARY_ART,militaryImageAttrs,drawMilitaryArt} from './atelier-military.mjs?v=140';
 import {HAZARD_ART,drawHazardArt} from './atelier-hazards.mjs?v=138';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
