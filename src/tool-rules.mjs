@@ -1,9 +1,9 @@
 // Run-local tools. Independent seeded draws: reopening focus or reloading never rerolls.
 export const TOOLS=Object.freeze({
- spitzhacke:{name:'Spitzhacke',description:'Jedes aktivierte Steinvorkommen erzeugt einen zusätzlichen Stein, auch bei erschöpftem Vorrat.',file:'spitzhacke.svg'},
- saege:{name:'Säge',description:'Jedes aktivierte Gehölz erzeugt ein zusätzliches Holz, auch bei erschöpftem Vorrat.',file:'saege.svg'},
- hammer:{name:'Hammer',description:'Bei jeder tatsächlichen Platzierung besteht eine Chance von 25 %, dass sie keine Resilienz kostet.',file:'hammer.svg'},
- angel:{name:'Angel',description:'Jede wasserführende Entität mit eigenem Gewässer (Brunnen, Doppelspiegel, Tripelspiegel, Fischgrund) erhält einmalig einen Fisch, der bei ihrer nächsten Aktivierung in den Wasserkreislauf gelangt.',file:'angel.svg'}
+ spitzhacke:{name:'Spitzhacke',description:'Jedes aktivierte Steinvorkommen erzeugt einen zusätzlichen Stein, auch bei erschöpftem Vorrat.',file:'spitzhacke.webp'},
+ saege:{name:'Säge',description:'Jedes aktivierte Gehölz erzeugt ein zusätzliches Holz, auch bei erschöpftem Vorrat.',file:'saege.webp'},
+ hammer:{name:'Hammer',description:'Bei jeder tatsächlichen Platzierung besteht eine Chance von 25 %, dass sie keine Resilienz kostet.',file:'hammer.webp'},
+ angel:{name:'Angel',description:'Jede wasserführende Entität mit eigenem Gewässer (Brunnen, Doppelspiegel, Tripelspiegel, Fischgrund) erhält einmalig einen Fisch, der bei ihrer nächsten Aktivierung in den Wasserkreislauf gelangt.',file:'angel.webp'}
 });
 export const TOOL_FIND_SITES=Object.freeze({steinvorkommen:{tool:'spitzhacke',chance:.4,x:53,y:53},kupfermine:{tool:'spitzhacke',chance:.25,x:55,y:59},gehoelz:{tool:'saege',chance:.4,x:52,y:53},koehlerei:{tool:'saege',chance:.3,x:54,y:58},schrank:{tool:'hammer',chance:.4,x:48,y:58},hauptstrasse:{tool:'hammer',chance:.3,x:57,y:54},kristallvorkommen:{tool:'angel',chance:.4,x:48,y:55},spiegel2:{tool:'angel',chance:.3,x:52,y:58},spiegel3:{tool:'angel',chance:.3,x:54,y:58}});
 export const FISH_WATER_TYPES=Object.freeze(['urquelle','spiegel2','spiegel3','fischgrund']);

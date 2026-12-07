@@ -1,5 +1,5 @@
 // Shared approved woodland storage animation for atelier and gameplay.
-import {resourceGlyph} from './resource-icons.mjs?v=111';
+import {resourceGlyph} from './resource-icons.mjs?v=122';
 export const STORAGE_ART=Object.freeze({name:'Lager',file:'lager-waldkiste.webp',width:220,height:209,integratedTile:true,duration:2100,description:'Rustikale Waldkiste mit beweglichem Deckel. Ressourcen fliegen hinein, die Kiste schließt und wackelt kurz. Boden, Sack, Fass und Pflanzen bleiben stehen.'});
 export const STORAGE_PREVIEW_RESOURCES=Object.freeze(['Holz','Stein','Kristall','Bretter','Mehl','Brot','Kohle','Lehm','Keramik','Kupfer','Fisch']);
 // Natural oak grading: reduce red-green separation while preserving neutral colors and alpha.

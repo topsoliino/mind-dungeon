@@ -7,7 +7,7 @@ import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.m
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=111';
 import {DRAGON_ART,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {MIRROR_ART} from './mirror-motion.mjs?v=099';
-import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=114';
+import {STORAGE_ART,createStorageSprite,storageDepositSchedule,storageDepositFrame,updateStorageSprite} from './storage-motion.mjs?v=122';
 export {storageDepositSchedule,storageDepositFrame,updateStorageSprite};
 const WOODLAND_GAME=Object.fromEntries(Object.entries(WOODLAND_ART).map(([type,a])=>[type,{...a,type,file:a.gameFile,effect:'woodland',integratedTile:true,workDuration:a.workEnd-a.workStart}]));
 const DRAGON_GAME={...DRAGON_ART,type:'drachenhort',file:DRAGON_ART.gameFile,effect:'dragon',integratedTile:true,workDuration:DRAGON_ART.workEnd-DRAGON_ART.workStart};

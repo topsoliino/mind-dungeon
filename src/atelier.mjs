@@ -1,5 +1,5 @@
 import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges} from './guild-model.mjs?v=121';
-import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=114';
+import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=122';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
 import {CRYSTAL_ART,drawCrystalArt} from './atelier-crystal.mjs?v=097';
 import {project,portPoint} from './grid-layout.mjs?v=121';
@@ -9,6 +9,7 @@ import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
 import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=111';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
+import {TOOL_SCENES,createToolScene} from './tool-scenes.mjs?v=122';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=122';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -20,7 +21,7 @@ for(const resource of STORAGE_PREVIEW_RESOURCES){const o=document.createElement(
 $('entity').value='lichtung';$('compare-entity').value='gehoelz';$('compare').checked=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),duration=a=>a.art?.duration??a.craft?.duration??FARM_MOTION[a.type]?.duration??a.farm?.duration??(a.natural?2000:1600),selected=()=>assets.get($('entity').value);
 let time=0,last=null,playing=false,frame=0;
-function renderOne(stage,a,ms){
+function renderBase(stage,a,ms){
  stage.replaceChildren();const z=Number($('zoom').value)/100,g=el('g',{transform:'translate(210 150) scale('+z+')'});stage.append(g);
  if(a.name==='Grundgestaltung')g.append(el('rect',{x:-55,y:-55,width:110,height:110,rx:4,class:'grid-cell available'}));
  if(SPECIAL_ART[a.type])return drawSpecialArt({el,g,type:a.type,time:ms,ports:specialPorts(a.type,Number($('mirror-rotation').value)),gateAction:$('gate-action').value,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches});
@@ -48,8 +49,10 @@ function renderOne(stage,a,ms){
  if(ms>0&&ms<1300&&options.showParticles)g.append(el('circle',{cx:input.x,cy:input.y,r:4+16*ms/1300,opacity:1-ms/1300,class:'impulse-ring'}));
  return ms>0&&ms<1300?'Aktivierung · Platzhalter':'Idle';
 }
+function renderOne(stage,a,ms,present=false){const state=renderBase(stage,a,ms),g=stage.firstElementChild,layer=createToolScene(el,a.type,{present,width:a.craft?112:104,bottom:35});if(layer)g.append(layer);return state}
 function draw(){
  const a=selected(),compare=$('compare').checked,other=assets.get($('compare-entity').value),t=Math.max(0,Math.min(1,time/duration(a)));
+ $('tool-preview-label').hidden=!TOOL_SCENES[a.type];$('compare-tool-preview-label').hidden=!(compare&&TOOL_SCENES[other.type]);
  $('storage-resource-label').hidden=!(a.type==='schrank'||(compare&&other.type==='schrank'));
  $('mirror-rotation-label').hidden=!(SPECIAL_ART[a.type]||a.type==='drachenhort'||WOODLAND_ART[a.type]||MIRROR_ART[a.type]||a.type==='schrank'||(compare&&(SPECIAL_ART[other.type]||other.type==='drachenhort'||WOODLAND_ART[other.type]||MIRROR_ART[other.type]||other.type==='schrank')));
  $('gate-action-label').hidden=!(a.type==='fallgitter'||(compare&&other.type==='fallgitter'));
@@ -61,8 +64,8 @@ function draw(){
  for(const id of ['preview','compare-preview']){$(id).dataset.bg=$('background').value;$(id).dataset.ports=$('ports').checked?'on':'off'}
  $('compare-panel').hidden=!compare;$('compare-select').hidden=!compare;
  $('preview-grid').classList.toggle('comparing',compare);
- $('state').textContent=renderOne($('stage'),a,time);
- if(compare){$('compare-info').textContent=other.name+' · '+other.status+(other.craft?' · '+craftPreviewRecipe(other.type):other.farm?' · '+recipeText(FARM_RECIPES[other.type]):'');$('compare-state').textContent=renderOne($('compare-stage'),other,t*duration(other))}
+ $('state').textContent=renderOne($('stage'),a,time,$('tool-preview').checked);
+ if(compare){$('compare-info').textContent=other.name+' · '+other.status+(other.craft?' · '+craftPreviewRecipe(other.type):other.farm?' · '+recipeText(FARM_RECIPES[other.type]):'');$('compare-state').textContent=renderOne($('compare-stage'),other,t*duration(other),$('compare-tool-preview').checked)}
 }
 function stop(){playing=false;last=null;cancelAnimationFrame(frame)}
 function tick(now){if(!playing)return;if(last!==null)time+=Math.min(50,now-last)*Number($('speed').value);last=now;if(time>=duration(selected())){if($('loop').checked)time=0;else{playing=false;time=selected().type==='fallgitter'?duration(selected()):0;last=null}}draw();if(playing)frame=requestAnimationFrame(tick)}
@@ -74,5 +77,5 @@ $('pause').onclick=stop;$('reset').onclick=()=>{stop();time=0;draw()};
 $('entity').onchange=()=>{stop();time=0;draw()};
 $('scrub').oninput=()=>{stop();time=duration(selected())*Number($('scrub').value)/1000;draw()};
 for(const b of document.querySelectorAll('[data-phase]'))b.onclick=()=>{stop();time=duration(selected())*Number(b.dataset.phase);draw()};
-for(const id of ['background','zoom','ports','particles','strands','compare','compare-entity','mirror-rotation','storage-resource'])$(id).oninput=draw;
+for(const id of ['background','zoom','ports','particles','strands','compare','compare-entity','mirror-rotation','storage-resource','tool-preview','compare-tool-preview'])$(id).oninput=draw;
 draw();

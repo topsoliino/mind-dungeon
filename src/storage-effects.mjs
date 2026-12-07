@@ -1,6 +1,6 @@
 // Read-only per-unit rewards, sourced from the same tables as production.
 import {RESILIENCE_VALUES,COIN_VALUES,INSIGHT_VALUES} from './resource-rules.mjs?v=121';
-import {illustratedIcon} from './resource-icons.mjs?v=112';
+import {illustratedIcon} from './resource-icons.mjs?v=122';
 const REWARDS=[['Resilienz',RESILIENCE_VALUES],['Münzen',COIN_VALUES],['Geistesblitze',INSIGHT_VALUES]];
 export function storageEffects(resource){
  return REWARDS.flatMap(([symbol,values])=>{const amount=Object.hasOwn(values,resource)?values[resource]:0;return Number.isFinite(amount)&&amount>0?[{symbol,amount}]:[]});
