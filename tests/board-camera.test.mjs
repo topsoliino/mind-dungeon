@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cameraLayout,cameraPoint,initialCamera,cameraBounds,clampCamera,resizeCamera,dragCamera,springCamera,snapCamera,BOARD_ART,PAN_GAIN} from '../src/board-camera.mjs';
+import {cameraLayout,cameraPoint,initialCamera,cameraBounds,clampCamera,resizeCamera,dragCamera,springCamera,snapCamera,BOARD_ART,boardArtLayout,PAN_GAIN} from '../src/board-camera.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
 for(const [width,height] of [[390,844],[430,932],[320,568],[768,1024],[932,430],[1440,900],[800,800]])test('square grid and full viewport '+width+'x'+height,()=>{
  const l=cameraLayout(width,height),c=initialCamera(l);near(c.w/c.h,width/height);near(l.pitchX,l.pitchY);near(Math.min(c.w,c.h),450);
@@ -13,4 +13,12 @@ test('fast pan, whole-cell snap and deliberate small drag',()=>{const l=cameraLa
 test('flick continues farther but never leaves bounds or zooms',()=>{const l=cameraLayout(390,650),c=initialCamera(l),d=dragCamera(c,0,100,l),a=snapCamera(d,l),b=snapCamera(d,l,{vy:-2});assert.ok(b.y<a.y);assert.deepEqual(clampCamera(b,l),b);near(b.w,c.w);near(b.h,c.h)});
 test('elastic edges and reduced motion preserve original bounds',()=>{const l=cameraLayout(390,844),c=initialCamera(l),b=cameraBounds(l),out=dragCamera(c,10000,-10000,l);assert.ok(out.x<b.minX&&out.x>=b.minX-48);assert.ok(out.y>b.maxY&&out.y<=b.maxY+48);const target=snapCamera(out,l,{vx:-2,vy:2});near(target.x,b.minX);near(target.y,b.maxY);let prev=Math.hypot(out.x-target.x,out.y-target.y);for(let i=1;i<=20;i++){const f=springCamera(out,target,i/20),d=Math.hypot(f.x-target.x,f.y-target.y);assert.ok(d<=prev+1e-7);prev=d;near(f.w,c.w);near(f.h,c.h)}near(prev,0);assert.deepEqual(dragCamera(c,10000,-10000,l,true),target)});
 test('resize preserves logical center where possible',()=>{const l=cameraLayout(390,700),c=clampCamera({x:300-l.w/2,y:-600-l.h/2},l),n=cameraLayout(700,390),d=resizeCamera(c,l,n);near((d.x+d.w/2),600);near((d.y+d.h/2),300);const restored=resizeCamera(d,n,l);near(restored.x,c.x);near(restored.y,c.y)});
-test('larger artwork still leaves 56 world units between horizontal silhouettes; unchanged ports',()=>{near(BOARD_ART.width,94);assert.ok(BOARD_ART.width/82>1.14);near(150-BOARD_ART.width,56);near(cameraPoint({x:36,y:0}).x,36)});
+test('paintings leave a horizontal channel corridor and tall artwork fits above the captions',()=>{
+ near(150-BOARD_ART.width,30);
+ for(const art of [{width:320,height:217},{width:628,height:656},{}]){
+  const layout=boardArtLayout(art),height=layout.width*(art.height/art.width||1);
+  assert.ok(height<=BOARD_ART.maxHeight);
+  assert.ok(layout.bottom-height>=-75);
+  near(layout.bottom,BOARD_ART.bottom);
+ }
+});

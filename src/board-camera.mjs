@@ -4,7 +4,12 @@ export const CAMERA_STEP=150;
 export const PAN_GAIN=1.2;
 export const SNAP_MS=220;
 export const EDGE_MS=340;
-export const BOARD_ART=Object.freeze({width:94,bottom:38});
+export const BOARD_ART=Object.freeze({width:120,bottom:47,maxHeight:118});
+// A shared ground line leaves room for two caption lines below each painting.
+export function boardArtLayout(art){
+ const ratio=art.width&&art.height?art.height/art.width:1;
+ return {width:Math.min(BOARD_ART.width,BOARD_ART.maxHeight/ratio),bottom:BOARD_ART.bottom};
+}
 const STEP=CAMERA_STEP,LANES=5,DEPTHS=9;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function cameraLayout(width,height){

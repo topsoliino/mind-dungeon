@@ -1,9 +1,10 @@
+import {BOARD_ART} from './board-camera.mjs?v=149';
 // Visual-only agricultural port sockets. Port coordinates and adjacency remain canonical.
 export function channelPortGeometry(p, preview=false){
  const r=Math.hypot(p.x,p.y);if(!r)return null;
  const x=p.x/r,y=p.y/r;
  // Start well inside the art; leave just a short exposed mouth.
- const end=preview?(y<0?56:y>0?42:46):(y<0?66:y>0?46:56);
+ const end=preview?(y<0?56:y>0?42:46):(y<0?BOARD_ART.maxHeight-BOARD_ART.bottom+3:y>0?BOARD_ART.bottom+7:BOARD_ART.width/2+8);
  return {start:{x:x*8,y:y*8},end:{x:x*end,y:y*end},x,y};
 }
 
