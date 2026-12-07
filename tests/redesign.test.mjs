@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {auditEntries} from '../src/visual-audit-model.mjs';
-import {redesignEntries,REDESIGN_CANDIDATES,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE} from '../src/redesign-model.mjs';
+import {redesignEntries,REDESIGN_CANDIDATES,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair} from '../src/redesign-model.mjs';
 test('every active audit type appears once; candidate count is not inflated by concepts',()=>{
  const rows=redesignEntries(auditEntries());assert.equal(rows.length,new Set(rows.map(e=>e.type)).size);
  assert.equal(rows.filter(e=>e.group==='redesign').length,7);assert.equal(rows.filter(e=>e.group==='adjust').length,12);assert.equal(rows.filter(e=>e.group==='reference').length,5);assert.equal(rows.filter(e=>e.group==='new').length,2);
@@ -14,4 +14,16 @@ test('phase 04.2 includes exactly five existing types and four tool sites',()=>{
  assert.deepEqual(rows.map(e=>e.type).sort(),['gehoelz','kristallvorkommen','kupfermine','quelleZ','steinvorkommen']);
  assert.equal(Object.values(NATURE_PHASE).filter(e=>e.tool).length,4);
  assert.equal(NATURE_PHASE.quelleZ.tool,null);
+});
+
+test('04.2b only counts a complete versioned candidate pair',()=>{
+ const c=REDESIGN_PENDING.steinvorkommen,sz={width:1536,height:1024};
+ assert.equal(candidatePath(c,'base'),c.path);assert.equal(candidatePath(c,'tool'),c.toolPath);
+ assert.equal(readyPair(c,{[c.path]:sz}),false);
+ assert.equal(readyPair(c,{[c.path]:sz,[c.toolPath]:{width:1024,height:1024}}),false);
+ assert.equal(readyPair(c,{[c.path]:sz,[c.toolPath]:sz}),true);
+ assert.equal(redesignEntries(auditEntries()).find(e=>e.type==='steinvorkommen').candidate,null);
+ const rows=redesignEntries(auditEntries(),{steinvorkommen:true});
+ assert.equal(rows.filter(e=>matchesFilter(e,'stone')).length,1);
+ assert.equal(rows.find(e=>e.type==='steinvorkommen').candidate,c);
 });
