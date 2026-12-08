@@ -38,6 +38,7 @@ def patch(poly,dx,dy,soft=3):
     src=cv.remap(rgb,(xx+dx).astype(np.float32),(yy+dy).astype(np.float32),cv.INTER_LINEAR,borderMode=cv.BORDER_REFLECT101).astype(np.float32)
     base=base*(1-a[:,:,None])+src*a[:,:,None]
 patch([(1101,585),(1122,573),(1168,559),(1180,583),(1141,609),(1102,620)],48,-42,5)
+patch([(1105,595),(1132,589),(1155,593),(1148,612),(1105,622)],260,-25,3)
 patch([(1222,588),(1266,583),(1300,603),(1302,631),(1264,633),(1235,624)],85,-65,5)
 # Mirror the opposite barrel face and compensate for the curved iron hoops.
 # The horizontal mapping preserves each band's curvature; the central crossing
