@@ -1,4 +1,4 @@
-import {applyNatureArt} from './nature-game-art.mjs?v=152';
+import {applyNatureArt} from './nature-game-art.mjs?v=153';
 import {renderFrame} from './render-reuse.mjs?v=147';
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
 import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=152';
