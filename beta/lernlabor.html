@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memento · Lernlabor</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:16px;max-width:530px;background:#f5f0e4;color:#302d29;font:16px system-ui}h1{font: bold 32px Georgia;margin:.4em 0}button,select,input{font:inherit}button,select{cursor:pointer;background:#fffaf0;color:inherit;border:1px solid #857866;border-radius:6px;padding:8px;min-height:44px}button:disabled{opacity:.55}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}#board{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;touch-action:none}.tile{position:relative;min-width:0;min-height:0;aspect-ratio:1;padding:0;font-size:clamp(21px,6vw,32px);font-weight:bold}.glass{box-shadow:inset 0 0 0 3px #385d69}.selected{outline:3px solid #101010;z-index:1}.lit{opacity:.35}.tile small{position:absolute;right:2px;bottom:0;font:bold 12px system-ui;color:#101010}.c0{background:#ffdf89}.c1{background:#e2c6ec}.c2{background:#ffbfb9}.c3{background:#b4dcd1}.c4{background:#e3c2a8}.c5{background:#b6d2f3}#panel{background:#fffaf0;border:1px solid #ab9f8b;border-radius:8px;padding:12px;margin:12px 0}#panel:empty{display:none}#panel button{margin:3px}#panel label{display:block;padding:8px}#panel img{max-width:100%;max-height:180px}#note{min-height:1.5em;margin:8px 0}summary{cursor:pointer;padding:10px 0}h2{font-size:20px;margin:0 0 8px}p{line-height:1.4}#levels{display:grid;gap:6px;margin:16px 0}[hidden]{display:none!important}
+</style>
+<header><h1>Lernlabor</h1><button id="menu" hidden>Zur Kampagne</button></header>
+<section id="lobby"><p>Lege die umrandeten Glasfelder frei, indem du auf ihnen Symbole kombinierst.</p><div id="levels"></div></section>
+<section id="play" hidden><div class="bar"><strong id="level"></strong><button id="hint">Zugtipp</button></div><p id="stats"></p><div id="board" aria-label="Spielfeld"></div><p id="note" role="status"></p><div id="panel" aria-live="polite"></div></section>
+<details><summary>Spielregeln &amp; Symbole</summary><p>Tippe zwei Nachbarn an oder wische einen Stein. Drei gleiche Symbole in einer Reihe verschwinden. Ungültige Tausche kosten keinen Zug. Ein Vierer erzeugt einen Linienstein (↔ oder ↕), fünf oder mehr in einer Reihe einen Flächenstein (✹). Kombiniere ihn erneut, um ihn zu zünden.</p><p>Nach drei erfolgreichen Zügen kommt eine Lernkarte. Bei richtiger Antwort wählst du einen Bonus. Ein Level endet, sobald alle Glasfelder frei oder die Züge verbraucht sind.</p><p>♟ Metronom · ✿ Tintenklecks · A Stroop-Karte · ∿ EEG · ♫ Glocke · ◇ Necker-Würfel</p></details>
+<script>
+const $=id=>document.getElementById(id);
+const labels=['Metronom','Tintenklecks','Stroop-Karte','EEG','Glocke','Necker-Würfel'], icons=['♟','✿','A','∿','♫','◇'];
+const levels=[
+ ['Versuchstisch',18,[16,17,18]],
+ ['Glaskasten',18,[8,12,22,26,38,39]],
+ ['Spiegelraum',20,[7,13,16,18,30,32,35,41]],
+ ['Archiv',21,[1,5,8,12,21,27,36,40,43,47]],
+ ['Kuriositätenkabinett',23,[0,3,6,9,11,21,24,27,37,39,42,45,48]]
+];
+const demos=[
+ ['Welche Konsequenz erhöht die Häufigkeit eines Verhaltens?','Verstärkung','Habituation','Extinktion'],
+ ['Welcher Begriff bezeichnet die abnehmende Reaktion auf einen wiederholten Reiz?','Habituation','Generalisierung','Priming'],
+ ['Welches Verfahren misst elektrische Aktivität an der Kopfhaut?','EEG','MRT','PET'],
+ ['Worum geht es beim Stroop-Test mit Farbwörtern?','Interferenz','Objektpermanenz','Hörschwelle'],
+ ['Was wird bei negativer Verstärkung entfernt?','Ein aversiver Reiz','Ein angenehmer Reiz','Das Verhalten'],
+ ['Welcher Würfel lässt zwei räumliche Deutungen zu?','Necker-Würfel','Spielwürfel mit Punkten','Rubik-Würfel']
+].map(([prompt,answer,...others],i)=>{const choices=[...others];choices.splice(i%3,0,answer);return {prompt,choices,correctIndex:i%3,type:'single-choice'}});
+let deck=demos,profile='demo';
+try{const launch=window.parent!==window&&window.parent.mementoLabContext?.();if(launch){if(launch.cards.length)deck=launch.cards;profile=launch.profile}}catch{}
+const key='memento.lab.v1.'+profile;
+let unlocked=1,run=null;
+try{const data=JSON.parse(localStorage.getItem(key));if(data){unlocked=data.unlocked;run=data.run}}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify({unlocked,run}))}catch{}}
+const width=7, size=49;
+const tile=()=>({type:Math.floor(Math.random()*6),special:''});
+const adjacent=(a,b)=>a>=0&&b>=0&&a<size&&b<size&&Math.abs(a%width-b%width)+Math.abs(Math.floor(a/width)-Math.floor(b/width))===1;
+function runs(board){
+ const result=[];
+ for(const step of [1,width])for(let i=0;i<size;i++){
+  const prev=i-step;if(adjacent(i,prev)&&board[prev].type===board[i].type)continue;
+  const line=[i];let j=i;
+  while(adjacent(j,j+step)&&board[j+step].type===board[i].type){j+=step;line.push(j)}
+  if(line.length>=3)result.push(line);
+ }
+ return result;
+}
+function swap(board,a,b){[board[a],board[b]]=[board[b],board[a]]}
+function hint(board){
+ for(let a=0;a<size;a++)for(const b of [a+1,a+width])if(adjacent(a,b)){
+  swap(board,a,b);const valid=runs(board).length;swap(board,a,b);if(valid)return [a,b];
+ }
+}
+function fresh(){
+ let board;
+ do{board=[];for(let i=0;i<size;i++){let t;do{t=tile()}while((i%7>=2&&board[i-1].type===t.type&&board[i-2].type===t.type)||(i>=14&&board[i-7].type===t.type&&board[i-14].type===t.type));board.push(t)}}while(!hint(board));
+ return board;
+}
+let selected=-1,highlight=[],locked=false;
+const pause=()=>new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:180));
+function button(parent,label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b}
+function lobby(){
+ $('play').hidden=true;$('menu').hidden=true;$('lobby').hidden=false;$('levels').replaceChildren();
+ levels.forEach(([name],i)=>{const resume=run?.i===i&&run.phase!=='end';button($('levels'),(i+1)+' · '+name+(resume?' · Fortsetzen':''),()=>{
+ if(!resume){if(run&&run.phase!=='end'&&!confirm('Laufende Runde durch dieses Level ersetzen?'))return;
+ run={i,board:fresh(),glass:[...levels[i][2]],moves:0,phase:'board',order:[]};save()}
+ selected=-1;highlight=[];$('note').textContent='';$('lobby').hidden=true;$('play').hidden=false;$('menu').hidden=false;draw();
+ }).disabled=i+1>unlocked});
+}
+function boardView(){
+ const {board,glass,i,moves}=run;$('level').textContent=(i+1)+' · '+levels[i][0];$('stats').textContent=(levels[i][1]-moves)+' Züge übrig · '+glass.length+' Glasfelder · Karte in '+(3-moves%3)+' Zügen';
+ $('board').replaceChildren();board.forEach((t,index)=>{
+ const b=button($('board'),icons[t.type],()=>tap(index));b.className='tile c'+t.type+(glass.includes(index)?' glass':'')+(selected===index?' selected':'')+(highlight.includes(index)?' lit':'');
+ b.setAttribute('aria-label',(Math.floor(index/7)+1)+','+(index%7+1)+' '+labels[t.type]+' '+t.special+(glass.includes(index)?' Glas':''));
+ if(t.special){const s=document.createElement('small');s.textContent=t.special;b.append(s)}
+ });$('hint').disabled=locked||run.phase!=='board';$('menu').disabled=locked;
+}
+function settle(board,clear){
+ for(let x=0;x<width;x++){const column=[];for(let i=x;i<size;i+=width)if(!clear.has(i))column.push(board[i]);while(column.length<width)column.unshift(tile());column.forEach((t,y)=>board[y*width+x]=t)}
+}
+function blast(index,special){
+ const area=[];for(let j=0;j<size;j++){const dx=Math.abs(index%7-j%7),dy=Math.abs(Math.floor(index/7)-Math.floor(j/7));if((special==='↔'&&dy===0)||(special==='↕'&&dx===0)||(special==='✹'&&Math.max(dx,dy)<=1))area.push(j)}return area;
+}
+async function resolve(lines,preferred=[],extra=[]){
+ let waves=0;
+ while(lines.length||extra.length){
+  waves++;const clear=new Set([...lines.flat(),...extra]),created=new Map();extra=[];
+  for(const line of lines.filter(l=>l.length>=4).sort((a,b)=>b.length-a.length)){
+   const index=[...preferred,...line].find(i=>line.includes(i)&&!run.board[i].special&&!created.has(i));
+   if(index!==undefined)created.set(index,line.length>=5?'✹':line[1]-line[0]===1?'↔':'↕');
+  }
+  for(const i of clear){const special=run.board[i].special;if(!special)continue;const area=blast(i,special);for(const j of area)clear.add(j);
+   if(run.echo){extra=area;run.echo=false}
+  }
+  run.glass=run.glass.filter(i=>!clear.has(i));highlight=[...clear];boardView();await pause();
+  for(const [i,s] of created){clear.delete(i);run.board[i].special=s}
+  settle(run.board,clear);highlight=[];boardView();await pause();lines=runs(run.board);preferred=[];
+ }
+ return waves;
+}
+function nextCard(){
+ if(!run.order.length)run.order=deck.map((_,i)=>i);
+ let q=run.order.shift();if(q>=deck.length)q=0;
+ run.card=deck[q];run.cardIndex=q;run.phase='quiz';
+}
+function finish(checkCard){
+ if(!run.glass.length||run.moves>=levels[run.i][1]){
+ run.phase='end';if(!run.glass.length)unlocked=Math.max(unlocked,Math.min(5,run.i+2));
+ }else{
+ if(!hint(run.board)){run.board=fresh();$('note').textContent+=' Neues Brett: kein Tausch möglich.'}
+ run.phase='board';if(checkCard&&run.moves%3===0)nextCard();
+ }
+ locked=false;save();draw();
+}
+async function move(a,b){
+ if(locked||run.phase!=='board'||!adjacent(a,b))return;
+ selected=-1;highlight=[];swap(run.board,a,b);const lines=runs(run.board);
+ if(!lines.length){swap(run.board,a,b);$('note').textContent='Hier entsteht keine Reihe. Du behältst den Zug.';boardView();return}
+ locked=true;run.moves++;const waves=await resolve(lines,[b,a]);$('note').textContent=waves>1?'Kettenreaktion · '+waves+' Wellen':'Treffer!';finish(true);
+}
+function tap(i){
+ if(locked)return;
+ if(run.phase==='target'){useBonus(i);return}
+ if(run.phase!=='board')return;
+ highlight=[];if(adjacent(selected,i))move(selected,i);else{selected=selected===i?-1:i;boardView()}
+}
+let start=null,swiped=false;
+$('board').onpointerdown=e=>{const b=e.target.closest('.tile');if(b){swiped=false;start=[Array.from($('board').children).indexOf(b),e.clientX,e.clientY]}};
+$('board').onpointercancel=()=>{start=null};
+window.addEventListener('pointerup',e=>{if(!start)return;const [i,x,y]=start;start=null;const dx=e.clientX-x,dy=e.clientY-y;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;swiped=true;move(i,i+(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):7*Math.sign(dy)))});
+$('board').addEventListener('click',e=>{if(swiped){e.stopImmediatePropagation();swiped=false}},true);
+async function useBonus(i){
+ locked=true;const area=run.bonus==='Linienimpuls'?blast(i,'↔'):blast(i,'✹');await resolve([],[],area);$('note').textContent='Bonus ausgelöst.';finish(false);
+}
+function para(parent,txt){const p=document.createElement('p');p.textContent=txt;parent.append(p)}
+function draw(){
+ boardView();const p=$('panel');p.replaceChildren();if(run.phase==='board'){if(run.echo)para(p,'Verstärkerkette bereit · Der nächste Spezialstein zündet zweimal.');return}
+ if(run.phase==='end'){para(p,run.glass.length?'Keine Züge mehr. Versuch es noch einmal.':run.i===4?'Kampagne abgeschlossen!':'Level geschafft!');button(p,'Zur Kampagne',lobby);return}
+ if(run.phase==='target'){para(p,run.bonus+' · Tippe auf das Zielfeld.');return}
+ if(run.phase==='feedback'){
+ para(p,run.correct?'Richtig! Wähle einen Bonus.':'Lösung: '+solution(run.card));if(run.card.explanation)para(p,run.card.explanation);
+ if(!run.correct){button(p,'Weiterspielen',()=>finish(false));return}
+ for(const name of run.offers)button(p,name,()=>{if(name==='Verstärkerkette'){run.echo=true;$('note').textContent='Dein nächster Spezialstein zündet zweimal.';finish(false)}else{run.bonus=name;run.phase='target';save();draw()}});
+ para(p,'Linienimpuls räumt eine Zeile. Flächenimpuls räumt 3 × 3 Felder. Verstärkerkette wiederholt die nächste Spezialzündung nach dem Nachrutschen.');return;
+ }
+ const q=run.card;para(p,q.prompt);
+ if(q.image){const img=document.createElement('img');img.src=q.image.src;img.alt=q.image.alt||'';p.append(img)}
+ const form=document.createElement('form');p.append(form);let field;
+ if(q.type==='free-text'){field=document.createElement('input');field.required=true;field.setAttribute('aria-label','Deine Antwort');form.append(field)}
+ else q.choices.forEach((choice,i)=>{const l=document.createElement('label'),input=document.createElement('input');input.type=q.type==='multiple-choice'?'checkbox':'radio';input.name='answer';input.value=i;l.append(input,document.createTextNode(' '+choice));form.append(l)});
+ button(form,'Antwort prüfen',null);form.onsubmit=e=>{e.preventDefault();const picked=[...form.querySelectorAll(':checked')].map(x=>Number(x.value));
+ if(!field&&!picked.length)return;
+ const norm=v=>v.trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFKD').replace(/[^a-z0-9]/g,'');
+ run.correct=field?q.answers.some(a=>norm(a)===norm(field.value)&&norm(a)):q.type==='single-choice'?picked[0]===q.correctIndex:picked.length===q.correctIndices.length&&picked.every(i=>q.correctIndices.includes(i));
+ if(!run.correct)run.order.splice(Math.min(2,run.order.length),0,run.cardIndex);
+ run.offers=['Linienimpuls',run.moves%6===0&&!run.echo?'Verstärkerkette':'Flächenimpuls'];run.phase='feedback';save();draw()};
+}
+function solution(q){return q.type==='free-text'?q.answers.join(' / '):q.type==='single-choice'?q.choices[q.correctIndex]:q.correctIndices.map(i=>q.choices[i]).join(', ')}
+$('menu').onclick=lobby;$('hint').onclick=()=>{highlight=hint(run.board)||[];boardView();$('note').textContent='Tausche die zwei markierten Symbole.'};lobby();
+</script></html>
