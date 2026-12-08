@@ -13,13 +13,13 @@ export function woodlandFrame(type,ms){const a=WOODLAND_ART[type],t=Math.max(0,M
 export function woodlandPorts(type,rotation=0,half=36){if(type==='kupfermine'||type==='hauptstrasse')return atelierPortLayout(type,rotation,half);const d=[[-half,0],[0,-half],[half,0],[0,half]],i=((Math.round(rotation/90)%4)+4)%4;return (type==='tempel'?['in']:['in','out']).map((kind,j)=>{const [x,y]=d[(i+2*j)%4];return {x,y,kind,index:0}})}
 const line=(el,g,a,b,classes)=>{for(const cls of classes)g.append(el('path',{d:'M'+a.x+' '+a.y+' L'+b.x+' '+b.y,class:cls}))};
 function pulse(el,g,a,b,t){if(t<=0||t>=1)return;const p=k=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});line(el,g,p(Math.max(0,t-.24)),p(t),['water-flow','water-reflection'])}
-export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true,renderId=null}){
- const art=WOODLAND_ART[type],f=woodlandFrame(type,time),w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h,s=w/104,point=(u,v)=>({x:x+w*u,y:y+h*v});
+export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),showPorts=true,showStrands=true,showParticles=true,reduced=false,width=104,bottom=35,game=false,showCaption=true,renderId=null,painting=null}){
+ const art=painting??WOODLAND_ART[type],f=woodlandFrame(type,time),w=width,h=w*art.height/art.width,x=-w/2,y=bottom-h*(art.foot??1),s=w/104,point=(u,v)=>({x:x+w*u,y:y+h*v});
  const t=f.t,p=reduced?.5:f.phase,a=f.active?bell(p):0,uid=renderId??('woodland-'+(++serial));
  const sockets=ports.map(p=>{const len=Math.hypot(p.x,p.y)||1,dx=p.x/len,dy=p.y/len;return {p,inside:{x:dx*8*s,y:dy*8*s},outside:{x:dx*132*s,y:dy*112*s}}});
  if(showStrands)for(const {p,inside,outside} of sockets){line(el,g,inside,outside,['water-bank','water-bed','strand-line']);if(!reduced){if(p.kind==='in'&&t<art.workStart)pulse(el,g,outside,inside,t/art.workStart);if(p.kind==='out'&&t>=art.workEnd)pulse(el,g,inside,outside,(t-art.workEnd)/(art.duration-art.workEnd))}}
  g.append(el('ellipse',{cx:0,cy:bottom-4*s,rx:46*s,ry:7*s,fill:'#58462c',opacity:.14,'pointer-events':'none'}));
- const href=new URL('../assets/memento/agrar/sources/'+(game?art.gameFile:art.file),import.meta.url).href,attrs={href,x,y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none'};
+ const href=new URL('../assets/memento/agrar/'+(art.path??'sources/'+(game?art.gameFile:art.file)),import.meta.url).href,attrs={href,x,y,width:w,height:h,preserveAspectRatio:'none','pointer-events':'none'};
  // Never cut a hole in the painting; every animated layer is softly blended original pixels.
  g.append(el('image',{...attrs,'data-layer':'woodland-art'}));
  if(a>0){const defs=el('defs'),gradient=el('radialGradient',{id:uid+'-feather'});for(const [offset,op] of [['0%',1],['38%',.98],['70%',.5],['100%',0]])gradient.append(el('stop',{offset,'stop-color':'white','stop-opacity':op}));defs.append(gradient);g.append(defs);let count=0;
@@ -37,8 +37,8 @@ export function drawWoodlandArt({el,g,type,time=0,ports=woodlandPorts(type),show
    if(showParticles){
     const light=ease(p/.22)*(1-ease((p-.54)/.46));
     const shimmer=(delay)=>bell((p-delay)/(1-delay));
-    texture('mine-lantern',[[.60,.39,10,12,light*flick(23)],[.62,.45,14,10,light*.55]],{slope:[1.42,1.30,1.12]});
-    texture('copper-reflections',[[.46,.18,11,4,shimmer(.08)*.85,-37],[.61,.12,7,5,shimmer(.17)*.72,-35],[.34,.43,9,5,shimmer(.23)*.75,-30],[.46,.55,9,4,shimmer(.30)*.80]],{slope:[1.32,1.24,1.12]});
+    texture('mine-lantern',art.path?[[.60,.43,5,8,light*flick(23)],[.60,.48,10,8,light*.55]]:[[.60,.39,10,12,light*flick(23)],[.62,.45,14,10,light*.55]],{slope:[1.42,1.30,1.12]});
+    texture('copper-reflections',art.path?[[.53,.14,6,3,shimmer(.08)*.85,-37],[.62,.22,9,4,shimmer(.17)*.72,-35],[.30,.42,9,5,shimmer(.23)*.75,-30],[.39,.62,9,4,shimmer(.30)*.80]]:[[.46,.18,11,4,shimmer(.08)*.85,-37],[.61,.12,7,5,shimmer(.17)*.72,-35],[.34,.43,9,5,shimmer(.23)*.75,-30],[.46,.55,9,4,shimmer(.30)*.80]],{slope:[1.32,1.24,1.12]});
    }
   }else if(type==='hauptstrasse'){
    if(showParticles){const travel=ease(p);warm('road-light',[[.24+.52*travel,.69-.35*travel,19,7,a*.9,-34],[.24+.52*travel,.69-.35*travel,10,4,a*.62,-34]]);warm('road-lantern',[[.53,.145,7,10,a*flick(25)],[.52,.23,10,8,a*.32]]);magic('road-crystals',[[.24,.34,4,8,a*.36],[.74,.65,6,7,a*.52]])}

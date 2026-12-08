@@ -10,7 +10,7 @@ test('a find uses a transparent accessible target and only the mine needs restor
   assert.equal(target.attrs['aria-label'],TOOLS[site.tool].name+' aufnehmen');
   assert.ok(walk(target).some(n=>n.attrs.class==='scene-tool-hit'&&n.attrs.fill==='transparent'));
   assert.ok(!walk(present).some(n=>n.tag==='image'));
-  if(type==='kupfermine')assert.ok(absent.children[0].attrs.href.endsWith('kupfermine-ohne-spitzhacke.webp'));
+  if(type==='kupfermine'){assert.equal(absent,null);assert.ok(createToolScene(el,type,{legacyOnly:true}).children[0].attrs.href.endsWith('kupfermine-ohne-spitzhacke.webp'));}
   else assert.equal(absent,null);
   assert.ok(!walk(createToolScene(el,type,{present:true})).some(n=>n.attrs.role));
  }
@@ -49,3 +49,5 @@ test('new crystal scene switches both HD states and restores exact base',()=>{
  setToolPainting(root,'kristallvorkommen',false);assert.equal(image.href,original);
  const hit=toolSceneGeometry('kristallvorkommen',200,78);assert.ok(hit.x<0&&hit.w>40&&hit.y<78);
 });
+
+test('new copper uses complete artwork variants rather than a legacy cover',()=>{const original='https://example.test/agrar/redesign/kupfermine-v1.svg';const image={href:original,dataset:{},getAttribute(){return this.href},setAttribute(k,v){this.href=v}};const root={querySelectorAll:()=>[image]};setToolPainting(root,'kupfermine',true);assert.ok(image.href.endsWith('/redesign/kupfermine-v1-fund.webp'));setToolPainting(root,'kupfermine',false);assert.equal(image.href,original);assert.equal(createToolScene(el,'kupfermine'),null);});

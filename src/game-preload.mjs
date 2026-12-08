@@ -1,5 +1,5 @@
 import {imageCache} from './asset-cache.mjs?v=148';
-import {gameSourceArt,gameFarmArt} from './entity-art.mjs?v=154';
+import {gameSourceArt,gameFarmArt} from './entity-art.mjs?v=155';
 import {urnState} from './guild-model.mjs?v=138';
 const url=path=>new URL('../assets/memento/agrar/'+path,import.meta.url).href;
 const source=file=>url('sources/'+file);

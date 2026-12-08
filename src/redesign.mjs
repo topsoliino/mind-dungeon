@@ -1,8 +1,8 @@
 import {auditEntries} from './visual-audit-model.mjs?v=1';
-import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=154';
+import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=155';
 import {boardArtLayout,BOARD_ART} from './board-camera.mjs?v=149';
-import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=154';
-import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=7';
+import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=155';
+import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=155';
 const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id),KEY='memento.redesign-review.v1';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
@@ -12,7 +12,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(reviews));$('redesig
 function imageUrl(path){return new URL('../assets/memento/agrar/'+path,import.meta.url).href}
 function original(type,focus,tool=false){
  const a=gameSourceArt(type,1,{legacyOnly:true}),f=gameFarmArt(type),art=a??f,g=svg('g');
- if(art){const layout=focus?{width:Math.min(190,190*(art.width??1)/(art.height??1)),bottom:85}:boardArtLayout(art),sprite=a?createGameSource(svg,a,{...layout,gateOpen:false,focus}):createGameFarm(svg,type,layout);g.append(sprite.g);if(type==='kupfermine'){const cover=createToolScene(svg,type,{...layout,present:tool});if(cover)g.append(cover)}else if(tool)setToolPainting(g,type,true)}
+ if(art){const layout=focus?{width:Math.min(190,190*(art.width??1)/(art.height??1)),bottom:85}:boardArtLayout(art),sprite=a?createGameSource(svg,a,{...layout,gateOpen:false,focus}):createGameFarm(svg,type,layout);g.append(sprite.g);if(type==='kupfermine'){const cover=createToolScene(svg,type,{...layout,present:tool,legacyOnly:true});if(cover)g.append(cover)}else if(tool)setToolPainting(g,type,true)}
  return g;
 }
 function candidate(c,focus,mode='base'){

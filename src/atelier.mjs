@@ -1,3 +1,4 @@
+import {activeNatureArt} from './nature-game-art.mjs?v=155';
 import {GRID,TYPES,PORT_SHAPES,rotatedPortEdges,REBALANCED_PORT_TYPES} from './guild-model.mjs?v=138';
 import {STORAGE_ART,STORAGE_PREVIEW_RESOURCES,drawStorageArt} from './atelier-storage.mjs?v=148';
 import {MIRROR_ART,drawMirrorArt} from './atelier-mirror.mjs?v=099';
@@ -7,9 +8,9 @@ import {SOURCE_ART,NATURAL_SOURCE_ART,drawSourceArt,FOREST_ART} from './atelier-
 import {FARM_ART,drawFarmArt} from './farm-art.mjs?v=056';
 import {FARM_RECIPES,recipeText,farmPorts} from './farm-recipes.mjs';
 import {FARM_MOTION,drawFarmMotion} from './farm-motion.mjs?v=062';
-import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=138';
+import {WOODLAND_ART,drawWoodlandArt,woodlandPorts} from './atelier-woodland.mjs?v=155';
 import {CRAFT_ART,drawCraftArt,craftPreviewRecipe} from './atelier-craft.mjs?v=104';
-import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
+import {TOOL_SCENES,createToolScene,setToolPainting} from './tool-scenes.mjs?v=155';
 import {DRAGON_ART,dragonPorts,drawDragonArt} from './atelier-dragon.mjs?v=118';
 import {SPECIAL_ART,specialPorts,specialFrame,drawSpecialArt} from './atelier-special.mjs?v=148';
 import {MILITARY_ART,drawMilitaryArt,setMilitaryPreviewFiles} from './atelier-military.mjs?v=140';
@@ -33,7 +34,7 @@ function renderBase(stage,a,ms){
  if(spec){const q=project(0,0,false);for(const kind of ['in','out'])for(let i=0;i<(kind==='in'?spec.inputs:spec.outputs);i++){const p=portPoint(n,kind,i,false);ports.push({x:p.x-q.x,y:p.y-q.y,kind,index:i})}}else ports=[{x:-36,y:0,kind:'in',index:0},{x:36,y:0,kind:'out',index:0}];
  const options={el,g,time:ms,ports,showPorts:$('ports').checked,showStrands:$('strands').checked,showParticles:$('particles').checked,reduced:reduced.matches};
  if(MILITARY_ART[a.type])return drawMilitaryArt({...options,type:a.type});
- if(WOODLAND_ART[a.type])return drawWoodlandArt({...options,type:a.type,ports});
+ if(WOODLAND_ART[a.type])return drawWoodlandArt({...options,type:a.type,ports,painting:activeNatureArt(a.type)?{...WOODLAND_ART[a.type],...activeNatureArt(a.type)}:null});
  if(a.type==='schrank')return drawStorageArt({...options,resource:$('storage-resource').value||'Holz'});
  if(MIRROR_ART[a.type])return drawMirrorArt({...options,type:a.type});
  if(a.type==='kristallvorkommen')return drawCrystalArt(options);
