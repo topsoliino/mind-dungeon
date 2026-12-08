@@ -19,7 +19,6 @@ export function beliefs(o,types){
  const result={};for(const p of blue){if(p.rank!=null)result[p.id]={[p.rank]:1};else {const i=unknown.indexOf(p);result[p.id]=Object.fromEntries(ranks.map((r,j)=>[r,probs[i][j]]))}}return result;
 }
 function expected(dist,fn){let n=0;for(const [r,p] of Object.entries(dist??{}))if(p>0)n+=p*fn(r);return n}
-function tacticalSetupScore(pieces,lakes){const flag=pieces.find(p=>p.rank==='F');return neighbors(flag.pos).filter(pos=>!lakes.includes(pos)&&pieces.some(p=>p.pos===pos&&p.rank==='B')).length}
 export function organizeArmy(pieces,seed,random,lakes){
  const rng=random(seed^0x523af91),p=pieces.map(x=>({...x})),flag=p.find(x=>x.rank==='F');
  const corners=[0,1,2,7,8,9,10,19];const goal=corners[Math.floor(rng()*corners.length)];
@@ -74,7 +73,7 @@ function evaluate(o,m,ctx){const {board,blue,dist,combat,lakes,paths,flag,level,
 }
 export function chooseMove(o,rules){
  const {legalMoves,combat,random,types,lakes}=rules,moves=legalMoves(o,'red');if(!moves.length)return null;
- const rng=random((o.turn??1)*2654435761^(o.aiSeed??12345));const level=Object.hasOwn(AI_LEVELS,o.difficulty)?o.difficulty:'hard';
+ const publicSeed=o.pieces.reduce((h,p)=>Math.imul(h^((p.pos+1)*(p.side==='red'?17:31)),16777619),2166136261);const rng=random((o.turn??1)*2654435761^publicSeed);const level=Object.hasOwn(AI_LEVELS,o.difficulty)?o.difficulty:'hard';
  const board=Array(100).fill(null);for(const p of o.pieces)board[p.pos]=p;
  const blue=o.pieces.filter(p=>p.side==='blue'),dist=beliefs(o,types);
  const flag=o.pieces.find(p=>p.side==='red'&&p.rank==='F'),counts={miners:o.pieces.filter(p=>p.side==='red'&&p.rank==='3').length};

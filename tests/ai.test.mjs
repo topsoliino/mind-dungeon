@@ -9,3 +9,5 @@ test('hard AI captures exposed flag',()=>{const s=state([p('r','red','4',40),p('
 test('hard AI prefers safe capture to known losing attack',()=>{const s=state([p('r','red','6',40),p('b','blue','10',41,true),p('c','blue','4',50,true)]);assert.deepEqual(E.chooseEnemyMove(E.observation(s,'red')),{from:40,to:50})});
 test('difficulty can only change in setup',()=>{const s=E.setDifficulty(E.newBattle(4),'easy');assert.equal(s.difficulty,'easy');assert.throws(()=>E.setDifficulty(E.start(s),'hard'));assert.throws(()=>E.setDifficulty(s,'bad'))});
 test('old saves without ledger or difficulty still have legal decisions',()=>{const s=E.newBattle(4);delete s.captured;delete s.difficulty;delete s.aiSeed;const m=E.chooseEnemyMove(E.observation(s,'red'));assert.ok(E.legalMoves(s,'red').some(z=>z.from===m.from&&z.to===m.to))});
+
+test('private setup seed is never present in opponent observation',()=>{const a=E.newBattle(42),b=structuredClone(a);b.seed=99;b.aiSeed=999;assert.deepEqual(E.observation(a,'red'),E.observation(b,'red'));assert.ok(!Object.hasOwn(E.observation(a,'red'),'seed'))});
