@@ -24,3 +24,6 @@ Vierter Tab mit Freundesliste, Anfragen, freigegebenen Paketen und Chat. Chatbla
 
 ## Motivation
 Lernen: kompakter Tagesziel-Fortschritt mit eindeutiger Kartenanzahl, Lernserie und XP. Fünfter Tab Liga: opt-in, echte Ranglistenwerte und eigener Platz, Gleichstände teilen Platz. Pawlow mit freundlicher, ermutigender Reaktion nach Antwort; Fehler nie beschämend. Kleine lokale SVG-Illustrationen, keine Änderung des App-Icons. Ruhige kurze Animation, reduced-motion respektieren. Navigation mit fünf gleich breiten Touchzielen.
+
+## Navigation und kompakter Fragebildschirm
+Fünf gleich breite Tabs mit konsistenten 24px SVG-Linienicons (Freunde: zwei Personen; Liga: Pokal), sichtbare Labels. Lernmodus ohne globalen Header: 44px Schließen/Merken/Bearbeiten-Icons, kompakter Fortschritt, 19–25px Frage, 15px Antworttext, mindestens 44px Touchziel. Single Choice: runde Auswahl, direktes Feedback; Multiple Choice: quadratische Checkboxen, gelber Format-Hinweis und fixe Bestätigung. Nach Feedback bleibt Ampel am unteren Rand erreichbar; grün bei falscher Antwort deaktiviert. Lange Inhalte niemals abschneiden. Prüfung: Auswahl bleibt revidierbar, keine unmittelbare Bewertung, kompakte einklappbare Fragenübersicht. Updates unterbrechen keine aktive Session.

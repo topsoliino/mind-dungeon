@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {questionFormat,answerReady} from '../src/learning/question-flow.mjs';
+test('only single choice checks immediately',()=>{assert.equal(questionFormat({type:'single-choice'}).direct,true);for(const type of ['multiple-choice','free-text','short-text'])assert.equal(questionFormat({type}).direct,false)});
+test('single choice accepts zero, rejects invalid choices',()=>{const q={type:'single-choice',choices:['a','b']};assert.equal(answerReady(q,0),true);assert.equal(answerReady(q,2),false);assert.equal(answerReady(q,null),false)});
+test('multiple choice requires a nonempty distinct valid selection',()=>{const q={type:'multiple-choice',choices:['a','b']};assert.equal(answerReady(q,[]),false);assert.equal(answerReady(q,[0,1]),true);assert.equal(answerReady(q,[0,0]),false);assert.equal(answerReady(q,[2]),false)});
+test('text requires nonblank response',()=>{assert.equal(answerReady({type:'free-text'},'  '),false);assert.equal(answerReady({type:'short-text'},'A'),true)});
