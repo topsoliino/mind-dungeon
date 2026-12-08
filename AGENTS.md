@@ -1,5 +1,4 @@
-# Memento – repository instructions
-The guild-building version is discontinued and archived in archive/memento-guild. Do not restore its game mechanics or art pipeline. Read docs/GAME-DESIGN.md first.
-Keep the battle engine deterministic, independent of UI and fair under imperfect information. Separate confirmed rules from proposals. Preserve existing question-pack schema, account IDs, learning progress, question images and legacy saves. Never reset data or overwrite legacy guild state without separate authorization. Prefer CSS/SVG and reusable symbols over bespoke raster art. Verify GitHub head before writes; report tests and deployment separately. Do not claim features before they exist.
-
-Visual identity: read docs/STYLEGUIDE.md before all visual work; use src/design-tokens.css and the shared Painted War Table SVG texture/icon system. Preserve board geometry and mobile legibility. Do not revive the old entity art pipeline or generate individual raster art without approval.
+# Memento – verbindliche Projektregeln
+Lies zuerst README.md und docs/STYLEGUIDE.md. Memento ist eine Lernapp, kein Spiel mit Lernunterbrechungen.
+Erhalte Nutzerkonten, vorhandene Pakete, Bilder, Karten-IDs, Lernfortschritt und alte Spielstände. Neue Felder nur additiv; keine destruktiven Migrationen. Keine alten Spielmodule in die App importieren. Supabase-Adapter wiederverwenden; keine Secrets.
+Mobile-first, echte zugängliche Controls, iOS Safe Areas, reduzierte Bewegung. Kernlernen zuerst; erst nach funktionierender Phase 1 Gamification. Dokumentiere Annahmen, prüfe Tests und Deployment getrennt. GitHub-Head vor Änderungen prüfen, keine Force-Pushes. Historischer Stand: archive/pre-learning-app-2026-12-08.
