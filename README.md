@@ -20,3 +20,6 @@ Archiv: [Stand vor Lernapp](https://github.com/topsoliino/mind-dungeon/tree/arch
 
 ## Phase 2 – Prüfungen und Textaufgaben
 Prüfungen: mehrere Themen, Formate, Anzahl, optionales Zeitlimit; einmalige zufällige Auswahl, keine Lösungen vor Abgabe, überspringbare Fragen, Auswertung und Teilpunkte nach Abgabe. Prüfungsantworten werden erst nach bewerteter Abgabe einmalig in den Lernfortschritt übernommen; unbeantwortete Karten zählen als 0 Prüfungspunkte, verändern aber die Ampel nicht. Eine laufende Prüfung ist im aktuellen Tab flüchtig. Kurztext (`short-text`) enthält `modelAnswer` und `criteria` (Array aus `{label,keywords}`; Keywords optional und nur Suchhinweise). Eigene Kriterien werden manuell bestätigt, keine vorgetäuschte KI. Tagesstatistiken beginnen mit Phase 2; ältere Gesamtwerte bleiben erhalten. Keine neuen Cloud-Tabellen.
+
+## Persönliches Profil
+Im Konto sind Anzeigename (1–60 Zeichen), sechs lokale Avatare und ein eigenes Foto einstellbar. Fotos werden im Browser mittig quadratisch zugeschnitten, auf 192 × 192 px verkleinert und als begrenztes JPEG ohne Originalmetadaten im eigenen progress.profileAppearance gespeichert. Bei Avatarwahl wird das Foto aus diesem Feld entfernt. Keine neue Tabelle, kein öffentlicher Bild-Upload. Lernhistorie und Login-E-Mail bleiben unverändert.

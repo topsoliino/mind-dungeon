@@ -15,3 +15,6 @@ Maskottchen später eigene Silhouetten und freundliche Reaktionen; Fehler sind L
 
 ## Prüfung und Kurztext
 Prüfung: neutraler Timer, Fortschritt, Vor/Zurück, Abgabe mit Bestätigung. Keine Richtig/Falsch-Signale bis zur Abgabe. Ergebnis mit Punktzahl, Themenaufschlüsselung, individuellen Lösungen und Kennzeichnung manueller Bewertung. Kurztexte: Musterlösung, Kriterien-Checkboxen, Suchhinweise klar als unverbindlich kennzeichnen; keine automatische semantische Bewertung ohne echten KI-Dienst. Statistiken: echte Daten, fehlende historische Tagesdaten nicht als Null interpretieren. Pawlow bleibt App-Icon.
+
+## Profil
+Runde Profilbilder, 36 px im Konto-Button und 96 px in der Vorschau. Sechs freundliche Avatare in einem 3×2 Raster mit Rahmen, Häkchen und aria-pressed. Foto vor Speicherung anzeigen; Name und Bild gemeinsam speichern. Keine öffentliche Profilanzeige ohne gesonderte Entscheidung.
