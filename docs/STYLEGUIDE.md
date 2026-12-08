@@ -18,3 +18,6 @@ Prüfung: neutraler Timer, Fortschritt, Vor/Zurück, Abgabe mit Bestätigung. Ke
 
 ## Profil
 Runde Profilbilder, 36 px im Konto-Button und 96 px in der Vorschau. Sechs freundliche Avatare in einem 3×2 Raster mit Rahmen, Häkchen und aria-pressed. Foto vor Speicherung anzeigen; Name und Bild gemeinsam speichern. Keine öffentliche Profilanzeige ohne gesonderte Entscheidung.
+
+## Freunde
+Vierter Tab mit Freundesliste, Anfragen, freigegebenen Paketen und Chat. Chatblasen links/rechts, gut lesbar, keine Spielmechanik. Paketaustausch zeigt Absender, Titel, Anzahl und explizite Freigabe/Annahme. Nur echte Aktionen anzeigen; Fragenduell als kurzer Zukunftshinweis ohne aktiven Button.
