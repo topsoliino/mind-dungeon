@@ -1,4 +1,4 @@
-import * as E from './engine.mjs?v=201';
+import * as E from './engine.mjs?v=202';
 import {nextQuestion,questionKey,isCorrect,recordAnswer} from '../learning/review.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -8,6 +8,7 @@ export class BattleUI{
  $('battle-quiz-home').onclick=()=>$('battle-home').click();
  $('battle-home').onclick=()=>{if(!this.running){if(this.feedback&&!confirm('Antwort noch nicht gespeichert. Partie pausieren?'))return;this.leave();home()}};
  $('battle-shuffle').onclick=()=>this.change(s=>E.shuffleSetup(s,Math.floor(Math.random()*4294967296)));
+ $('battle-difficulty').onchange=e=>this.change(s=>E.setDifficulty(s,e.target.value));
  $('battle-start').onclick=()=>this.change(E.start);
  $('battle-skip-extra').onclick=()=>this.change(E.skipExtra);
  $('battle-no-retreat').onclick=()=>this.change(s=>E.resolveRetreat(s,null));
@@ -26,7 +27,7 @@ export class BattleUI{
  if(this.selected!==null&&E.legalMoves(s,'blue',{quiet:s.phase==='extra'}).some(m=>m.from===this.selected&&m.to===pos)){this.change(s=>E.playerMove(s,this.selected,pos));return}
  this.selected=p?.side==='blue'&&E.movable(p.rank)&&this.selected!==pos?pos:null;this.draw()}
  draw(){const s=this.state();if(!s)return;const phase=s.phase;
- $('battle-turn').textContent='Zug '+s.turn;$('battle-insights').textContent='ϟ '+s.insights;
+ $('battle-turn').textContent='Zug '+s.turn;$('battle-difficulty').value=s.difficulty??'hard';$('battle-difficulty').disabled=this.running||phase!=='setup';$('battle-insights').textContent='ϟ '+s.insights;
  $('battle-message').textContent=({setup:'Aufstellung: Zwei eigene Figuren antippen, um sie zu tauschen.',quiz:'Beantworte die Karte vor deinem Zug.',move:'Wähle eine Figur und ihr Zielfeld.',extra:'Zusätzlicher Schritt ohne Angriff.',enemy:'Der Gegner zieht …',retreat:'Wähle ein freies Rückzugsfeld oder verzichte.',ended:s.winner==='blue'?'Sieg!':'Niederlage.'}[phase]);
  if(this.mode)$('battle-message').textContent=this.mode==='deceive'?'Zwei benachbarte eigene bewegliche Figuren wählen.':'Unbekannte gegnerische Figur wählen.';
  const board=$('battle-board');board.replaceChildren();const moves=this.selected!==null&&!this.mode&&['move','extra'].includes(phase)?E.legalMoves(s,'blue',{quiet:phase==='extra'}).filter(x=>x.from===this.selected).map(x=>x.to):[];

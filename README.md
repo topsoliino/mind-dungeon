@@ -10,3 +10,5 @@ Lokal: `python3 -m http.server 8000`, dann /beta/.
 Tests: `node --test tests/*.test.mjs`.
 Spiel: https://topsoliino.github.io/mind-dungeon/beta/
 Design: docs/GAME-DESIGN.md.
+
+Phase 02: probabilistische Gegner-KI, geschützte Flagge, öffentliche Verlusthistorie und drei Schwierigkeitsstufen.
