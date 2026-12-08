@@ -1,10 +1,5 @@
 # Memento – Strategie
-Status: Konzept, noch keine Schlacht implementiert.
-
-- Singleplayer, verdeckte gegnerische Ränge, taktisches Raster, Flaggenziel als Ausgangspunkt.
-- Lokale faire Gegner-KI: nur Informationen verwenden, die dem Gegner regelkonform zugänglich sind.
-- Lernkarten liefern Geistesblitze für taktische Optionen (Aufklärung, Spionage, Mobilisierung, Täuschung, Rückzug). Keine Bewegungssperre bei falschen Antworten. Kosten und Timing sind offene Balancingfragen.
-- Spätere Kampagne mit Rekrutierung und Roguelike-Fortschritt; konkrete Regeln werden separat entschieden.
-- Grafik zuerst mit CSS/SVG/Symbolen, keine individuelle Bildproduktion für den Prototyp.
-- Bestehendes Lernsystem: Single Choice, Multiple Choice, Freitext, Fragebilder, Lösung und Quellen; Rot +5 Fragen, Gelb +15, Grün aus dem Stapel.
-- Bestehende Konten und Lernstände nicht zurücksetzen; neue Schlachtzustände getrennt von Alt-Gildendaten entwickeln.
+Phase 01: klassisches Stratego-Regelwerk auf 10×10 (40 Figuren je Seite, zwei Seen), freie Aufstellung durch Tauschen, mobile Tap-Steuerung. Lokaler regelbasierter Gegner mit maskierter Beobachtung, keine Kenntnis unaufgedeckter Ränge. Verbesserte KI folgt in Phase 02.
+Vor jedem eigenen Zug eine fällige Lernkarte; richtige Antwort: 3 Geistesblitze bis 8 Sekunden, 2 bis 20 Sekunden, danach 1; falsch 0. Kein Zeitlimit. Lernampel bleibt erhalten. Wenn keine Karte fällig ist, Zug ohne Bonus. Antwort und Belohnung werden bei Ampelwahl zusammen mit Partiezustand gespeichert. Partie liegt in progress.strategoBattle; alte guild-Daten und sonstiger Fortschritt bleiben erhalten.
+Eine Fähigkeit pro Zug (vor regulärer Bewegung): Aufklärung 1 (Ranggruppe), Spionage 3 (Rang), Mobilisierung 2 (nach regulärem Zug zusätzlicher nicht angreifender Schritt), Täuschung 3 (benachbarte bewegliche eigene Figuren tauschen, Identitäten wieder verborgen), Rückzug 4 (für nächsten gegnerischen Angriff auf bewegliche Figur: optional orthogonales Ausweichen auf freies Feld, Gegner zieht auf ursprüngliches Ziel).
+Vorläufige Balancingwerte. Kampagne und anspruchsvolle KI noch offen. Keine individuellen Rastergrafiken. Bestehende Fragenpakete, Konten, alte Gildendaten unverändert.

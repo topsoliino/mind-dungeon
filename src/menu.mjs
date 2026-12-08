@@ -2,6 +2,8 @@ import {Cloud} from './cloud.mjs';
 import {validatePack} from './learning/validate-pack.mjs';
 import {nextQuestion,isCorrect,recordAnswer} from './learning/review.mjs';
 import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs';
+import {newBattle} from './strategy/engine.mjs?v=201';
+import {BattleUI} from './strategy/ui.mjs?v=201';
 const $=id=>document.getElementById(id);
 let cloud,save=null,ready=false,busy=false,view='home',library=new Map(),builtin=null,selected=[],card=null,feedback=null,last=null;
 const status=(msg,error=false)=>{if(view==='account')$('auth-feedback').textContent=msg;$('status').textContent=msg;$('status').classList.toggle('error',error)};
@@ -10,13 +12,13 @@ function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fa
 function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function active(){return availableSelection(save?.active_pack_ids??read(preferenceKey(),[DEFAULT_PACK]),library)}
 function names(ids=active()){return ids.map(id=>library.get(id)?.title??id).join(', ')}
-function setView(next){if(view==='training'&&next!=='training'){card=null;feedback=null}view=next;document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==next);render();if(next==='packs'){selected=active();drawPacks()}if(next==='training')drawQuiz();window.scrollTo(0,0)}
+function setView(next){if(view==='battle-view'&&next!=='battle-view')battleUI.leave();if(view==='training'&&next!=='training'){card=null;feedback=null}view=next;document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==next);render();if(next==='packs'){selected=active();drawPacks()}if(next==='training')drawQuiz();if(next==='battle-view')battleUI.enter();window.scrollTo(0,0)}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
 function render(){
  const user=cloud?.user,progress=save?.progress??{};
  $('save-name').textContent=save?.name??'Kein Lernprofil';
  $('save-meta').textContent=save?'Lernprofil geladen · '+(progress.answered??0)+' beantwortete Karten':user?'Lege dein Lernprofil an.':'Melde dich an, um dein Lernprofil zu laden.';
- $('continue').hidden=true;$('new').hidden=!!save;$('new').disabled=!(ready&&user)||busy;
+ const battle=save?.progress?.strategoBattle;const ongoing=!!battle&&battle.phase!=='ended';$('continue').hidden=!ongoing;$('continue').disabled=busy||!ready||!user;$('battle').disabled=!(ready&&user&&save&&active().length)||busy;$('battle').textContent=ongoing?'Neue Schlacht (laufende ersetzen)':'Neue Schlacht';$('new').hidden=!!save;$('new').disabled=!(ready&&user)||busy;
  $('practice').disabled=!(ready&&user&&save&&active().length)||busy;
  $('account-info').textContent=user?user.email??'Angemeldet':'Melde dich mit deinem bestehenden Konto an.';
  $('auth-form').hidden=!!user;$('register').disabled=busy||!cloud;$('resend-confirmation').disabled=busy||!cloud;$('auth-form').querySelector('[type=submit]').disabled=busy||!cloud;$('logout').hidden=!user;
@@ -26,7 +28,7 @@ function render(){
 function drawPacks(){const list=$('pack-list');list.replaceChildren();for(const [id,p] of library){const row=document.createElement('label');row.className='pack-row';const box=document.createElement('input');box.type='checkbox';box.checked=selected.includes(id);box.addEventListener('change',()=>{selected=box.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id)});const txt=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('small');title.textContent=id===DEFAULT_PACK?'KVT III – Konfrontationsverfahren':p.title;sub.textContent=p.questions.length+' Karten'+(id===DEFAULT_PACK?' · Standardstapel':'');txt.append(title,sub);row.append(box,txt);list.append(row)}}
 
 async function load(){ready=false;save=null;card=null;feedback=null;last=null;library=new Map(builtin?[[builtin.packId,builtin]]:[]);render();if(cloud.user){const [s,packs]=await Promise.all([cloud.getSave(),cloud.getPacks()]);save=s;for(const row of packs){if(!row.data||row.pack_id===DEFAULT_PACK)continue;try{const p=validatePack(row.data);if(p.packId===row.pack_id)library.set(p.packId,p)}catch(e){console.warn('Ungültiges Fragenpaket',row.pack_id,e.message)}}}ready=true;render();status(cloud.user?'Cloud verbunden':'Nicht angemeldet · Standardstapel verfügbar')}
-async function action(fn){if(busy)return false;busy=true;render();if(view==='training')drawQuiz();try{await fn();return true}catch(e){status(e.message||'Fehler',true);if(e.status===409&&cloud?.user){try{save=await cloud.getSave();card=null;feedback=null;if(view==='training')setView('home')}catch{ready=false}}return false}finally{busy=false;render();if(view==='training')drawQuiz()}}
+async function action(fn){if(busy)return false;busy=true;render();if(view==='training')drawQuiz();try{await fn();return true}catch(e){status(e.message||'Fehler',true);if(e.status===409&&cloud?.user){try{save=await cloud.getSave();card=null;feedback=null;if(view==='training'||view==='battle-view')setView('home')}catch{ready=false}}return false}finally{busy=false;render();if(view==='training')drawQuiz()}}
 function nextCard(){card=nextQuestion(active().map(id=>library.get(id)),save?.progress,last);feedback=null;drawQuiz()}
 function drawQuiz(){
  const body=$('quiz-body');body.replaceChildren();
@@ -41,6 +43,9 @@ function drawQuiz(){
  else q.choices.forEach((v,i)=>{const label=el('label',null,'quiz-choice'),input=el('input');input.type=q.type==='multiple-choice'?'checkbox':'radio';input.name='choice';input.value=i;input.disabled=busy;label.append(input,el('span',v));form.append(label);fields.push(input)});
  const submit=el('button','Antwort prüfen','primary');submit.type='submit';submit.disabled=busy;form.append(submit);form.onsubmit=e=>{e.preventDefault();if(busy||feedback!==null)return;const v=q.type==='free-text'?fields[0].value:q.type==='multiple-choice'?fields.filter(x=>x.checked).map(x=>Number(x.value)):fields.find(x=>x.checked)?Number(fields.find(x=>x.checked).value):null;if(v===null||typeof v==='string'&&!v.trim()||Array.isArray(v)&&!v.length){status('Bitte eine Antwort auswählen oder eingeben.',true);return}feedback=isCorrect(q,v);drawQuiz();body.querySelector('.review-choices button')?.focus()};body.append(form);
 }
+const battleUI=new BattleUI({getSave:()=>save,getPacks:()=>active().map(id=>library.get(id)),commit:progress=>action(async()=>{save=await cloud.updateSave(save,{progress});status('Partie gespeichert.')}),notice:status,home:()=>setView('home')});
+$('battle').onclick=()=>{if(busy||!save||!ready)return;if(save.progress?.strategoBattle&&save.progress.strategoBattle.phase!=='ended'&&!confirm('Laufende Schlacht ersetzen? Dein Lernfortschritt bleibt erhalten.'))return;action(async()=>{save=await cloud.updateSave(save,{progress:{...save.progress,strategoBattle:newBattle(Math.floor(Math.random()*4294967296))}});setView('battle-view')})};
+$('continue').onclick=()=>{if(!busy&&save?.progress?.strategoBattle)setView('battle-view')};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(!busy)setView(b.dataset.view)});
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(!busy&&(view!=='training'||feedback===null||confirm('Diese Antwort wurde noch nicht gespeichert. Übung verlassen?')))setView('home')});
 $('new').onclick=()=>{if(ready&&cloud.user&&!save)setView('new-save')};
