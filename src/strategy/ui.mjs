@@ -5,6 +5,7 @@ const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.text
 const abilityLabels={scout:'Aufklärung',spy:'Spionage',mobilize:'Mobilisierung',deceive:'Täuschung',retreat:'Rückzug'};
 export class BattleUI{
  constructor({getSave,getPacks,commit,notice,home}){Object.assign(this,{getSave,getPacks,commit,notice,home});this.selected=null;this.mode=null;this.card=null;this.feedback=null;this.started=0;this.running=false;this.timer=null;
+ $('battle-quiz-home').onclick=()=>$('battle-home').click();
  $('battle-home').onclick=()=>{if(!this.running){if(this.feedback&&!confirm('Antwort noch nicht gespeichert. Partie pausieren?'))return;this.leave();home()}};
  $('battle-shuffle').onclick=()=>this.change(s=>E.shuffleSetup(s,Math.floor(Math.random()*4294967296)));
  $('battle-start').onclick=()=>this.change(E.start);
@@ -35,7 +36,7 @@ export class BattleUI{
  $('battle-log').textContent=s.log[0]??'';$('battle-legend').hidden=phase==='quiz';$('battle-quiz').hidden=phase!=='quiz';if(phase==='quiz')this.drawQuiz();else {this.card=null;this.feedback=null}
  }
  drawQuiz(){const body=$('battle-quiz-body');body.replaceChildren();const c=this.card;
- if(!c){$('battle-question').textContent='Keine fällige Karte';const b=el('button','Zug ohne Geistesblitz fortsetzen','primary');b.disabled=this.running;b.onclick=()=>this.change(E.noCard);body.append(el('p','Alle aktiven Karten sind grün oder noch nicht wieder fällig. Du kannst weiterspielen.'),b);return}
+ if(!c){$('battle-pack').textContent='Lernampel';$('battle-question').textContent='Keine fällige Karte';const b=el('button','Zug ohne Geistesblitz fortsetzen','primary');b.disabled=this.running;b.onclick=()=>this.change(E.noCard);body.append(el('p','Alle aktiven Karten sind grün oder noch nicht wieder fällig. Du kannst weiterspielen.'),b);return}
  const q=c.q;$('battle-question').textContent=q.prompt;$('battle-pack').textContent=this.getPacks().find(p=>p.packId===c.packId)?.title??'';
  if(q.image){const img=el('img');img.className='question-image';img.src=q.image.src.startsWith('questions/')?new URL('../../'+q.image.src,import.meta.url).href:q.image.src;img.alt=q.image.alt;body.append(img);if(q.image.caption)body.append(el('p',q.image.caption,'muted'))}
  if(this.feedback){const {correct,ms}=this.feedback;body.append(el('p',(correct?'Richtig':'Falsch')+' · +'+E.rewardFor(correct,ms)+' Geistesblitze · '+(ms/1000).toFixed(1)+' s',correct?'result-good':'result-bad'));body.append(el('p','Lösung: '+(q.type==='free-text'?q.answers.join(' / '):q.type==='single-choice'?q.choices[q.correctIndex]:q.correctIndices.map(i=>q.choices[i]).join(' · '))),el('p',q.explanation));if(q.source)body.append(el('p',q.source.document+' · S. '+q.source.page,'muted'));const ratings=el('div',null,'review-choices');for(const [rating,label] of [['red','Rot · in 5 Fragen'],['yellow','Gelb · in 15 Fragen'],['green','Grün · aus dem Stapel']]){const b=el('button',label,'review-'+rating);b.disabled=this.running;b.onclick=()=>this.change(s=>E.answerTurn(s,correct,ms,c.key),p=>recordAnswer(p,c.key,correct,rating));ratings.append(b)}body.append(ratings);return}
