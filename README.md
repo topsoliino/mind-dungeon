@@ -12,3 +12,5 @@ Spiel: https://topsoliino.github.io/mind-dungeon/beta/
 Design: docs/GAME-DESIGN.md.
 
 Phase 02: probabilistische Gegner-KI, geschützte Flagge, öffentliche Verlusthistorie und drei Schwierigkeitsstufen.
+
+Phase 04.5/04.6: Painted War Table — [Styleguide](docs/STYLEGUIDE.md), zentrale Design-Tokens und gemeinsame SVG-Illustrationen.

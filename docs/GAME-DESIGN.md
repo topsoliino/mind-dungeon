@@ -6,3 +6,6 @@ Vorläufige Balancingwerte. Kampagne und anspruchsvolle KI noch offen. Keine ind
 
 ## Phase 02 – Gegner-KI
 Neue Partien: geschützte Flagge in hinteren Reihen, Bombenring und mobile Front. Drei Stufen bei Aufstellung: Einfach (leichte Heuristik), Taktisch (Erwartungswerte und Gegenangriffsrisiken), Schwer (stärkere Risikobewertung, Flaggenschutz und weniger Zufall; Standard). Die KI erhält eine maskierte Beobachtung, nutzt öffentliche Verluste und Bewegungsausschlüsse sowie approximative Rangverteilungen; sie bewertet mögliche Angriffe, Gegenschläge, Geländewege, Mineure und Spione. Keine vollständige Baumsuche oder gelernte KI. Bestehende Partien behalten ihre Aufstellung; fehlende Verlusthistorie wird durch weiche Priorverteilung behandelt. Kein Datenbankumbau.
+
+## Phase 04.5/04.6 – Painted War Table
+Verbindliche Art Direction: docs/STYLEGUIDE.md; mobile UI, prozedurale Aquarelltexturen und illustrierte SVG-Einheiten. Regeln und Raster unverändert.

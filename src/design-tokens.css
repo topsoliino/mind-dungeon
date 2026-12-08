@@ -1,0 +1,14 @@
+/* Painted War Table — single source of visual tokens. */
+:root{
+ --parchment:#e9dec7;--parchment-warm:#d8c8a8;--ivory:#f5f0e4;--walnut:#5b4636;--ink:#2e2a28;
+ --ink-blue:#314a5e;--banner-blue:#4b6d8a;--field-red:#8e3b35;--carmine:#6d2727;--brass:#b9914c;--gold:#d9b35f;--olive:#66715b;--water:#54788c;
+ --tile-light:#cdbb9d;--tile-dark:#bba98c;--tile-border:#8b765d;--water-light:#91a9ad;--water-deep:#3e6074;
+ --player-light:#7093a9;--player-dark:#314a5e;--enemy-light:#b16a5c;--enemy-dark:#6d2727;
+ --radius-panel:12px;--radius-control:6px;--radius-tile:3px;--shadow-soft:0 2px 8px #2e2a2826;--shadow-panel:0 6px 18px #2e2a2833;
+ --font-display:Georgia,'Times New Roman',serif;--font-ui:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+ --paper-texture:url('../assets/painted/paper.svg');--wash-texture:url('../assets/painted/wash.svg');
+ color-scheme:light;--bg:var(--parchment);--plate:var(--ivory);--text:var(--ink);--muted:var(--walnut);--line:#a89275;--accent:var(--ink-blue);--accentText:var(--ivory);--control:#e8ddc6;--status-good:#365b42;--status-bad:#802f2e;--focus:#315b80;--reward:#75511a;
+ font-family:var(--font-ui)
+}
+:root[data-theme=dark]{color-scheme:dark;--bg:#292b29;--plate:#383834;--text:var(--ivory);--muted:#c9b99d;--line:#8b795e;--accent:#d9b35f;--accentText:#302a23;--control:#45423a;--status-good:#b0d1a0;--status-bad:#ffb1a3;--focus:#e3c179;--reward:#f1ce7f}
+:root[data-font=large]{font-size:120%}
