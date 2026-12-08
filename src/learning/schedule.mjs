@@ -1,7 +1,7 @@
 import {questionKey,recordAnswer} from './review.mjs';
-import {recordMotivation} from './motivation.mjs';
+import {recordMotivation,learningDay} from './motivation.mjs';
 export const DAY=86400000;
-export function dayKey(now=Date.now()){const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+export function dayKey(now=Date.now()){return learningDay(now)}
 export const LABELS={new:'Neu',red:'Unsicher',yellow:'In Arbeit',green:'Gefestigt'};
 export function cardsFor(packs,progress={}){
  return packs.flatMap(p=>p.questions.map(q=>{const key=questionKey(p.packId,q.id);return {key,packId:p.packId,packTitle:p.title,q:{...q,...progress.cardEdits?.[key]}}}));

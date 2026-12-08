@@ -13,10 +13,11 @@ export function recordMotivation(progress,key,correct,now=Date.now()){
  const activity={...m.activity,[day]:true};
  return {...progress,motivation:{...m,days,weeks,activity,xp:(Number.isFinite(m.xp)?m.xp:0)+(first?(correct?10:5):0)}};
 }
+export function weeklyAnswers(progress={},now=Date.now()){const w=weekStart(now);return Array.from({length:7},(_,i)=>progress.dailyLearning?.[shiftDay(w,i)]?.answered??0).reduce((sum,n)=>sum+(Number.isSafeInteger(n)&&n>=0?n:0),0)}
 export function motivationStats(progress={},now=Date.now()){
  const m=progress.motivation??{},day=learningDay(now),week=weekStart(now),activity=m.activity??{};
  let cursor=activity[day]?day:shiftDay(day,-1),streak=0;while(activity[cursor]){streak++;cursor=shiftDay(cursor,-1)}
  const sorted=Object.keys(activity).filter(d=>activity[d]&&d<=day).sort();let best=0,run=0,prev=null;for(const d of sorted){run=prev&&shiftDay(prev,1)===d?run+1:1;best=Math.max(best,run);prev=d}
- return {day,week,today:m.days?.[day]?.length??0,weekly:m.weeks?.[week]?.length??0,xp:m.xp??0,goal:goalFor(progress),streak,best,activeToday:!!activity[day]};
+ return {day,week,today:m.days?.[day]?.length??0,weekly:weeklyAnswers(progress,now),xp:m.xp??0,goal:goalFor(progress),streak,best,activeToday:!!activity[day]};
 }
 export function rankRows(rows){const sorted=[...rows].sort((a,b)=>b.score-a.score||String(a.user_id).localeCompare(String(b.user_id)));let rank=0,last=null;return sorted.map((row,i)=>{if(i===0||row.score!==last)rank=i+1;last=row.score;return {...row,rank}})}
