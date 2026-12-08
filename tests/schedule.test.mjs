@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {cardsFor,reviewCard,dueFor,selectCards,markCard,editCard,DAY} from '../src/learning/schedule.mjs';
+const packs=[{packId:'p',title:'P',questions:[{id:'q',prompt:'Q'}]}],key=JSON.stringify(['p','q']),now=100000;
+test('legacy fields and counts remain intact',()=>{const p=reviewCard({strategoBattle:{x:1},answered:4},key,true,'green',now);assert.equal(p.answered,5);assert.deepEqual(p.strategoBattle,{x:1});assert.equal(p.review[key].dueAt,now+3*DAY);assert.equal(dueFor(p,key,now),false);assert.equal(dueFor(p,key,now+3*DAY),true)});
+test('legacy green returns to rotation',()=>assert.equal(dueFor({review:{[key]:{rating:'green',due:null}}},key,now),true));
+test('interval grows, wrong answer cannot be green',()=>{const p=reviewCard({},key,true,'green',now),q=reviewCard(p,key,true,'green',now+3*DAY);assert.equal(q.review[key].intervalDays,6);assert.equal(reviewCard(q,key,false,'green',now).review[key].rating,'yellow')});
+test('marking and editing retain original pack and stable identity',()=>{let p=markCard({},key);p=editCard(p,key,{prompt:'New'});const c=cardsFor(packs,p);assert.equal(c[0].q.prompt,'New');assert.equal(packs[0].questions[0].prompt,'Q');assert.equal(selectCards(c,p,'marked',now).length,1);assert.equal(selectCards(c,markCard(p,key),'marked',now).length,0)});
