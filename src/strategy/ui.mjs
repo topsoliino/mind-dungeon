@@ -1,11 +1,11 @@
 import * as E from './engine.mjs?v=205';
 import {shouldReviewEnemy,moveSummary,ownCombat,ownCombatSummary,pieceInfo} from './presentation.mjs?v=205';
-import {unitArt,abilityArt} from './art.mjs?v=203';
+import {unitArt,abilityArt} from './art.mjs?v=207';
 import {nextQuestion,questionKey,isCorrect,recordAnswer} from '../learning/review.mjs?v=205';
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const abilityLabels={scout:'Aufklärung',spy:'Spionage',mobilize:'Mobilisierung',deceive:'Täuschung',retreat:'Rückzug'};
-import {animateMove, animateIntel, enableImpactAudio} from './motion.mjs?v=206';
+import {animateMove, animateIntel, enableImpactAudio} from './motion.mjs?v=207';
 export class BattleUI{
  constructor({getSave,getPacks,getBattleKey=()=> 'strategoBattle',commit,notice,home}){Object.assign(this,{getSave,getPacks,getBattleKey,commit,notice,home});this.inspected=null;this.attackTarget=null;this.selected=null;this.mode=null;this.card=null;this.feedback=null;this.started=0;this.running=false;this.timer=null;this.acknowledgedTurn=null;this.reviewingMove=false;
  $('battle-view').addEventListener('pointerdown',enableImpactAudio);

@@ -3,7 +3,7 @@ import {validatePack} from './learning/validate-pack.mjs';
 import {nextQuestion,isCorrect,recordAnswer} from './learning/review.mjs?v=205';
 import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs';
 import {newBattle,newMission} from './strategy/engine.mjs?v=205';
-import {BattleUI} from './strategy/ui.mjs?v=206';
+import {BattleUI} from './strategy/ui.mjs?v=207';
 const $=id=>document.getElementById(id);
 let battleKey='strategoBattle';
 let cloud,save=null,ready=false,busy=false,view='home',library=new Map(),builtin=null,selected=[],card=null,feedback=null,last=null;

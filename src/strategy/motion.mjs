@@ -1,5 +1,5 @@
 import {motionDuration} from './presentation.mjs?v=205';
-import {unitArt} from './art.mjs?v=203';
+import {unitArt} from './art.mjs?v=207';
 
 function reduced() {
   return document.documentElement.dataset.motion === 'reduce' ||
@@ -120,6 +120,10 @@ export async function animateMove(board, event) {
     const contact = shift(dx-ux*b.width*.36,dy-uy*b.width*.36);
     await play(ghost,[{transform:shift(x,y)},{transform:contact}],80);
     tapWood();
+    const pigment = document.createElement('span');
+    pigment.className = 'impact-pigment';
+    pigment.setAttribute('aria-hidden','true');
+    target.append(pigment);
     if (combat.attacker === '3' && combat.defender === 'B') {
       const spark = document.createElement('span');
       spark.className = 'fuse-spark';
@@ -134,6 +138,7 @@ export async function animateMove(board, event) {
     ]);
   } finally {
     source.style.visibility = '';
+    target.querySelector('.impact-pigment')?.remove();
     target.classList.remove('combat-focus');
     board.classList.remove('combat-wash');
     layer.remove();
