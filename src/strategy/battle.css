@@ -27,3 +27,14 @@ button.battle-cell.enemy-destination{outline:2px solid #fff0b0;outline-offset:-2
 button.battle-cell.enemy-origin::before{content:'';position:absolute;inset:38%;border:1.5px solid #9a332f;border-radius:50%;pointer-events:none}
 .battle-piece.moving-piece{position:fixed!important;z-index:30!important;margin:0!important;pointer-events:none;box-shadow:0 3px 8px #2e2a2866}
 #battle-next-card{margin:8px 0;min-height:44px;text-align:center}
+
+/* Compact information strip and round review, mobile first. */
+.mission-note,.piece-info,.round-results p{background:var(--plate);border:1px solid var(--line);border-radius:var(--radius-control);padding:8px 10px;margin:6px 0;font-size:.82rem;line-height:1.35}
+.mission-note strong,.piece-info strong{font-family:var(--font-display);font-size:1rem}
+.mission-note p,.piece-info p{margin:4px 0 0;line-height:1.35}
+#battle-attack-confirm{margin-top:7px;text-align:center;padding:8px}
+.round-results p{margin:5px 0;border-left:3px solid var(--banner-blue)}
+.round-results #battle-enemy-result{border-left-color:var(--field-red)}
+#battle-log:empty{display:none}
+button.battle-cell.inspected:not(.selected){box-shadow:inset 0 0 0 2px var(--brass)}
+button.battle-cell.attack-target{outline:2px solid #fff1bd;outline-offset:-2px;box-shadow:inset 0 0 0 3px var(--field-red);z-index:2}

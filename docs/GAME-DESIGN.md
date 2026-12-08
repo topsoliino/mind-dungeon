@@ -11,3 +11,6 @@ Neue Partien: geschützte Flagge in hinteren Reihen, Bombenring und mobile Front
 Verbindliche Art Direction: docs/STYLEGUIDE.md; mobile UI, prozedurale Aquarelltexturen und illustrierte SVG-Einheiten. Regeln und Raster unverändert.
 
 Gegnerzüge sind vor der nächsten Lernkarte sichtbar: animierte Bewegung, Herkunft/Ziel und bei Kampf beide öffentlich gewordenen Ränge mit Ergebnis. Der Spieler öffnet die nächste Karte per Tap; erst dann startet die Antwortzeit. Alte Spielstände ohne letzten Zug bleiben kompatibel.
+
+## Zwischenphase – Lernfluss und erste Mission
+Wenn keine Karte regulär fällig ist, wird die früheste rote/gelbe Karte vorgezogen; grüne bleiben ausgeschlossen. Eigene Kämpfe bleiben auch nach Mobilisierung und Gegnerzug für die gemeinsame Rundenauswertung sichtbar. Tap auf Figuren zeigt öffentliche Rang-/Bewegungsinformationen; bei anvisiertem Angriff erst Info, dann zweiter Tap oder Angreifen-Button. Mission 01 ist ein separater Cloud-Slot progress.strategoMission: Lernkarte, optional Aufklärung (1 Geistesblitz), Mineur wählt zwischen zwei verdeckten Gegnern. Ziel: Bombe entschärfen; falscher Angriff beendet Mission. Keine anderen Fähigkeiten oder reguläre KI-Züge in diesem kurzen Szenario. Wiederholbar, regulärer Spielstand bleibt unverändert. Lernfortschritt wird gemeinsam gespeichert.

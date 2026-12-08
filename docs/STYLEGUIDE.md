@@ -26,3 +26,5 @@ Kurze Tastendruck-Reaktion (150ms), keine dauerhaften Animationen. Reduzierte Be
 
 ## Produktionsregeln
 Verwende Tokens statt lokaler Farbvarianten. Neue SVG-Assets: klare Silhouette, wenige Konturen, matte Pigmente, gleiche 32×32-Grammatik, auf 28–36px prüfen; keine Fotorealistik, keine individuellen Rastergrafiken ohne Entscheidung. Gemeinsame SVG-Texturen unter assets/painted/ sind prozedural und wiederverwendbar. Neue Art darf keine verborgenen Informationen preisgeben. Vor Änderungen dieser Datei und AGENTS.md beachten.
+
+Figureninfo und Rundenauswertung als kompakte Papierstreifen am Brettrand; eigene und gegnerische Ergebnisse getrennt, keine zusätzliche Bestätigung zwischen den beiden Ereignissen. Mission nutzt dieselben Tiles und Marker.

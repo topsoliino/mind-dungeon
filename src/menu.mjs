@@ -1,10 +1,11 @@
 import {Cloud} from './cloud.mjs';
 import {validatePack} from './learning/validate-pack.mjs';
-import {nextQuestion,isCorrect,recordAnswer} from './learning/review.mjs';
+import {nextQuestion,isCorrect,recordAnswer} from './learning/review.mjs?v=205';
 import {DEFAULT_PACK,freshSave,availableSelection} from './menu-model.mjs';
-import {newBattle} from './strategy/engine.mjs?v=204';
-import {BattleUI} from './strategy/ui.mjs?v=204';
+import {newBattle,newMission} from './strategy/engine.mjs?v=205';
+import {BattleUI} from './strategy/ui.mjs?v=205';
 const $=id=>document.getElementById(id);
+let battleKey='strategoBattle';
 let cloud,save=null,ready=false,busy=false,view='home',library=new Map(),builtin=null,selected=[],card=null,feedback=null,last=null;
 const status=(msg,error=false)=>{if(view==='account')$('auth-feedback').textContent=msg;$('status').textContent=msg;$('status').classList.toggle('error',error)};
 const preferenceKey=()=> 'memento-packs-'+(cloud?.user?.id??'guest');
@@ -19,7 +20,7 @@ function render(){
  $('save-name').textContent=save?.name??'Kein Lernprofil';
  $('save-meta').textContent=save?'Lernprofil geladen · '+(progress.answered??0)+' beantwortete Karten':user?'Lege dein Lernprofil an.':'Melde dich an, um dein Lernprofil zu laden.';
  const battle=save?.progress?.strategoBattle;const ongoing=!!battle&&battle.phase!=='ended';$('continue').hidden=!ongoing;$('continue').disabled=busy||!ready||!user;$('battle').disabled=!(ready&&user&&save&&active().length)||busy;$('battle').textContent=ongoing?'Neue Schlacht (laufende ersetzen)':'Neue Schlacht';$('new').hidden=!!save;$('new').disabled=!(ready&&user)||busy;
- $('practice').disabled=!(ready&&user&&save&&active().length)||busy;
+ $('practice').disabled=!(ready&&user&&save&&active().length)||busy;const mission=progress.strategoMission;$('mission').disabled=!(ready&&user&&save&&active().length)||busy;$('mission').textContent=mission?.phase==='ended'?'Mission 01 · erneut spielen':mission?'Mission 01 · fortsetzen':'Mission 01 · Der erste Geistesblitz';
  $('account-info').textContent=user?user.email??'Angemeldet':'Melde dich mit deinem bestehenden Konto an.';
  $('auth-form').hidden=!!user;$('register').disabled=busy||!cloud;$('resend-confirmation').disabled=busy||!cloud;$('auth-form').querySelector('[type=submit]').disabled=busy||!cloud;$('logout').hidden=!user;
  $('overwrite-note').textContent='Vorhandene Lernprofile werden nicht überschrieben.';$('new-packs').textContent='Aktive Fragenpakete: '+names();$('import').disabled=!user||!ready||busy;$('save-packs').disabled=busy||!ready;
@@ -34,7 +35,7 @@ function drawQuiz(){
  const body=$('quiz-body');body.replaceChildren();
  $('quiz-pack').textContent=card?library.get(card.packId)?.title??'':'Lernampel';
  $('quiz-title').textContent=card?.q.prompt??'Keine Karte gerade fällig';
- if(!card){body.append(el('p','Alle verfügbaren Karten sind gelernt oder noch nicht erneut fällig. Du kannst im Hauptmenü andere Fragenpakete auswählen.'));return}
+ if(!card){body.append(el('p','Alle verfügbaren Karten sind gelernt oder es sind keine Fragen verfügbar. Du kannst im Hauptmenü andere Fragenpakete auswählen.'));return}
  const q=card.q;
  if(q.image){const img=el('img');img.className='question-image';img.src=q.image.src.startsWith('questions/')?new URL('../'+q.image.src,import.meta.url).href:q.image.src;img.alt=q.image.alt;body.append(img);if(q.image.caption)body.append(el('p',q.image.caption,'muted'))}
  if(feedback!==null){body.append(el('p',feedback?'Richtig':'Falsch',feedback?'result-good':'result-bad'));const correct=q.type==='free-text'?q.answers.join(' / '):q.type==='single-choice'?q.choices[q.correctIndex]:q.correctIndices.map(i=>q.choices[i]).join(' · ');body.append(el('p','Lösung: '+correct),el('p',q.explanation));if(q.source)body.append(el('p',q.source.document+' · S. '+q.source.page,'muted'));body.append(el('p','Wann möchtest du diese Karte wiederholen?'));const ratings=el('div',null,'review-choices');for(const [rating,label] of [['red','Rot · in 5 Fragen'],['yellow','Gelb · in 15 Fragen'],['green','Grün · aus dem Stapel']]){const b=el('button',label,'review-'+rating);b.disabled=busy;b.onclick=()=>action(async()=>{if(!card||feedback===null||!save)return;const key=card.key;save=await cloud.updateSave(save,{progress:recordAnswer(save.progress,key,feedback,rating)});last=key;status('Lernfortschritt gespeichert.');nextCard()});ratings.append(b)}body.append(ratings);return}
@@ -43,9 +44,10 @@ function drawQuiz(){
  else q.choices.forEach((v,i)=>{const label=el('label',null,'quiz-choice'),input=el('input');input.type=q.type==='multiple-choice'?'checkbox':'radio';input.name='choice';input.value=i;input.disabled=busy;label.append(input,el('span',v));form.append(label);fields.push(input)});
  const submit=el('button','Antwort prüfen','primary');submit.type='submit';submit.disabled=busy;form.append(submit);form.onsubmit=e=>{e.preventDefault();if(busy||feedback!==null)return;const v=q.type==='free-text'?fields[0].value:q.type==='multiple-choice'?fields.filter(x=>x.checked).map(x=>Number(x.value)):fields.find(x=>x.checked)?Number(fields.find(x=>x.checked).value):null;if(v===null||typeof v==='string'&&!v.trim()||Array.isArray(v)&&!v.length){status('Bitte eine Antwort auswählen oder eingeben.',true);return}feedback=isCorrect(q,v);drawQuiz();body.querySelector('.review-choices button')?.focus()};body.append(form);
 }
-const battleUI=new BattleUI({getSave:()=>save,getPacks:()=>active().map(id=>library.get(id)),commit:progress=>action(async()=>{save=await cloud.updateSave(save,{progress});status('Partie gespeichert.')}),notice:status,home:()=>setView('home')});
-$('battle').onclick=()=>{if(busy||!save||!ready)return;if(save.progress?.strategoBattle&&save.progress.strategoBattle.phase!=='ended'&&!confirm('Laufende Schlacht ersetzen? Dein Lernfortschritt bleibt erhalten.'))return;action(async()=>{save=await cloud.updateSave(save,{progress:{...save.progress,strategoBattle:newBattle(Math.floor(Math.random()*4294967296))}});setView('battle-view')})};
-$('continue').onclick=()=>{if(!busy&&save?.progress?.strategoBattle)setView('battle-view')};
+const battleUI=new BattleUI({getSave:()=>save,getBattleKey:()=>battleKey,getPacks:()=>active().map(id=>library.get(id)),commit:progress=>action(async()=>{save=await cloud.updateSave(save,{progress});status('Partie gespeichert.')}),notice:status,home:()=>setView('home')});
+$('mission').onclick=()=>{if(busy||!save||!ready)return;battleKey='strategoMission';if(save.progress?.strategoMission&&save.progress.strategoMission.phase!=='ended'){setView('battle-view');return}action(async()=>{save=await cloud.updateSave(save,{progress:{...save.progress,strategoMission:newMission()}});setView('battle-view')})};
+$('battle').onclick=()=>{if(busy||!save||!ready)return;if(save.progress?.strategoBattle&&save.progress.strategoBattle.phase!=='ended'&&!confirm('Laufende Schlacht ersetzen? Dein Lernfortschritt bleibt erhalten.'))return;battleKey='strategoBattle';action(async()=>{save=await cloud.updateSave(save,{progress:{...save.progress,strategoBattle:newBattle(Math.floor(Math.random()*4294967296))}});setView('battle-view')})};
+$('continue').onclick=()=>{if(!busy&&save?.progress?.strategoBattle){battleKey='strategoBattle';setView('battle-view')}};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(!busy)setView(b.dataset.view)});
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{if(!busy&&(view!=='training'||feedback===null||confirm('Diese Antwort wurde noch nicht gespeichert. Übung verlassen?')))setView('home')});
 $('new').onclick=()=>{if(ready&&cloud.user&&!save)setView('new-save')};
