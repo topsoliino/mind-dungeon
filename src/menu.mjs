@@ -12,6 +12,20 @@ const preferenceKey=()=> 'memento-packs-'+(cloud?.user?.id??'guest');
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}
 function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function active(){return availableSelection(save?.active_pack_ids??read(preferenceKey(),[DEFAULT_PACK]),library)}
+
+window.mementoLabContext = () => {
+ const packs = active().map(id => library.get(id)).filter(Boolean);
+ const cards = packs.flatMap(pack => pack.questions.map(q => q.image ? {
+  ...q, image: {...q.image, src: new URL(q.image.src, new URL('../', import.meta.url)).href}
+ } : q));
+ return {cards, profile: JSON.stringify([cloud?.user?.id ?? 'guest', packs.map(p => p.packId)])};
+};
+$('open-lab').onclick = () => {
+ if (busy) return;
+ $('lab-frame').src = 'lernlabor.html';
+ setView('lab-view');
+};
+
 function names(ids=active()){return ids.map(id=>library.get(id)?.title??id).join(', ')}
 function setView(next){if(view==='battle-view'&&next!=='battle-view')battleUI.leave();if(view==='training'&&next!=='training'){card=null;feedback=null}view=next;document.querySelectorAll('.view').forEach(e=>e.hidden=e.id!==next);render();if(next==='packs'){selected=active();drawPacks()}if(next==='training')drawQuiz();if(next==='battle-view')battleUI.enter();window.scrollTo(0,0)}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
