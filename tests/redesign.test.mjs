@@ -38,3 +38,15 @@ test('04.2c accepts exactly one native versioned clay candidate, without tool st
  assert.equal(rows.find(e=>e.type==='quelleZ').candidate,c);
  assert.equal(requiredCandidatePaths(REDESIGN_PENDING.steinvorkommen).length,2);
 });
+
+test('04.2d requires both matching crystal artwork states and filters only the crystal site',()=>{
+ const c=REDESIGN_PENDING.kristallvorkommen,sz={width:1536,height:1024};
+ assert.equal(NATURE_PHASE.kristallvorkommen.tool,'Angel');
+ assert.equal(candidatePath(c,'tool'),c.toolPath);
+ assert.equal(readyPair(c,{[c.path]:sz}),false);
+ assert.equal(readyPair(c,{[c.path]:sz,[c.toolPath]:{width:1024,height:1024}}),false);
+ assert.equal(readyPair(c,{[c.path]:sz,[c.toolPath]:sz}),true);
+ assert.equal(redesignEntries(auditEntries()).find(e=>e.type==='kristallvorkommen').candidate,null);
+ const rows=redesignEntries(auditEntries(),{kristallvorkommen:true}).filter(e=>matchesFilter(e,'crystal'));
+ assert.equal(rows.length,1);assert.equal(rows[0].candidate,c);
+});
