@@ -50,3 +50,13 @@ test('04.2d requires both matching crystal artwork states and filters only the c
  const rows=redesignEntries(auditEntries(),{kristallvorkommen:true}).filter(e=>matchesFilter(e,'crystal'));
  assert.equal(rows.length,1);assert.equal(rows[0].candidate,c);
 });
+
+
+test('04.2e requires both matching copper artwork states; a tool-only draft cannot activate',()=>{
+ const c=REDESIGN_PENDING.kupfermine,sz={width:1536,height:1024};
+ assert.equal(candidatePath(c,'tool'),c.toolPath);
+ assert.equal(readyPair(c,{[c.toolPath]:sz}),false);
+ assert.equal(readyPair(c,{[c.path]:sz,[c.toolPath]:sz}),true);
+ assert.equal(redesignEntries(auditEntries()).find(e=>e.type==='kupfermine').candidate,null);
+ assert.equal(redesignEntries(auditEntries(),{kupfermine:true}).filter(e=>matchesFilter(e,'copper')).length,1);
+});

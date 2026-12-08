@@ -5,6 +5,7 @@ export const REDESIGN_CANDIDATES=Object.freeze({
 });
 // Pending candidates require every declared versioned file at its expected dimensions.
 export const REDESIGN_PENDING=Object.freeze({
+ kupfermine:Object.freeze({path:'redesign/kupfermine-v1.webp',toolPath:'redesign/kupfermine-v1-fund.webp',version:1,width:1536,height:1024,alpha:true,foot:1016/1024,notes:'04.2e · Native Aquarellillustration mit Stollen, Lore, Schienen, Fass, Laterne, Kupfer und Patina. Werkzeugfreie Retusche noch offen.'}),
  kristallvorkommen:Object.freeze({path:'redesign/kristallvorkommen-v1.webp',toolPath:'redesign/kristallvorkommen-v1-fund.webp',version:1,width:1536,height:1024,alpha:true,foot:1007/1024,notes:'04.2d · Magisches Seeufer mit mineralischen Kristallgruppen, Boot, Ufervegetation und integrierter Angel. Werkzeugretusche und Wasseranimation vor Spielintegration visuell prüfen.'}),
  gehoelz:Object.freeze({path:'redesign/gehoelz-v1.webp',toolPath:'redesign/gehoelz-v1-fund.webp',version:1,width:1254,height:1254,alpha:true,foot:1242/1254,notes:'04.2a · Mischwald mit alter Eiche, Birke und Nadelbaum. Lokal retuschierte Säge auf identischer Basis; neue Windmaske separat.'}),
  quelleZ:Object.freeze({path:'redesign/lehmgrube-v1.webp',version:1,width:1536,height:1024,alpha:true,foot:1009/1024,notes:'04.2c · Terrakottafarbene Erdschichten, Seilzug mit Eimer, feuchter Lehm, Randbewuchs und niedriger organischer Bodenrand. Keine Werkzeugfundvariante. Effektursprung vor Spielintegration neu prüfen.'}),
@@ -30,4 +31,4 @@ export function candidateLayout(c,bottom=47,maxWidth=120,maxHeight=118){
  return {x:-width/2,y:bottom-c.foot*height,width,height};
 }
 export function normalizeDecision(raw){return ['open','approved','revise'].includes(raw)?raw:'open'}
-export function matchesFilter(entry,filter){return filter==='all'||filter==='forest'&&entry.type==='gehoelz'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='clay'&&entry.type==='quelleZ'||filter==='crystal'&&entry.type==='kristallvorkommen'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}
+export function matchesFilter(entry,filter){return filter==='all'||filter==='forest'&&entry.type==='gehoelz'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='clay'&&entry.type==='quelleZ'||filter==='copper'&&entry.type==='kupfermine'||filter==='crystal'&&entry.type==='kristallvorkommen'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}
