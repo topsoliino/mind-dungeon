@@ -1,13 +1,16 @@
 import * as E from './engine.mjs?v=205';
-import {shouldReviewEnemy,moveSummary,motionDuration,ownCombat,ownCombatSummary,pieceInfo} from './presentation.mjs?v=205';
+import {shouldReviewEnemy,moveSummary,ownCombat,ownCombatSummary,pieceInfo} from './presentation.mjs?v=205';
 import {unitArt,abilityArt} from './art.mjs?v=203';
 import {nextQuestion,questionKey,isCorrect,recordAnswer} from '../learning/review.mjs?v=205';
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
 const abilityLabels={scout:'Aufklärung',spy:'Spionage',mobilize:'Mobilisierung',deceive:'Täuschung',retreat:'Rückzug'};
+import {animateMove, animateIntel, enableImpactAudio} from './motion.mjs?v=206';
 export class BattleUI{
  constructor({getSave,getPacks,getBattleKey=()=> 'strategoBattle',commit,notice,home}){Object.assign(this,{getSave,getPacks,getBattleKey,commit,notice,home});this.inspected=null;this.attackTarget=null;this.selected=null;this.mode=null;this.card=null;this.feedback=null;this.started=0;this.running=false;this.timer=null;this.acknowledgedTurn=null;this.reviewingMove=false;
- $('battle-attack-confirm').onclick=()=>{if(!this.running&&this.attackTarget!==null&&this.selected!==null){const from=this.selected,to=this.attackTarget;this.change(s=>E.playerMove(s,from,to))}};
+ $('battle-view').addEventListener('pointerdown',enableImpactAudio);
+ $('battle-view').addEventListener('keydown',enableImpactAudio);
+ $('battle-attack-confirm').onclick=()=>{if(!this.running&&this.attackTarget!==null&&this.selected!==null){const from=this.selected,to=this.attackTarget;this.move(from,to)}};
  $('battle-next-card').onclick=()=>{if(this.running||!this.reviewingMove)return;this.acknowledgedTurn=this.state()?.lastMove?.turn;this.reviewingMove=false;this.inspected=null;this.advance()};
  $('battle-quiz-home').onclick=()=>$('battle-home').click();
  $('battle-home').onclick=()=>{if(!this.running){if(this.feedback&&!confirm('Antwort noch nicht gespeichert. Partie pausieren?'))return;this.leave();home()}};
@@ -21,23 +24,48 @@ export class BattleUI{
  state(){return this.getSave()?.progress?.[this.getBattleKey()]??null}
  leave(){clearTimeout(this.timer);this.timer=null;this.selected=null;this.mode=null;this.card=null;this.feedback=null;this.reviewingMove=false;this.acknowledgedTurn=null;this.inspected=null;this.attackTarget=null}
  enter(){this.leave();this.reviewingMove=shouldReviewEnemy(this.state(),this.acknowledgedTurn);this.draw();this.advance()}
- async change(fn,progressFn=null){if(this.running||!this.state())return;this.running=true;this.draw();let ok=false;try{const current=this.state(),n=fn(current),p=progressFn?progressFn(this.getSave().progress):{...this.getSave().progress};p[this.getBattleKey()]=n;ok=await this.commit(p);if(ok){this.selected=null;this.mode=null;this.attackTarget=null;this.inspected=null;if(current.phase==='move'&&n.phase==='move'&&n.abilityUsed&&!current.abilityUsed&&n.pieces.some(p=>p.side==='red'&&(p.hint||p.known)&&!current.pieces.some(q=>q.id===p.id&&q.hint===p.hint&&q.known===p.known))){this.inspected=n.pieces.find(p=>p.side==='red'&&(p.hint||p.known)&&!current.pieces.some(q=>q.id===p.id&&q.hint===p.hint&&q.known===p.known))?.pos??null;}if(!$('battle-view').hidden&&['enemy','retreat'].includes(current.phase)&&n.lastMove?.side==='red'&&n.lastMove.turn===current.turn&&['quiz','ended'].includes(n.phase)){this.reviewingMove=shouldReviewEnemy(n,this.acknowledgedTurn);await this.animateEnemy(n.lastMove)}}}catch(e){this.notice(e.message,true)}finally{this.running=false;this.draw();if(ok)this.advance()}return ok}
- advance(){if($('battle-view').hidden||this.running)return;const s=this.state();if(!s)return;if(shouldReviewEnemy(s,this.acknowledgedTurn)){this.reviewingMove=true;this.draw();return}if(s.phase==='quiz'&&!this.card){this.card=nextQuestion(this.getPacks(),this.getSave().progress,s.lastQuestion);if(!this.card){this.draw();return}this.feedback=null;this.started=performance.now();this.draw()}else if(s.phase==='enemy'&&!this.timer){this.timer=setTimeout(()=>{this.timer=null;this.change(E.enemyTurn)},350)}}
- async animateEnemy(event){
- const board=$('battle-board');if($('battle-view').hidden)return;
- const reduced=document.documentElement.dataset.motion==='reduce'||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
- const glide=async(from,to,side)=>{const a=board.children[from],b=board.children[to],piece=a?.querySelector('.battle-piece.'+side);if(!piece||!b)return;const start=piece.getBoundingClientRect(),target=b.getBoundingClientRect();const ghost=piece.cloneNode(true);ghost.classList.add('moving-piece');ghost.setAttribute('aria-hidden','true');Object.assign(ghost.style,{left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'});const dx=target.left+target.width/2-start.left-start.width/2,dy=target.top+target.height/2-start.top-start.height/2;const duration=motionDuration(from,to,reduced);piece.style.visibility='hidden';document.body.append(ghost);try{if(duration&&typeof ghost.animate==='function'){const anim=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+dx+'px,'+dy+'px)'}],{duration,easing:'ease-in-out',fill:'forwards'});await Promise.race([anim.finished.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,duration+100))]);}else if(duration){ghost.style.transform='translate('+dx+'px,'+dy+'px)';await new Promise(resolve=>setTimeout(resolve,150))}}finally{ghost.remove();piece.style.visibility='';}return piece};
- if(event.retreat){$('battle-message').textContent='Deine Figur weicht aus …';const piece=await glide(event.retreat.from,event.retreat.to,'blue');if(piece)board.children[event.retreat.to].append(piece)}
- $('battle-message').textContent='Der Gegner zieht …';board.children[event.from]?.classList.add('enemy-origin');board.children[event.to]?.classList.add('enemy-destination');await glide(event.from,event.to,'red');
+ move(from,to){return this.change(s=>E.playerMove(s,from,to),null,{kind:'move'})}
+ async change(fn,progressFn=null,effect=null){
+  if(this.running||!this.state())return;
+  this.running=true;
+  this.draw();
+  let ok=false;
+  try{
+   const current=this.state(), n=fn(current);
+   const progress=progressFn?progressFn(this.getSave().progress):{...this.getSave().progress};
+   progress[this.getBattleKey()]=n;
+   ok=await this.commit(progress);
+   if(ok){
+    this.selected=null;this.mode=null;this.attackTarget=null;this.inspected=null;
+    const board=$('battle-board');
+    if(!$('battle-view').hidden){
+     if(effect?.kind==='scout'||effect?.kind==='spy'){
+      const target=E.at(n,effect.pos);
+      this.inspected=effect.pos;
+      await animateIntel(board,effect.pos,effect.kind,effect.kind==='spy'?target.rank:target.hint);
+     }else{
+      const enemy=['enemy','retreat'].includes(current.phase)&&n.lastMove?.side==='red'&&n.lastMove.turn===current.turn&&['quiz','ended'].includes(n.phase);
+      if(enemy||effect?.kind==='move'){
+       this.reviewingMove=shouldReviewEnemy(n,this.acknowledgedTurn);
+       $('battle-message').textContent=enemy?'Der Gegner zieht …':'Deine Figur zieht …';
+       await animateMove(board,n.lastMove);
+      }
+     }
+    }
+   }
+  }catch(e){this.notice(e.message,true)}
+  finally{this.running=false;this.draw();if(ok)this.advance()}
+  return ok
  }
+ advance(){if($('battle-view').hidden||this.running)return;const s=this.state();if(!s)return;if(shouldReviewEnemy(s,this.acknowledgedTurn)){this.reviewingMove=true;this.draw();return}if(s.phase==='quiz'&&!this.card){this.card=nextQuestion(this.getPacks(),this.getSave().progress,s.lastQuestion);if(!this.card){this.draw();return}this.feedback=null;this.started=performance.now();this.draw()}else if(s.phase==='enemy'&&!this.timer){this.timer=setTimeout(()=>{this.timer=null;this.change(E.enemyTurn)},350)}}
  click(pos){if(this.running)return;const s=this.state(),p=E.at(s,pos);this.inspected=p?pos:null;if(this.reviewingMove||s.phase==='ended'){this.draw();return;}if(s.phase==='setup'){if(p?.side!=='blue'){this.draw();return}if(this.selected===null){this.selected=pos;this.draw()}else if(this.selected===pos){this.selected=null;this.draw()}else this.change(s=>E.swapSetup(s,this.selected,pos));return}
  if(s.phase==='retreat'){if(s.retreatOptions.includes(pos))this.change(s=>E.resolveRetreat(s,pos));return}
  if(!['move','extra'].includes(s.phase))return;
- if(this.mode==='spy'||this.mode==='scout'){if(p?.side==='red')this.change(s=>E.useAbility(s,this.mode,pos));return}
+ if(this.mode==='spy'||this.mode==='scout'){if(p?.side==='red')this.change(s=>E.useAbility(s,this.mode,pos),null,{kind:this.mode,pos});return}
  if(this.mode==='deceive'){if(p?.side!=='blue'||!E.movable(p.rank))return;if(this.selected===null){this.selected=pos;this.draw()}else if(this.selected===pos){this.selected=null;this.draw()}else this.change(s=>E.useAbility(s,'deceive',this.selected,pos));return}
  if(this.selected!==null&&E.legalMoves(s,'blue',{quiet:s.phase==='extra'}).some(m=>m.from===this.selected&&m.to===pos)){
  if(p?.side==='red'&&this.attackTarget!==pos){this.attackTarget=pos;this.draw();return}
- this.change(s=>E.playerMove(s,this.selected,pos));return}
+ this.move(this.selected,pos);return}
  this.attackTarget=null;this.selected=p?.side==='blue'&&E.movable(p.rank)&&this.selected!==pos?pos:null;this.draw()}
  draw(){const s=this.state();if(!s)return;const phase=s.phase;
  $('battle-turn').textContent='Zug '+s.turn;$('battle-difficulty').value=s.difficulty??'hard';$('battle-difficulty').disabled=this.running||phase!=='setup';$('battle-insights').replaceChildren(abilityArt('insight'),document.createTextNode(String(s.insights)));$('battle-insights').setAttribute('aria-label',s.insights+' Geistesblitze');
