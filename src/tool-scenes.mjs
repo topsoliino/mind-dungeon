@@ -1,3 +1,4 @@
+import {activeNatureArt,natureAssetUrl} from './nature-game-art.mjs?v=152';
 import {TOOLS, TOOL_FIND_SITES} from './tool-rules.mjs?v=125';
 
 // Hit regions in the original illustration's pixel coordinates.
@@ -12,11 +13,11 @@ export const TOOL_SCENES = Object.freeze({
 });
 
 export function toolSceneGeometry(type,width=200,bottom=78){
- const scene=TOOL_SCENES[type];
+ const scene=activeNatureArt(type)?.toolPath?activeNatureArt(type):TOOL_SCENES[type];
  if(!scene)return null;
  const scale=width*(scene.displayScale??1)/scene.width;
  const [x,y,w,h]=scene.box;
- return {x:(x-scene.width/2)*scale,y:bottom+(y-scene.height)*scale,w:w*scale,h:h*scale};
+ return {x:(x-scene.width/2)*scale,y:bottom+(y-scene.height*(scene.foot??1))*scale,w:w*scale,h:h*scale};
 }
 
 // Replace the source of every matching image, including masked animation copies.
@@ -27,10 +28,11 @@ export function setToolPainting(root,type,present){
  for(const image of root.querySelectorAll('image')){
   const original=image.dataset.toolOriginal??image.getAttribute('href');
   const name=original?.split('/').pop()?.replace(/\.webp$/,'');
-  if(!files.includes(name))continue;
+  const modern=activeNatureArt(type),isModern=modern?.toolPath&&original?.endsWith('/'+modern.path);
+  if(!isModern&&!files.includes(name))continue;
   if(present){
    image.dataset.toolOriginal=original;
-   const href=new URL('../assets/memento/agrar/tools/'+name+'-fund.webp',import.meta.url).href;if(image.getAttribute('href')!==href)image.setAttribute('href',href);
+   const href=isModern?natureAssetUrl(modern.toolPath):new URL('../assets/memento/agrar/tools/'+name+'-fund.webp',import.meta.url).href;if(image.getAttribute('href')!==href)image.setAttribute('href',href);
   }else if(image.dataset.toolOriginal){
    image.setAttribute('href',original);
    delete image.dataset.toolOriginal;

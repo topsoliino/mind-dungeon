@@ -5,6 +5,7 @@ export const REDESIGN_CANDIDATES=Object.freeze({
 });
 // Pending candidates require every declared versioned file at its expected dimensions.
 export const REDESIGN_PENDING=Object.freeze({
+ gehoelz:Object.freeze({path:'redesign/gehoelz-v1.webp',toolPath:'redesign/gehoelz-v1-fund.webp',version:1,width:1254,height:1254,alpha:true,foot:1242/1254,notes:'04.2a · Mischwald mit alter Eiche, Birke und Nadelbaum. Lokal retuschierte Säge auf identischer Basis; neue Windmaske separat.'}),
  quelleZ:Object.freeze({path:'redesign/lehmgrube-v1.webp',version:1,width:1536,height:1024,alpha:true,foot:1009/1024,notes:'04.2c · Terrakottafarbene Erdschichten, Seilzug mit Eimer, feuchter Lehm, Randbewuchs und niedriger organischer Bodenrand. Keine Werkzeugfundvariante. Effektursprung vor Spielintegration neu prüfen.'}),
  steinvorkommen:Object.freeze({path:'redesign/steinvorkommen-v1.webp',toolPath:'redesign/steinvorkommen-v1-fund.webp',version:1,width:1536,height:1024,alpha:true,foot:1021/1024,notes:'04.2b · Native Aquarellillustration, organischer Bodenrand; integrierte Spitzhacke mit lokalem Kontaktschatten. Verlustfreie, pixelgleiche Basis außerhalb des Werkzeugbereichs. Animationsursprünge und Hotspot vor Spielintegration neu prüfen.'})
 });
@@ -28,4 +29,4 @@ export function candidateLayout(c,bottom=47,maxWidth=120,maxHeight=118){
  return {x:-width/2,y:bottom-c.foot*height,width,height};
 }
 export function normalizeDecision(raw){return ['open','approved','revise'].includes(raw)?raw:'open'}
-export function matchesFilter(entry,filter){return filter==='all'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='clay'&&entry.type==='quelleZ'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}
+export function matchesFilter(entry,filter){return filter==='all'||filter==='forest'&&entry.type==='gehoelz'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='clay'&&entry.type==='quelleZ'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}

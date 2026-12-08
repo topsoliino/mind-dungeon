@@ -1,8 +1,8 @@
 import {auditEntries} from './visual-audit-model.mjs?v=1';
-import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=148';
+import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=152';
 import {boardArtLayout,BOARD_ART} from './board-camera.mjs?v=149';
 import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
-import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=4';
+import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=5';
 const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id),KEY='memento.redesign-review.v1';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
@@ -11,7 +11,7 @@ try{const raw=JSON.parse(localStorage.getItem(KEY)??'{}');if(raw&&typeof raw==='
 function save(){try{localStorage.setItem(KEY,JSON.stringify(reviews));$('redesign-storage').textContent='Lokale Stilbewertung gespeichert.'}catch{$('redesign-storage').textContent='Lokale Speicherung nicht verfügbar.'}}
 function imageUrl(path){return new URL('../assets/memento/agrar/'+path,import.meta.url).href}
 function original(type,focus,tool=false){
- const a=gameSourceArt(type,1),f=gameFarmArt(type),art=a??f,g=svg('g');
+ const a=gameSourceArt(type,1,{legacyOnly:true}),f=gameFarmArt(type),art=a??f,g=svg('g');
  if(art){const layout=focus?{width:Math.min(190,190*(art.width??1)/(art.height??1)),bottom:85}:boardArtLayout(art),sprite=a?createGameSource(svg,a,{...layout,gateOpen:false,focus}):createGameFarm(svg,type,layout);g.append(sprite.g);if(type==='kupfermine'){const cover=createToolScene(svg,type,{...layout,present:tool});if(cover)g.append(cover)}else if(tool)setToolPainting(g,type,true)}
  return g;
 }
@@ -71,8 +71,8 @@ function render(){
  const frag=document.createDocumentFragment(),filter=$('redesign-filter').value;
  for(const e of entries.filter(e=>matchesFilter(e,filter))){
   const card=dom('article',null,'redesign-card');card.dataset.type=e.type;card.append(dom('div',GROUPS[e.group]??e.group,'eyebrow'),dom('h3',e.name));
-  card.append(dom('div',e.candidate?'Einzelentwurf V'+e.candidate.version+' · nicht im Spiel':e.group==='reference'?'Bestehende Stilreferenz':'Offen · kein neuer Einzelmaster','redesign-status'));
-  const pair=dom('div',null,'redesign-pair');for(const isNew of [false,true]){const fig=dom('figure');fig.append(thumb(e,isNew),dom('figcaption',isNew?(localPreviews.has(localKey(e.type,localModes.get(e.type)??'base'))?'Lokale Vorschau':'Neuer Kandidat'):'Aktuelle Spielgrafik'));pair.append(fig)}card.append(pair);
+  card.append(dom('div',e.candidate?'Einzelentwurf V'+e.candidate.version+' · Stilansicht':e.group==='reference'?'Bestehende Stilreferenz':'Offen · kein neuer Einzelmaster','redesign-status'));
+  const pair=dom('div',null,'redesign-pair');for(const isNew of [false,true]){const fig=dom('figure');fig.append(thumb(e,isNew),dom('figcaption',isNew?(localPreviews.has(localKey(e.type,localModes.get(e.type)??'base'))?'Lokale Vorschau':'Neuer Kandidat'):'Bisherige Spielgrafik'));pair.append(fig)}card.append(pair);
   card.append(dom('p',e.brief,'redesign-brief'));
   if(Object.hasOwn(NATURE_PHASE,e.type))card.append(localControls(e));
   if(REDESIGN_PENDING[e.type]&&!e.candidate){const pending=REDESIGN_PENDING[e.type];card.append(dom('p',pending.toolPath?'HD-Paar vorbereitet · Veröffentlichung ausstehend. Die beiden versionierten WebP-Dateien müssen auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.':'HD-Einzelentwurf vorbereitet · Veröffentlichung ausstehend. Die versionierte WebP-Datei muss auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.','redesign-meta'));}
@@ -84,7 +84,7 @@ function render(){
  if(!frag.childNodes.length)frag.append(dom('p','Keine Entität in diesem Filter.'));$('redesign-list').replaceChildren(frag);
 }
 for(const id of ['redesign-filter','redesign-bg','redesign-scale','redesign-anchor'])$(id).addEventListener('change',render);
-const phaseFilter={'04.2b':'stone','04.2c':'clay'}[new URLSearchParams(location.search).get('phase')];
+const phaseFilter={'04.2a':'forest','04.2b':'stone','04.2c':'clay'}[new URLSearchParams(location.search).get('phase')];
 if(phaseFilter)$('redesign-filter').value=phaseFilter;
 render();
 // Do not count incomplete uploads as reviewable candidates.

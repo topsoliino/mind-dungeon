@@ -26,11 +26,11 @@ export function sourcePhase(visits,id,elapsed,duration=420,reduced=false){
 }
 export function createSourceSprite(el,art,{width=82,bottom=34}={}){
  const scale=width/104,tiled=!!art.groundTile,baseW=width*1.04,baseH=baseW*60/112;
- const w=tiled?width*.855:width,h=w*art.height/art.width,x=-w/2,y=bottom-(tiled?17*scale:0)-h;
+ const w=tiled?width*.855:width,h=w*art.height/art.width,x=-w/2,y=bottom-(tiled?17*scale:0)-h*(art.foot??1);
  const g=el('g',{class:'source-art','pointer-events':'none'}),fx=el('g',{'pointer-events':'none','aria-hidden':'true'});
  g.append(el('ellipse',{cx:0,cy:bottom-4*scale,rx:46*scale,ry:7*scale,fill:'#58462c',opacity:'.15'}));
  if(tiled)g.append(el('image',{href:new URL('../assets/memento/agrar/sources/bodenkachel.svg',import.meta.url).href,x:-baseW/2,y:bottom-baseH,width:baseW,height:baseH,preserveAspectRatio:'xMidYMid meet','data-layer':'ground-tile'}));
- const imageAttrs={href:new URL('../assets/memento/agrar/sources/'+art.file,import.meta.url).href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet'};
+ const imageAttrs={href:new URL('../assets/memento/agrar/'+(art.path??'sources/'+art.file),import.meta.url).href,x,y,width:w,height:h,preserveAspectRatio:'xMidYMid meet'};
  let top=null,split=y+h*.67;
  if(art.effect==='wheat'||art.effect==='flax'){
   const id='memento-source-'+(++serial),defs=el('defs'),lower=el('clipPath',{id:id+'-lower'}),upper=el('clipPath',{id:id+'-upper'});
@@ -93,15 +93,15 @@ export function updateSourceSprite(sprite,phase,reduced=false){
  if(art.effect==='mirror'){const w=h*art.width/art.height;drawMirrorEffects(el,fx,art,(u,v)=>({x:-w/2+w*u,y:y+h*v}),t,reduced,scale);return;}
  if(art.effect==='crystal'){const w=h*art.width/art.height;drawCrystalGlints(el,fx,(u,v)=>[-w/2+w*u,y+h*v],t,reduced,scale);return;}
  if(['wood','stone','humus'].includes(art.effect)){naturalParticles(sprite,t,reduced);return;}
- const well=art.effect==='well',clay=art.effect==='clay',wheat=art.effect==='wheat';
+ const well=art.effect==='well',clay=art.effect==='clay',wheat=art.effect==='wheat',originX=art.effectOrigin?(art.effectOrigin[0]-.5)*h*art.width/art.height:0,originY=art.effectOrigin?.[1];
  if(well){
-  for(let i=0;i<4;i++){const p=clamp(t*1.5-i*.13);if(p>0&&p<1)fx.append(el('ellipse',{cx:-scale,cy:y+h*.52,rx:(2+18*p)*scale,ry:(1+5*p)*scale,fill:'none',stroke:'#e8ffff','stroke-width':.85*scale,opacity:(1-p)*.9}));}
-  fx.append(el('path',{d:'M'+(-scale)+' '+(y+h*.52)+' Q'+(-3*scale)+' '+(y+h*.52-8*fade*scale)+' 0 '+(y+h*.52-13*fade*scale),fill:'none',stroke:'#e6fffa','stroke-width':1.4*scale,'stroke-linecap':'round',opacity:fade}));
+  for(let i=0;i<4;i++){const p=clamp(t*1.5-i*.13);if(p>0&&p<1)fx.append(el('ellipse',{cx:originX-scale,cy:y+h*(originY??.52),rx:(2+18*p)*scale,ry:(1+5*p)*scale,fill:'none',stroke:'#e8ffff','stroke-width':.85*scale,opacity:(1-p)*.9}));}
+  fx.append(el('path',{d:'M'+(originX-scale)+' '+(y+h*(originY??.52))+' Q'+(originX-3*scale)+' '+(y+h*(originY??.52)-8*fade*scale)+' '+originX+' '+(y+h*(originY??.52)-13*fade*scale),fill:'none',stroke:'#e6fffa','stroke-width':1.4*scale,'stroke-linecap':'round',opacity:fade}));
  }
  const palette=well?['#eaffff','#a0e3e7','#f7fffa','#6fbac8']:clay?['#c99a65','#dcb782','#926b46','#e9cda1']:wheat?['#e5bf66','#bf9140','#f5dc9a','#a47b39']:['#a8bde6','#e4e6f4','#778fbf','#e9d8ae'];
  const count=reduced?6:well?20:clay?22:18;
  if(clay&&!reduced){
-  for(let i=0;i<3;i++){const p=clamp((t-i*.07)/.83);if(p<=0||p>=1)continue;const a=Math.sin(Math.PI*p)*.21;fx.append(el('ellipse',{cx:(i-1)*11*scale,cy:y+h*.57-(3+9*p)*scale,rx:(4+7*p)*scale,ry:(2+4*p)*scale,fill:'#caa37b',opacity:a}));}
+  for(let i=0;i<3;i++){const p=clamp((t-i*.07)/.83);if(p<=0||p>=1)continue;const a=Math.sin(Math.PI*p)*.21;fx.append(el('ellipse',{cx:originX+(i-1)*11*scale,cy:y+h*(originY??.57)-(3+9*p)*scale,rx:(4+7*p)*scale,ry:(2+4*p)*scale,fill:'#caa37b',opacity:a}));}
  }
  for(let i=0;i<count;i++){
   const delay=variation(i,1)*.29,life=.60+variation(i,2)*.11,p=(t-delay)/life;
@@ -110,7 +110,7 @@ export function updateSourceSprite(sprite,phase,reduced=false){
   const x0=well?(r-.5)*8:(r-.5)*(clay?42:49);
   const drift=side*(well?8+v*18:clay?5+v*12:3+v*9);
   const lift=well?12+r*17:clay?5+r*10:7+r*12;
-  const px=(x0+drift*p)*scale,py=y+h*(well?.52:clay?.59:.31+v*.25)-arch*lift*scale+(well?0:p*3*scale);
+  const px=originX+(x0+drift*p)*scale,py=y+h*(originY??(well?.52:clay?.59:.31+v*.25))-arch*lift*scale+(well?0:p*3*scale);
   const size=(.70+variation(i,5)*1.15)*scale,opacity=Math.min(1,arch*1.7)*(well?.92:clay?.82:.88);
   const fill=palette[i%palette.length];
   if(well){

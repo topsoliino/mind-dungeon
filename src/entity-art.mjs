@@ -1,8 +1,9 @@
+import {applyNatureArt} from './nature-game-art.mjs?v=152';
 import {renderFrame} from './render-reuse.mjs?v=147';
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
-import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=099';
+import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=152';
 import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=056';
-import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=062';
+import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=152';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';
 import {CRAFT_ART,createCraftPreview,updateCraftPreview} from './atelier-craft.mjs?v=104';
 import {WOODLAND_ART,drawWoodlandArt} from './atelier-woodland.mjs?v=147';
@@ -19,7 +20,7 @@ const SPECIAL_GAME=Object.fromEntries(['lichtung','naturwunder','fallgitter','do
 const HAZARD_GAME=Object.fromEntries(Object.entries(HAZARD_ART).map(([type,a])=>[type,{...a,type,effect:'hazard',integratedTile:true,workDuration:a.workEnd-a.workStart}]));
 const MILITARY_GAME=Object.fromEntries(Object.entries(MILITARY_ART).map(([type,a])=>[type,{...a,type,effect:'military',integratedTile:true,workStart:450,workEnd:2650,workDuration:2200}]));
 const HD_SOURCE_FILES=new Set(['kristallvorkommen-balanced.webp','spiegel2-ornament.webp','spiegel3-ornament.webp']);
-export function gameSourceArt(type,level=1){const art=MILITARY_GAME[type]??HAZARD_GAME[type]??SPECIAL_GAME[type]??(type==='drachenhort'?DRAGON_GAME:null)??WOODLAND_GAME[type]??(type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level));return art&&HD_SOURCE_FILES.has(art.file)?{...art,file:art.file.replace('.webp','-hd.webp')}:art}
+export function gameSourceArt(type,level=1,{legacyOnly=false}={}){const art=MILITARY_GAME[type]??HAZARD_GAME[type]??SPECIAL_GAME[type]??(type==='drachenhort'?DRAGON_GAME:null)??WOODLAND_GAME[type]??(type==='schrank'&&level===1?STORAGE_ART:null)??MIRROR_ART[type]??(type==='gehoelz'?FOREST_ART:sourceArtFor(type,level));return applyNatureArt(type,art&&HD_SOURCE_FILES.has(art.file)?{...art,file:art.file.replace('.webp','-hd.webp')}:art,{legacyOnly})}
 export function gameSourceName(type,fallback,level=1){return gameSourceArt(type,level)?.name??fallback}
 export function gameFarmArt(type){return (type==='koehlerei'?CRAFT_ART[type]:null)??FARM_MOTION[type]??FARM_ART[type]}
 export function createGameSource(el,art,options={}){
@@ -32,7 +33,7 @@ export function createGameSource(el,art,options={}){
  if(art.effect==='dragon'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'dragon',width:options.width??82,bottom:options.bottom??34,focus:!!options.focus};updateGameSource(sprite,null);return sprite;}
  if(art.effect==='woodland'){const g=el('g',{'pointer-events':'none'}),sprite={el,g,art,kind:'woodland',width:options.width??82,bottom:options.bottom??34,lastGamePhase:undefined,focus:!!options.focus};updateGameSource(sprite,null);return sprite;}
  if(art===STORAGE_ART)return createStorageSprite(el,options);
- if(art.motion==='forest'){const s=createForestSprite(el,{width:82,bottom:34,...options});return {...s,art,kind:'forest',lastGamePhase:undefined};}
+ if(art.motion==='forest'){const s=createForestSprite(el,{width:82,bottom:34,...options,art});return {...s,art,kind:'forest',lastGamePhase:undefined};}
  return createSourceSprite(el,art,options);
 }
 export function createGameFarm(el,type,{width=82,bottom=34}={}){
