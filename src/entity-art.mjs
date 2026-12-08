@@ -1,7 +1,7 @@
-import {applyNatureArt} from './nature-game-art.mjs?v=153';
+import {applyNatureArt} from './nature-game-art.mjs?v=154';
 import {renderFrame} from './render-reuse.mjs?v=147';
 // Shared approved artwork for the game. Keep legacy renderers for retired entities.
-import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=152';
+import {sourceArtFor,createSourceSprite,updateSourceSprite,sourcePhase} from './source-art.mjs?v=154';
 import {FARM_ART,createFarmSprite,updateFarmSprite,craftPhase} from './farm-art.mjs?v=056';
 import {FOREST_ART,createForestSprite,updateForestSprite} from './forest-motion.mjs?v=152';
 import {FARM_MOTION,createFarmMotion,updateFarmMotion} from './farm-motion.mjs?v=062';

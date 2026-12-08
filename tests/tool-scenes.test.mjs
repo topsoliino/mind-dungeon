@@ -40,3 +40,12 @@ test('all animated copies switch together and return to their exact original sou
 });
 
 test('mirrors have no tool-art variant or pickup target',()=>{for(const type of ['spiegel2','spiegel3']){assert.equal(TOOL_SCENES[type],undefined);assert.equal(createToolScene(el,type,{present:true,interactive:true}),null)}});
+
+test('new crystal scene switches both HD states and restores exact base',()=>{
+ const original='https://example.test/agrar/redesign/kristallvorkommen-v1.webp';
+ const image={href:original,dataset:{},getAttribute(){return this.href},setAttribute(key,value){this.href=value}};
+ const root={querySelectorAll:()=>[image]};
+ setToolPainting(root,'kristallvorkommen',true);assert.ok(image.href.endsWith('/redesign/kristallvorkommen-v1-fund.webp'));
+ setToolPainting(root,'kristallvorkommen',false);assert.equal(image.href,original);
+ const hit=toolSceneGeometry('kristallvorkommen',200,78);assert.ok(hit.x<0&&hit.w>40&&hit.y<78);
+});

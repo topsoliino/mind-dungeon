@@ -3,11 +3,10 @@ export const CRYSTAL_ART=Object.freeze({
  name:'Kristallvorkommen',file:'kristallvorkommen-balanced.webp',width:270,height:188,
  integratedTile:true,effect:'crystal',workDuration:1200,duration:2400,description:'Mobiloptimiertes kristallreiches Seeufer mit großen klaren Kristallfacetten und zusätzlichen kleinen Kristallgruppen, verkrustetem Boot, fließendem Uferübergang und ornamentierter Bodenkachel.'
 });
-export function drawCrystalGlints(el,g,point,phase,reduced=false,scale=1){
+export function drawCrystalGlints(el,g,point,phase,reduced=false,scale=1,positions=[[.34,.16],[.23,.29],[.47,.19],[.42,.32],[.57,.44],[.71,.37],[.57,.62],[.44,.68]]){
  if(phase===null||phase<=0||phase>=1)return;
   // Individual bright, tapered light rays at the crystal facets. Stagger the peaks
   // so the entire tile never flashes at once; no animation on the lake surface.
-  const positions=[[.34,.16],[.23,.29],[.47,.19],[.42,.32],[.57,.44],[.71,.37],[.57,.62],[.44,.68]];
   const peaks=[.16,.33,.23,.47,.58,.72,.84,.64];
   for(let i=0;i<positions.length;i++){
    const [px,py]=point(...positions[i]);

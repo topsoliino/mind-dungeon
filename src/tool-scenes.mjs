@@ -1,4 +1,4 @@
-import {activeNatureArt,natureAssetUrl} from './nature-game-art.mjs?v=153';
+import {activeNatureArt,natureAssetUrl} from './nature-game-art.mjs?v=154';
 import {TOOLS, TOOL_FIND_SITES} from './tool-rules.mjs?v=125';
 
 // Hit regions in the original illustration's pixel coordinates.

@@ -1,7 +1,7 @@
 import {auditEntries} from './visual-audit-model.mjs?v=1';
-import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=152';
+import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=154';
 import {boardArtLayout,BOARD_ART} from './board-camera.mjs?v=149';
-import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
+import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=154';
 import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=6';
 const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id),KEY='memento.redesign-review.v1';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
