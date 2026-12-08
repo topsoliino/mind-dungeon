@@ -21,3 +21,6 @@ Runde Profilbilder, 36 px im Konto-Button und 96 px in der Vorschau. Sechs freun
 
 ## Freunde
 Vierter Tab mit Freundesliste, Anfragen, freigegebenen Paketen und Chat. Chatblasen links/rechts, gut lesbar, keine Spielmechanik. Paketaustausch zeigt Absender, Titel, Anzahl und explizite Freigabe/Annahme. Nur echte Aktionen anzeigen; Fragenduell als kurzer Zukunftshinweis ohne aktiven Button.
+
+## Motivation
+Lernen: kompakter Tagesziel-Fortschritt mit eindeutiger Kartenanzahl, Lernserie und XP. Fünfter Tab Liga: opt-in, echte Ranglistenwerte und eigener Platz, Gleichstände teilen Platz. Pawlow mit freundlicher, ermutigender Reaktion nach Antwort; Fehler nie beschämend. Kleine lokale SVG-Illustrationen, keine Änderung des App-Icons. Ruhige kurze Animation, reduced-motion respektieren. Navigation mit fünf gleich breiten Touchzielen.
