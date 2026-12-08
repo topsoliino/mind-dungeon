@@ -5,7 +5,7 @@ export function motionDuration(from,to,reduced=false){if(reduced)return 0;const 
 
 /** Return the player's most recent combat only for the round currently being presented. */
 export function ownCombat(s){
- const round=s?.phase==='quiz'?s.turn-1:s?.turn;
+ const round=s?.lastMove?.side==='red'&&s.lastMove.turn===s.turn-1?s.turn-1:s?.turn;
  const event=s?.lastPlayerCombat??(s?.lastMove?.side==='blue'&&s.lastMove.combat?s.lastMove:null);
  return event?.combat&&event.turn===round?event:null;
 }

@@ -2,7 +2,7 @@
 Strategisches Singleplayer-Lernspiel, inspiriert von Stratego. Der frühere Gildenaufbau ist im Branch `archive/memento-guild` archiviert.
  
 ## Aktueller Stand
-Hauptmenü, Account, Fragenpakete, Fortschritt, Einstellungen und eigenständige Karteikartenübung. Phase 01: mobile Stratego-Schlacht gegen einen einfachen regelbasierten Gegner, Lernkarten pro Zug und fünf taktische Fähigkeiten. Verbesserte KI und Kampagne folgen.
+Hauptmenü, Account, Fragenpakete, Fortschritt, Einstellungen und eigenständige Karteikartenübung. Phase 01: mobile Stratego-Schlacht gegen einen einfachen regelbasierten Gegner, eine Lernkarte alle drei eigenen Züge und fünf taktische Fähigkeiten. Verbesserte KI und Kampagne folgen.
 Bestehende Cloud-Accounts, Fragenpakete, Lernfortschritte und alte Gildendaten bleiben erhalten. Keine Datenbankmigration erforderlich. Die Übung schreibt ausschließlich den Lernfortschritt, Fragenpaketauswahl ausschließlich die aktiven Paket-IDs.
 
 ## Entwicklung
