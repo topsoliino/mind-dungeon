@@ -11,7 +11,7 @@ export function buildCampaign(pack,cards){
  }return stages;
 }
 export function pathStatus(stages,progress={}){let open=true;return stages.map(stage=>{const record=progress.adventure?.completed?.[stage.id];const complete=!!record;const unlocked=open||complete;open=open&&complete;return {...stage,complete,unlocked,record}})}
-export function battleRules(n){const target=Math.min(5,Math.max(1,n-2));return {target,playerMax:3,bossMax:target,limit:Math.min(n,target+2)}}
+export function battleRules(n){const target=Math.min(5,Math.max(1,n-2));return {target,playerMax:Math.min(3,n-target+1),bossMax:target,limit:Math.min(n,target+2)}}
 export function startAdventure(progress,stage,stages,now=Date.now(),random=Math.random,id=String(now)+'-'+Math.random()){
  if(progress.adventure?.active?.status==='running')throw Error('Setze zuerst dein laufendes Abenteuer fort oder beende es.');
  const allowed=pathStatus(stages,progress).find(x=>x.id===stage.id);if(!allowed?.unlocked)throw Error('Dieser Abschnitt ist noch gesperrt.');
