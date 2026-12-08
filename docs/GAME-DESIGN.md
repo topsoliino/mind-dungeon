@@ -9,3 +9,5 @@ Neue Partien: geschützte Flagge in hinteren Reihen, Bombenring und mobile Front
 
 ## Phase 04.5/04.6 – Painted War Table
 Verbindliche Art Direction: docs/STYLEGUIDE.md; mobile UI, prozedurale Aquarelltexturen und illustrierte SVG-Einheiten. Regeln und Raster unverändert.
+
+Gegnerzüge sind vor der nächsten Lernkarte sichtbar: animierte Bewegung, Herkunft/Ziel und bei Kampf beide öffentlich gewordenen Ränge mit Ergebnis. Der Spieler öffnet die nächste Karte per Tap; erst dann startet die Antwortzeit. Alte Spielstände ohne letzten Zug bleiben kompatibel.

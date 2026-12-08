@@ -1,0 +1,4 @@
+// Public move presentation; no access to unrevealed ranks.
+export function shouldReviewEnemy(s,acknowledgedTurn=null){return s?.phase==='quiz'&&s.lastMove?.side==='red'&&s.lastMove.turn===s.turn-1&&s.lastMove.turn!==acknowledgedTurn}
+export function moveSummary(event,types){if(!event)return '';const label=event.side==='red'?'Gegner':'Du';const c=event.combat;if(!c)return label+(event.retreat?' zieht nach deinem Rückzug.':' bewegt eine Figur.');const result={attacker:'Angreifer gewinnt',defender:'Verteidiger gewinnt',both:'Beide Figuren fallen'}[c.outcome];return label+': '+types[c.attacker].name+' gegen '+types[c.defender].name+' · '+result}
+export function motionDuration(from,to,reduced=false){if(reduced)return 0;const dist=Math.abs(from%10-to%10)+Math.abs(Math.floor(from/10)-Math.floor(to/10));return Math.min(800,320+dist*75)}

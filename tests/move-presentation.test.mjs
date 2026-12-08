@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as E from '../src/strategy/engine.mjs';import {shouldReviewEnemy,moveSummary,motionDuration} from '../src/strategy/presentation.mjs';
+const p=(id,side,rank,pos,known=false)=>({id,side,rank,pos,known,moved:false,hint:null});
+const s=(pieces)=>({...E.newBattle(42),pieces,phase:'enemy'});
+test('enemy quiet movement records origin and destination but not rank',()=>{const n=E.enemyTurn(s([p('r','red','5',40),p('b','blue','F',99),p('c','blue','2',90)]));assert.equal(n.lastMove.side,'red');assert.equal(n.lastMove.from,40);assert.equal(n.lastMove.combat,null);assert.equal(Object.hasOwn(n.lastMove,'rank'),false);assert.equal(shouldReviewEnemy(n),true);assert.equal(shouldReviewEnemy(n,n.lastMove.turn),false)});
+test('enemy combat records both publicly revealed ranks including captured attacker',()=>{const n=E.enemyTurn(s([p('r','red','5',40),p('b','blue','4',50,true),p('c','blue','2',90)]));assert.equal(n.lastMove.to,50);assert.deepEqual(n.lastMove.combat,{attacker:'5',defender:'4',outcome:'attacker'});assert.ok(moveSummary(n.lastMove,E.TYPES).includes('Angreifer gewinnt'))});
+test('review does not open on initial or ended turns',()=>{assert.equal(shouldReviewEnemy(E.start(E.newBattle(1))),false);assert.equal(shouldReviewEnemy({phase:'ended',turn:2,lastMove:{side:'red',turn:1}}),false)});
+test('animation duration bounded and respects reduced motion',()=>{assert.equal(motionDuration(0,90,true),0);assert.ok(motionDuration(0,90)<=800);assert.ok(motionDuration(0,10)>0)});
