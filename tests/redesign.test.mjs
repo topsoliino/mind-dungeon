@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {auditEntries} from '../src/visual-audit-model.mjs';
-import {redesignEntries,REDESIGN_CANDIDATES,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair} from '../src/redesign-model.mjs';
+import {redesignEntries,REDESIGN_CANDIDATES,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from '../src/redesign-model.mjs';
 test('every active audit type appears once; candidate count is not inflated by concepts',()=>{
  const rows=redesignEntries(auditEntries());assert.equal(rows.length,new Set(rows.map(e=>e.type)).size);
  assert.equal(rows.filter(e=>e.group==='redesign').length,7);assert.equal(rows.filter(e=>e.group==='adjust').length,12);assert.equal(rows.filter(e=>e.group==='reference').length,5);assert.equal(rows.filter(e=>e.group==='new').length,2);
@@ -26,4 +26,15 @@ test('04.2b only counts a complete versioned candidate pair',()=>{
  const rows=redesignEntries(auditEntries(),{steinvorkommen:true});
  assert.equal(rows.filter(e=>matchesFilter(e,'stone')).length,1);
  assert.equal(rows.find(e=>e.type==='steinvorkommen').candidate,c);
+});
+
+test('04.2c accepts exactly one native versioned clay candidate, without tool state',()=>{
+ const c=REDESIGN_PENDING.quelleZ,sz={width:1536,height:1024};
+ assert.deepEqual(requiredCandidatePaths(c),[c.path]);assert.equal(candidatePath(c,'tool'),null);
+ assert.equal(readyPair(c,{}),false);assert.equal(readyPair(c,{[c.path]:{width:1024,height:1024}}),false);
+ assert.equal(readyPair(c,{[c.path]:sz}),true);
+ assert.equal(redesignEntries(auditEntries()).find(e=>e.type==='quelleZ').candidate,null);
+ const rows=redesignEntries(auditEntries(),{quelleZ:true});assert.equal(rows.filter(e=>matchesFilter(e,'clay')).length,1);
+ assert.equal(rows.find(e=>e.type==='quelleZ').candidate,c);
+ assert.equal(requiredCandidatePaths(REDESIGN_PENDING.steinvorkommen).length,2);
 });

@@ -3,12 +3,14 @@ import {INITIAL_AUDIT_REVIEWS} from './visual-audit-initial.mjs?v=1';
 export const REDESIGN_CANDIDATES=Object.freeze({
  urquelle:Object.freeze({path:'redesign/urquelle-v1.webp',version:1,width:1254,height:1254,alpha:true,foot:1232/1254,notes:'Bewachsenes Dach, Seilwinde, Eimer, Wasserüberlauf und üppige Vegetation. Bodenanker, Wasserbewegung und Überlauf in Phase 05/06 neu kalibrieren.'})
 });
-// Pending pairs become candidates only after both versioned files load at their expected dimensions.
+// Pending candidates require every declared versioned file at its expected dimensions.
 export const REDESIGN_PENDING=Object.freeze({
+ quelleZ:Object.freeze({path:'redesign/lehmgrube-v1.webp',version:1,width:1536,height:1024,alpha:true,foot:1009/1024,notes:'04.2c · Terrakottafarbene Erdschichten, Seilzug mit Eimer, feuchter Lehm, Randbewuchs und niedriger organischer Bodenrand. Keine Werkzeugfundvariante. Effektursprung vor Spielintegration neu prüfen.'}),
  steinvorkommen:Object.freeze({path:'redesign/steinvorkommen-v1.webp',toolPath:'redesign/steinvorkommen-v1-fund.webp',version:1,width:1536,height:1024,alpha:true,foot:1021/1024,notes:'04.2b · Native Aquarellillustration, organischer Bodenrand; integrierte Spitzhacke mit lokalem Kontaktschatten. Verlustfreie, pixelgleiche Basis außerhalb des Werkzeugbereichs. Animationsursprünge und Hotspot vor Spielintegration neu prüfen.'})
 });
 export function candidatePath(c,mode='base'){return mode==='tool'?(c.toolPath??null):c.path}
-export function readyPair(c,sizes){return [c.path,c.toolPath].every(path=>!!path&&sizes[path]?.width===c.width&&sizes[path]?.height===c.height)}
+export function requiredCandidatePaths(c){return c.toolPath?[c.path,c.toolPath]:[c.path]}
+export function readyPair(c,sizes){return requiredCandidatePaths(c).every(path=>!!path&&sizes[path]?.width===c.width&&sizes[path]?.height===c.height)}
 export const NATURE_PHASE=Object.freeze({
  gehoelz:Object.freeze({tool:'Säge',brief:'Botanische Referenz erhalten: alte Eiche, Birke, Nadelbaum, Wurzeln, Pilze und Farn; nativer HD-Master mit niedrigem organischem Bodenrand. Windmaske neu abstimmen.'}),
  steinvorkommen:Object.freeze({tool:'Spitzhacke',brief:'Gezielte Motivkorrektur: gestaffelte Feldsteine, moosige Fugen, kühle Graulasuren und Geröll. Kein Stollen; keine Verwechslung mit Kupfermine.'}),
@@ -26,4 +28,4 @@ export function candidateLayout(c,bottom=47,maxWidth=120,maxHeight=118){
  return {x:-width/2,y:bottom-c.foot*height,width,height};
 }
 export function normalizeDecision(raw){return ['open','approved','revise'].includes(raw)?raw:'open'}
-export function matchesFilter(entry,filter){return filter==='all'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}
+export function matchesFilter(entry,filter){return filter==='all'||filter==='stone'&&entry.type==='steinvorkommen'||filter==='clay'&&entry.type==='quelleZ'||filter==='nature'&&Object.hasOwn(NATURE_PHASE,entry.type)||filter==='candidate'&&!!entry.candidate||filter===entry.group}
