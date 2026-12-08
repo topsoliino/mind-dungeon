@@ -2,7 +2,7 @@ import {auditEntries} from './visual-audit-model.mjs?v=1';
 import {gameSourceArt,gameFarmArt,createGameSource,createGameFarm} from './entity-art.mjs?v=152';
 import {boardArtLayout,BOARD_ART} from './board-camera.mjs?v=149';
 import {createToolScene,setToolPainting} from './tool-scenes.mjs?v=145';
-import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=5';
+import {redesignEntries,GROUPS,candidateLayout,normalizeDecision,matchesFilter,NATURE_PHASE,REDESIGN_PENDING,candidatePath,readyPair,requiredCandidatePaths} from './redesign-model.mjs?v=6';
 const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id),KEY='memento.redesign-review.v1';
 function svg(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!=null)n.textContent=text;return n}
 function dom(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
@@ -75,7 +75,7 @@ function render(){
   const pair=dom('div',null,'redesign-pair');for(const isNew of [false,true]){const fig=dom('figure');fig.append(thumb(e,isNew),dom('figcaption',isNew?(localPreviews.has(localKey(e.type,localModes.get(e.type)??'base'))?'Lokale Vorschau':'Neuer Kandidat'):'Bisherige Spielgrafik'));pair.append(fig)}card.append(pair);
   card.append(dom('p',e.brief,'redesign-brief'));
   if(Object.hasOwn(NATURE_PHASE,e.type))card.append(localControls(e));
-  if(REDESIGN_PENDING[e.type]&&!e.candidate){const pending=REDESIGN_PENDING[e.type];card.append(dom('p',pending.toolPath?'HD-Paar vorbereitet · Veröffentlichung ausstehend. Die beiden versionierten WebP-Dateien müssen auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.':'HD-Einzelentwurf vorbereitet · Veröffentlichung ausstehend. Die versionierte WebP-Datei muss auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.','redesign-meta'));}
+  if(REDESIGN_PENDING[e.type]&&!e.candidate){const pending=REDESIGN_PENDING[e.type];card.append(dom('p',pending.toolPath?'HD-Paar ausstehend · Veröffentlichung erst nach Qualitätsprüfung. Die beiden versionierten WebP-Dateien müssen auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.':'HD-Einzelentwurf vorbereitet · Veröffentlichung ausstehend. Die versionierte WebP-Datei muss auf GitHub vorliegen. Lokale Vorschau ist bereits möglich.','redesign-meta'));}
   if(e.candidate){const c=e.candidate,path=candidatePath(c,localModes.get(e.type)??'base');card.append(dom('p',c.width+' × '+c.height+' px · '+(c.alpha?'Alpha vorhanden':'Alpha offen')+' · '+c.notes,'redesign-meta'));
    if(path){const link=dom('a','HD-Kandidat in Originalgröße öffnen');link.href=imageUrl(path);link.target='_blank';link.rel='noopener';card.append(link)}
    const form=dom('form',null,'redesign-review'),label=dom('label','Stilbewertung (lokal)'),select=dom('select');for(const [v,t] of [['open','Offen'],['approved','Stilistisch freigegeben'],['revise','Weiter überarbeiten']]){const o=dom('option',t);o.value=v;select.append(o)}select.value=normalizeDecision(reviews[e.type]?.decision);label.append(select);const noteLabel=dom('label','Notizen'),notes=dom('textarea');notes.rows=2;notes.value=typeof reviews[e.type]?.notes==='string'?reviews[e.type].notes:'';noteLabel.append(notes);const button=dom('button','Stilbewertung speichern');button.type='submit';form.append(label,noteLabel,button);form.onsubmit=event=>{event.preventDefault();reviews[e.type]={decision:normalizeDecision(select.value),notes:notes.value};save();render()};card.append(form)
@@ -84,7 +84,7 @@ function render(){
  if(!frag.childNodes.length)frag.append(dom('p','Keine Entität in diesem Filter.'));$('redesign-list').replaceChildren(frag);
 }
 for(const id of ['redesign-filter','redesign-bg','redesign-scale','redesign-anchor'])$(id).addEventListener('change',render);
-const phaseFilter={'04.2a':'forest','04.2b':'stone','04.2c':'clay'}[new URLSearchParams(location.search).get('phase')];
+const phaseFilter={'04.2a':'forest','04.2b':'stone','04.2c':'clay','04.2d':'crystal'}[new URLSearchParams(location.search).get('phase')];
 if(phaseFilter)$('redesign-filter').value=phaseFilter;
 render();
 // Do not count incomplete uploads as reviewable candidates.
