@@ -12,3 +12,6 @@ Duolingo-inspirierte Interaktionssprache, eigenständige Identität. Keine kopie
 ## Navigation und Lernflow
 Unten dauerhaft Lernen / Karten / Statistik, Konto über Kopfbereich. Abenteuer und Liga erst zeigen, wenn nutzbar. Lernsession fokussiert: Fortschrittsanzeige, Frage, Antwort, Prüfen, Lösung/Erklärung, Ampelbewertung, nächste Karte. Markieren und Bearbeiten von der Karte erreichbar. Kein automatischer Wechsel vor Feedback. Fehlermeldungen klar und retry-fähig. Keine künstlichen Fortschrittswerte oder Platzhalter als echte Funktionen.
 Maskottchen später eigene Silhouetten und freundliche Reaktionen; Fehler sind Lerngelegenheiten, nie Beschämung. Bosskämpfe nur optional.
+
+## Prüfung und Kurztext
+Prüfung: neutraler Timer, Fortschritt, Vor/Zurück, Abgabe mit Bestätigung. Keine Richtig/Falsch-Signale bis zur Abgabe. Ergebnis mit Punktzahl, Themenaufschlüsselung, individuellen Lösungen und Kennzeichnung manueller Bewertung. Kurztexte: Musterlösung, Kriterien-Checkboxen, Suchhinweise klar als unverbindlich kennzeichnen; keine automatische semantische Bewertung ohne echten KI-Dienst. Statistiken: echte Daten, fehlende historische Tagesdaten nicht als Null interpretieren. Pawlow bleibt App-Icon.

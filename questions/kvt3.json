@@ -1151,6 +1151,150 @@
         "alt": "Vorlesungsausschnitt zur zweiten und dritten Phase der Imagery Rescripting and Reprocessing Therapy.",
         "caption": "KVT III · Folie 19 · Vorlesungsausschnitt"
       }
+    },
+    {
+      "id": "kvt3-kurztext-01",
+      "difficulty": 3,
+      "type": "short-text",
+      "prompt": "Erkläre Mowrers Zwei-Faktoren-Theorie in zwei bis vier Sätzen.",
+      "modelAnswer": "Angst wird durch klassische Konditionierung erworben: Ein vormals neutraler Reiz wird mit einem aversiven Ereignis gekoppelt. Vermeidung wird operant aufrechterhalten, weil sie kurzfristig Angst reduziert und dadurch negativ verstärkt wird.",
+      "criteria": [
+        {
+          "label": "Angsterwerb durch klassische Konditionierung",
+          "keywords": [
+            "klassische konditionierung",
+            "klassisch konditioniert"
+          ]
+        },
+        {
+          "label": "Kopplung eines neutralen Reizes mit einem aversiven Ereignis",
+          "keywords": [
+            "kopplung",
+            "neutraler reiz"
+          ]
+        },
+        {
+          "label": "Aufrechterhaltung durch operante Konditionierung",
+          "keywords": [
+            "operante konditionierung",
+            "operant"
+          ]
+        },
+        {
+          "label": "Negative Verstärkung durch kurzfristige Angstreduktion",
+          "keywords": [
+            "negative verstärkung",
+            "angstreduktion"
+          ]
+        }
+      ],
+      "explanation": "Die Reduktion eines unangenehmen Zustands verstärkt operant das Vermeidungsverhalten.",
+      "source": {
+        "document": "04_KVT_3_SKRIPT.pdf",
+        "page": 9
+      },
+      "categoryId": "lernen",
+      "subcategoryId": "mowrer"
+    },
+    {
+      "id": "kvt3-kurztext-02",
+      "difficulty": 3,
+      "type": "short-text",
+      "prompt": "Beschreibe Exposition mit Reaktionsverhinderung am Beispiel eines Reinigungszwangs.",
+      "modelAnswer": "Die Person setzt sich gezielt einem auslösenden Reiz aus und unterlässt die gewohnte Reinigung beziehungsweise Neutralisierung.",
+      "criteria": [
+        {
+          "label": "Gezielte Konfrontation mit dem auslösenden Reiz",
+          "keywords": [
+            "konfrontation",
+            "exposition"
+          ]
+        },
+        {
+          "label": "Unterlassen des gewohnten Reinigungsrituals beziehungsweise der Neutralisierung",
+          "keywords": [
+            "reinigung",
+            "neutralisierung",
+            "ritual"
+          ]
+        }
+      ],
+      "explanation": "Die Person setzt sich dem Reiz aus und verzichtet dabei auf die gewohnte Neutralisierung durch Reinigung.",
+      "source": {
+        "document": "04_KVT_3_SKRIPT.pdf",
+        "page": 15
+      },
+      "categoryId": "zwang",
+      "subcategoryId": "reaktionsverhinderung"
+    },
+    {
+      "id": "kvt3-kurztext-03",
+      "difficulty": 3,
+      "type": "short-text",
+      "prompt": "Unterscheide Exposition in vivo und in sensu.",
+      "modelAnswer": "In vivo findet die Konfrontation in der realen Situation statt. In sensu stellt sich die Person die gefürchtete Situation vor.",
+      "criteria": [
+        {
+          "label": "In vivo: reale Situation",
+          "keywords": [
+            "real",
+            "wirklichkeit",
+            "tatsächlich"
+          ]
+        },
+        {
+          "label": "In sensu: Vorstellung",
+          "keywords": [
+            "vorstellung",
+            "imaginativ"
+          ]
+        }
+      ],
+      "explanation": "In vivo bedeutet Konfrontation in einer realen Situation.",
+      "source": {
+        "document": "04_KVT_3_SKRIPT.pdf",
+        "page": 3
+      },
+      "categoryId": "grundlagen",
+      "subcategoryId": "grundlagen"
+    },
+    {
+      "id": "kvt3-kurztext-04",
+      "difficulty": 3,
+      "type": "short-text",
+      "prompt": "Warum kann Vermeidung Angst langfristig aufrechterhalten?",
+      "modelAnswer": "Vermeidung reduziert kurzfristig die Angst. Durch diese negative Verstärkung steigt die Wahrscheinlichkeit zukünftiger Vermeidung; dadurch bleibt das Vermeidungsverhalten bestehen.",
+      "criteria": [
+        {
+          "label": "Kurzfristige Abnahme der Angst",
+          "keywords": [
+            "angstreduktion",
+            "kurzfristig",
+            "angst sinkt"
+          ]
+        },
+        {
+          "label": "Negative Verstärkung",
+          "keywords": [
+            "negative verstärkung"
+          ]
+        },
+        {
+          "label": "Vermeidung wird wahrscheinlicher beziehungsweise bleibt bestehen",
+          "keywords": [
+            "wahrscheinlicher",
+            "aufrechterhalten",
+            "bestehen"
+          ]
+        }
+      ],
+      "explanation": "Die kurzfristige Angstreduktion nach Vermeidung stabilisiert das Verhalten.",
+      "source": {
+        "document": "04_KVT_3_SKRIPT.pdf",
+        "page": 9
+      },
+      "categoryId": "lernen",
+      "subcategoryId": "mowrer"
     }
   ],
   "categories": [

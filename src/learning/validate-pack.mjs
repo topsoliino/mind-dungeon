@@ -81,6 +81,9 @@
    if(q.type==='free-text'&&Array.isArray(q.answers)&&q.answers.length&&q.answers.every(nonempty)){
     return {...question,answers:q.answers};
    }
+   if(q.type==='short-text'&&nonempty(q.modelAnswer)&&Array.isArray(q.criteria)&&q.criteria.length>=1&&q.criteria.length<=10&&q.criteria.every(c=>nonempty(c?.label)&&(c.keywords==null||Array.isArray(c.keywords)&&c.keywords.every(nonempty)))){
+    return {...question,modelAnswer:q.modelAnswer.trim(),criteria:q.criteria.map(c=>({label:c.label.trim(),keywords:(c.keywords??[]).map(k=>k.trim())}))};
+   }
    throw Error('Frage '+(i+1)+' hat ungültige Antwortoptionen.');
   });
   // A title may change with a revision. The pack ID keeps its trophy and run.

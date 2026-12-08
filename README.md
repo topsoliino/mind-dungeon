@@ -3,7 +3,7 @@ Mobile-first Lernapp für Psychologie, installierbar als Progressive Web App (PW
 
 ## Produkt und Roadmap
 - Phase 1: Konto, bestehende JSON-Fragenpakete und Bilder, Themenwahl, Lernampel mit zeitbasierter Wiederholung, Markieren/Bearbeiten, markierte Karten, einfache Statistik, PWA.
-- Phase 2: konfigurierbare Prüfungssimulation, offene Kurztexte und Audio mit Transkription und kriteriumsbasierter KI-Bewertung; manuelle Korrektur.
+- Phase 2: konfigurierbare Prüfungssimulation, offene Kurztexte mit Musterlösung, Kriterien und manuell bestätigten Teilpunkten; detaillierte Statistik. Semantische KI-Bewertung als spätere optionale Integration (API-Zugang fehlt). Keine Audioaufgaben.
 - Phase 3: Wochenliga nach sinnvoll bearbeiteten Karten, Lernziele, Streaks, emotionale eigene Maskottchen.
 - Phase 4: optionaler Lernpfad mit Checkpoints und Bossen: richtig = Boss verliert LP, falsch = Spieler verliert LP; kein Verlust des Lernfortschritts.
 Alle Modi teilen dieselbe Kartenidentität und Lernhistorie.
@@ -17,3 +17,6 @@ Live-Ziel: https://topsoliino.github.io/mind-dungeon/beta/
 ## Entwicklung
 Vor jeder UI-Arbeit [Styleguide](docs/STYLEGUIDE.md) lesen. [AGENTS.md](AGENTS.md) ist verbindlich.
 Archiv: [Stand vor Lernapp](https://github.com/topsoliino/mind-dungeon/tree/archive/pre-learning-app-2026-12-08). Historische Spielmodule nicht in der neuen App laden. 
+
+## Phase 2 – Prüfungen und Textaufgaben
+Prüfungen: mehrere Themen, Formate, Anzahl, optionales Zeitlimit; einmalige zufällige Auswahl, keine Lösungen vor Abgabe, überspringbare Fragen, Auswertung und Teilpunkte nach Abgabe. Prüfungsantworten werden erst nach bewerteter Abgabe einmalig in den Lernfortschritt übernommen; unbeantwortete Karten zählen als 0 Prüfungspunkte, verändern aber die Ampel nicht. Eine laufende Prüfung ist im aktuellen Tab flüchtig. Kurztext (`short-text`) enthält `modelAnswer` und `criteria` (Array aus `{label,keywords}`; Keywords optional und nur Suchhinweise). Eigene Kriterien werden manuell bestätigt, keine vorgetäuschte KI. Tagesstatistiken beginnen mit Phase 2; ältere Gesamtwerte bleiben erhalten. Keine neuen Cloud-Tabellen.

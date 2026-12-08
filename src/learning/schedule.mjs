@@ -1,5 +1,6 @@
 import {questionKey,recordAnswer} from './review.mjs';
 export const DAY=86400000;
+export function dayKey(now=Date.now()){const d=new Date(now);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 export const LABELS={new:'Neu',red:'Unsicher',yellow:'In Arbeit',green:'Gefestigt'};
 export function cardsFor(packs,progress={}){
  return packs.flatMap(p=>p.questions.map(q=>{const key=questionKey(p.packId,q.id);return {key,packId:p.packId,packTitle:p.title,q:{...q,...progress.cardEdits?.[key]}}}));
@@ -19,6 +20,7 @@ export function reviewCard(progress,key,correct,rating,now=Date.now()){
  const streak=effective==='green'&&correct?(old.rating==='green'?(old.streak??0):0)+1:0;
  const interval=effective==='red'?0:effective==='yellow'?1:Math.min(60,3*2**Math.min(5,streak-1));
  next.review[key]={...old,...next.review[key],streak,intervalDays:interval,dueAt:now+(effective==='red'?600000:interval*DAY),lastReviewedAt:now};
+ const day=dayKey(now),stats=next.dailyLearning??{},entry=stats[day]??{};next.dailyLearning={...stats,[day]:{answered:(entry.answered??0)+1,correct:(entry.correct??0)+(correct?1:0)}};next.dailyTrackingSince=next.dailyTrackingSince??day;
  return next;
 }
 export function markCard(progress,key){const p={...progress,markedCards:{...progress.markedCards}};if(p.markedCards[key])delete p.markedCards[key];else p.markedCards[key]=true;return p}
