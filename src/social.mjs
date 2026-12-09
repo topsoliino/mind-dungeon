@@ -24,7 +24,7 @@ export class Social{
  accept(id){return this.change('memento_friends',eq('id',id),{accepted:true})}
  unfriend(id){return this.remove('memento_friends',eq('id',id))}
  async messages(id,before=null,after=null){const cursor=after??before;return this.cloud.rpc('memento_read',{resource:'chat',ref:id,cursor_at:cursor?.created_at??null,cursor_id:cursor?.id??null,after_cursor:!!after})}
- send(id,body){body=String(body).trim();if(!body||body.length>2000)throw Error('Nachricht muss 1–2000 Zeichen enthalten.');return this.write('memento_messages',{sender:this.id,recipient:id,body})}
+ send(id,body){body=String(body).trim();if(!body||body.length>2000)throw Error('Nachricht muss 1–2000 Zeichen enthalten.');return this.cloud.rest('memento_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({sender:this.id,recipient:id,body})})}
  catalog(){return this.read('memento_pack_catalog','order=title.asc')}
  async ownPacks(){return (await this.cloud.getPacks()).filter(x=>x.data&&isShareable(x.pack_id))}
  publish(p){return this.write('memento_pack_catalog',{owner:this.id,pack_id:p.pack_id,title:p.data.title,card_count:p.data.questions.length})}
