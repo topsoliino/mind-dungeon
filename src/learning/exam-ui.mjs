@@ -37,7 +37,7 @@ export function createExamUI({app,el,button,field,input,area,title,notify,show,a
    app.append(d)
   }
   app.append(el('h2','Ergebnis nach Themen'));for(const t of r.topics)app.append(append(panel(),el('h3',t.title),el('p',t.points+' / '+t.max+' Punkte')));
-  if(!e.saved){const save=button('Ergebnis & Lernfortschritt speichern',()=>action(async()=>{await persist(commitResult(progress(),e));e.saved=true;notify('Prüfung gespeichert.')}),'primary');save.id='save-exam';save.disabled=!!r.pending;app.append(save)}app.append(button(e.saved?'Zur Übersicht':'Ohne Speichern verlassen',()=>{if(leave())show('home')},'block'))
+  if(!e.saved){const save=button('Ergebnis & Lernfortschritt speichern',()=>action(async()=>{const before=progress(),next=commitResult(before,e),submissions=next===before?[]:r.rows.filter(x=>x.answered).map(x=>({key:x.card.key,answer:x.value}));const ranked=await persist(next,submissions);e.saved=true;notify('Prüfung gespeichert. '+ranked+' / '+submissions.length+' Antworten für die Liga gewertet.')}),'primary');save.id='save-exam';save.disabled=!!r.pending;app.append(save)}app.append(button(e.saved?'Zur Übersicht':'Ohne Speichern verlassen',()=>{if(leave())show('home')},'block'))
  }
  return {setup,render(){stop();if(!exam){show('exam-setup');return}if(exam.finishedAt===null)running();else result()},leave,abandon,hasActive:()=>!!exam&&!exam.saved}
 }

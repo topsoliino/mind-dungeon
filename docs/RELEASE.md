@@ -1,15 +1,15 @@
 # Memento – Beta-Freigabe
-## Registrierung
-Der PostgreSQL-Hook public.memento_before_signup(event jsonb) ist installiert, aber nicht automatisch aktiv. Bestehende Logins bleiben unberührt. In Supabase SQL Editor einen befristeten Code erzeugen (nicht in Git speichern):
+## Registrierung – geschlossene Beta
+Die Datenbank erzwingt Einladungen durch einen BEFORE INSERT-Trigger auf auth.users. Bestehende Konten sind nicht betroffen. Keine Aktivierung des Auth-Hooks nötig; falls der frühere Hook aktiv war, prüft er nur noch vorab, der Trigger verbraucht atomar. Neue Einmalcodes ausschließlich im SQL Editor erzeugen; keine Codes in Git, öffentliche Logs oder Konfigurationsdateien:
 ```sql
 with new_code as (select gen_random_uuid()::text as code),
 inserted as (
  insert into memento_release_private.invites(code_hash,remaining,expires_at)
- select encode(sha256(convert_to(code,'UTF8')),'hex'),20,now()+interval '14 days' from new_code returning remaining
+ select encode(sha256(convert_to(code,'UTF8')),'hex'),1,now()+interval '14 days' from new_code returning remaining
 )
 select code, remaining from new_code cross join inserted;
 ```
-Danach Authentication → Hooks → Before User Created → Postgres-Funktion public.memento_before_signup aktivieren. Mit frischem Testkonto gültigen und ungültigen Code prüfen. Code hat begrenzte Verwendungen, wird nicht im Repository gespeichert. Hook kann bei abgebrochener Registrierung bereits einen Platz verbrauchen; neue Codes lassen sich erzeugen. Das Eingabefeld ist vorhanden, aber ohne aktivierten Hook gibt es KEINE echte Einladungsbeschränkung. Standard-SMTP ist für einen öffentlichen Beta-Test nicht ausreichend; eigenen SMTP-Anbieter konfigurieren und Bestätigungsmails testen.
+Pro Person einen Code ausgeben. Die Datenbank speichert nur den Hash. Ein Code ist nach erfolgreichem Anlegen des Kontos verbraucht (auch vor E-Mail-Bestätigung). Teste echte Registrierung/E-Mail; bei Ablehnung kann Supabase eine generische Datenbankfehlermeldung liefern. Standard-SMTP ist weiterhin ein eigener Engpass. Für Missbrauch über Auth-Endpoints CAPTCHA und Auth-Ratenlimits im Dashboard konfigurieren.
 ## Daten/Datenschutz
 Verantwortlicher, Kontakt, Rechtsgrundlage, Speicherdauer, Auftragsverarbeitung, Rechte und öffentlich erreichbare Datenschutzerklärung vor Freigabe vervollständigen. Prüfen, ob Lehrmaterialien geteilt werden dürfen. Nur eigene oder freigegebene Materialien verwenden. Konto-Löschfunktion ist vorhanden. Keine persönlichen Gesundheitsdaten oder vertraulichen Fälle als Karten hochladen.
 ## Lasttests und Monitoring
@@ -19,3 +19,6 @@ Frontend-Commit zurückrollen; additive DB-Funktionen und Versionen bleiben rüc
 
 ## Passwortschutz und Datenschutz
 Supabase Leaked Password Protection ist Pro+; keine Tarifänderung erfolgt. Memento prüft neue Passwörter in der Weboberfläche gegen Pwned Passwords. Dies kann direkte Auth-API-Registrierungen nicht verhindern. Vor öffentlicher Freigabe Auth → Password Security serverseitig Mindestlänge (12) und bei Pro Leaked Password Protection aktivieren. Vorläufige privacy.html enthält tatsächliche Funktionen und Dienstleister, ist aber keine fertige rechtliche Freigabe. Betreibername, Anschrift, Datenschutzkontakt, konkrete Fristen, DPA/Transfergarantien und Rechtsgrundlagen vervollständigen. Live-Registrierung mit eigener SMTP-Konfiguration testen.
+
+## Sicherheitslimits
+Die Liga zählt akzeptierte Antwort-Events statt clientseitiger Statistik. Limits und Downloadbudgets siehe README. Bei Ausschöpfung bleiben gespeicherte Daten erhalten. Supabase Usage kontrollieren; das selbst berechnete Budget ist kein Provider-Hardcap. Externe Bot-/DDoS-Abwehr vor dem gesamten Data/Auth-API-Gateway wäre zusätzliche Infrastruktur. Vor Ausweitung der Beta echte Lasttests in Staging. Bestehende App-Installationen aktualisieren.

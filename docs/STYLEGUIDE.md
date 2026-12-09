@@ -40,3 +40,5 @@ Konto: kompakte Datennutzungserklärung, lokaler Cache löschbar, irreversible K
 
 ## Onboarding
 Fünf kurze, überspringbare Tutorialseiten mit Pawlow, klaren Fortschrittsanzeigen und unverbindlicher Beispielkarte. Registrierung getrennt von Login; Name, E-Mail, Passwortbestätigung, optionaler Avatar/Foto vor Absenden. Passwortanzeige umschaltbar, Datenschutz vor Registrierung erreichbar. Bestehende Konten nicht zu Neuregistrierung zwingen.
+
+Geschlossene Beta: Einladungscode Pflichtfeld, keine Einladungscodes im Frontend. Liga zeigt serverseitig gewertete Karten, nicht den persönlichen Wochenzähler. Bei ausgeschöpftem Zeit-/Tagesbudget keine Lernantwort verwerfen; Unterschied transparent anzeigen.
