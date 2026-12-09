@@ -55,3 +55,5 @@ Pawlow hüpft und zwinkert, ruhige grüne Lichtfläche, Text „Schön, dass du 
 Ordner: native Details mit sichtbaren Hinzufügen-Aktionen und stabilen Öffnungszuständen beim Speichern. Keine Namenseingabe über window.prompt; inline Formulare mit Abbrechen, Fehlermeldung und 44px-Touchzielen. Veranstaltung zeigt direkt Paket hinzufügen und Import in diesen Ordner. Bestehende Ordnerzuordnung erst nach bestätigter Aktion ändern.
 
 Betreiberbereich: kompakte Auslastungswerte mit Zeitstempel; kontrolliertes App-Budget nicht als offizieller Providerverbrauch ausgeben. Keine automatischen Monitoring-Downloads bei jedem Lernvorgang. Updates nicht mitten in der Lerneinheit erzwingen.
+
+Prüfungsmarkierungen: gelbe Kästchen und gelbes Bookmark-Icon, keine Änderung der Lernampel oder Bewertung. Beantwortete markierte Fragen zusätzlich mit Haken; aktuelle Frage separat umrandet. Barrierefreie Statuslabels und Legende. Vor freiwilliger Abgabe klare Bestätigung mit offenen/markierten Fragen, Zeitlimit bleibt verbindlich. Markierungen unmittelbar als persönliche Lesezeichen speichern, ohne Antwortentwürfe zu verlieren.
