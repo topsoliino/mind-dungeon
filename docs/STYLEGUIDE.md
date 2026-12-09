@@ -73,3 +73,5 @@ Rangliste: eigener Freunde-Reiter neben Chats und Freundesliste, keine separate 
 Kontobereich: drei gleichwertige Tabs, Profilansicht ohne Editierfelder, Bearbeiten ausschließlich Profilformular, Einstellungen als kompakte Icon-Zeilen mit aufklappbarem Inhalt. Gruppen bei neuem Einstieg geschlossen, nach Speichern weiter geöffnet. Warnfarben nur für irreversible Aktionen, nicht für gewöhnliche Gruppentitel. Abmelden unter Einstellungen.
 
 Studienkatalog: Status als Icon und Text (registriert = gelber Haken, eingeladen bleibt registriert, angemeldet = grüne Sanduhr, verifiziert = grüner Schild mit Haken). Review zeigt je Karte Frage, Lösung und Quelle, drei klare Aktionen Löschen/Bearbeiten/Geprüft; jede Entscheidung wird gespeichert. Keine automatische Verifikation, Pflicht-Einordnung erst nach vollständiger Prüfung. Rollenverwaltung ausschließlich Admin.
+
+Status nur bei registrierten/angemeldeten/verifizierten Paketen zusätzlich in persönlichen Ordnerzeilen anzeigen; private Pakete nicht mit überflüssigen Badges füllen. Metadaten ohne erneutes Rendern des Ordners nachladen.
