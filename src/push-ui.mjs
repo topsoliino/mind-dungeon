@@ -2,7 +2,7 @@ import {PUSH_KINDS,normalizePushPrefs} from './learning/daily-card.mjs';
 const KEY='memento-push-device-v1';
 const items=[['daily','Frage des Tages','Eine Karte aus deinen aktiven Fragenpaketen.'],['due','Fällige Lernkarten','Erinnerung an bereits gelernte, fällige Wiederholungen.'],['streak','Lernserie','Erinnerung, wenn deine Serie fortgesetzt werden kann.'],['chat','Chatnachrichten','Neue Nachrichten, ohne Nachrichtentext.'],['friends','Freundschaftsanfragen','Anfragen und Bestätigungen.'],['packs','Paketaustausch','Neue Anfragen und Angebote.'],['league','Wochenliga','Beginn einer neuen Woche am Montag.']];
 const rpc=(cloud,operation,args={})=>cloud.rpc('memento_push',{operation,args});
-export const isInstalled=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+export const isInstalled=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const supported=()=>typeof Notification!=='undefined'&&'serviceWorker' in navigator&&'PushManager' in window;
 function local(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
 function store(v){if(v)localStorage.setItem(KEY,JSON.stringify(v));else localStorage.removeItem(KEY)}

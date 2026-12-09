@@ -16,6 +16,13 @@ Deno.serve(async(req)=>{
   let config=await rpc("config");
   if(!config.public_key){const pair=webpush.generateVAPIDKeys();await rpc("init",{public_key:pair.publicKey,private_key:pair.privateKey});config=await rpc("config");}
   if(!config.public_key||!config.private_key)return reply(503,{error:"Key initialization failed"});
+  if(req.headers.get("x-memento-self-test")==="crypto"){
+   const pair=await crypto.subtle.generateKey({name:"ECDH",namedCurve:"P-256"},true,["deriveBits"]);
+   const encode=(v:Uint8Array)=>btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+   const p256dh=encode(new Uint8Array(await crypto.subtle.exportKey("raw",pair.publicKey))),auth=encode(crypto.getRandomValues(new Uint8Array(16)));
+   const details=webpush.generateRequestDetails({endpoint:"https://web.push.apple.com/memento-crypto-self-test",keys:{p256dh,auth}},"Memento encryption test",{TTL:60,vapidDetails:{subject:"https://topsoliino.github.io/mind-dungeon/beta/",publicKey:config.public_key,privateKey:config.private_key},contentEncoding:"aes128gcm"});
+   return reply(200,{encryption:!!details.body&&details.body.length>32,networkSent:false});
+  }
   const jobs=await rpc("claim");let sent=0,failed=0,expired=0;
   async function send(j:any){
    try{
