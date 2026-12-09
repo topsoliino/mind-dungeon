@@ -1,0 +1,5 @@
+export const DEGREES={b180:'Bachelor (180 LP)',b60:'Bachelor (60 LP)',m120:'Allgemeiner Master (120 LP)',k120:'Klinischer Master (120 LP)'};
+export const semesterCount=degree=>degree==='m120'||degree==='k120'?4:6;
+export const MODULE_CODES=Array.from({length:26},(_,i)=>'PB-'+String.fromCharCode(65+i));
+export function validCurriculum(v){return !!v&&Object.hasOwn(DEGREES,v.degree)&&Number.isInteger(Number(v.semester))&&Number(v.semester)>=1&&Number(v.semester)<=semesterCount(v.degree)&&MODULE_CODES.includes(v.module_code)&&['module_name','event_name'].every(k=>typeof v[k]==='string'&&v[k].trim().length>0&&v[k].trim().length<=160)}
+export function catalogTree(rows){const tree=new Map();for(const row of rows){const c=row.curriculum;if(!validCurriculum(c))continue;const path=[DEGREES[c.degree],c.semester+'. Semester',c.module_code+' · '+c.module_name,c.event_name];let map=tree;for(const [i,name] of path.entries()){if(!map.has(name))map.set(name,{children:new Map(),rows:[]});const node=map.get(name);if(i===path.length-1)node.rows.push(row);map=node.children}}return tree}
