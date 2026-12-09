@@ -79,3 +79,5 @@ Status nur bei registrierten/angemeldeten/verifizierten Paketen zusätzlich in p
 Startseite auf drei große, vollständig antippbare Moduskarten reduzieren. Lernen als grüner primärer Einstieg, Abenteuer in ruhigem Violett, Prüfung in Blau; keine verschachtelten Buttons oder Verwaltungsblöcke. Kurze Begrüßung und je ein kurzer Kontext, sonst keine Statistik auf dem Dashboard. Lernfilter und alternative Lernmodi erst im Lernen-Untermenü. Eigene Dark-Mode-Farben mit explizitem Kontrast; Schriftgrößeneinstellung respektieren.
 
 Kompakter Review-Fortschritt direkt in berechtigten Paketzeilen: gelb für studentische, grün für dozierende Prüfung, numerischer Stand und zugänglicher Fortschrittsbalken. Keine Balken bei bereits abgeschlossenen Paketen; 100 % als Freigabe ausstehend kennzeichnen.
+
+Beta-Einladungen als eingeklappte Admin-Gruppe im Rollenreiter. Einmalig angezeigte Codes kopierbar, getrennt von Statusübersicht, Widerruf mit Bestätigung. Keine Codes in Logs, URL oder lokalem Speicher.
