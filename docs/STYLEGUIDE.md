@@ -65,3 +65,5 @@ Ordner-Reduktion: normaler Modus nur Navigation, Bearbeitungsmodus über einen S
 Freunde: kompakte Kontaktzeilen, Tabs statt vertikaler Verwaltungsblöcke; Paketaustausch nur im Kontext eines Kontakts, Freundschaftsanfragen nur bei Bedarf. Anzeige: lokales Theme (System/Hell/Dunkel) und ±2pt Schriftgröße; dunkle grün-neutrale Oberflächen, hellere Status-/Textfarben, farbige Modulhierarchie mit dunkleren Abstufungen, Bilder unverändert. 44px Touchziele bleiben bestehen.
 
 Mitteilungen: zusammenklappbarer Kontobereich, klare freiwillige Kategorien, Uhrzeit und Testfunktion. Nie Berechtigungsdialog beim App-Start. Nur installierte App; Hinweise bei OS-Sperre. Keine privaten Frage-/Chattexte im Sperrbildschirm, keine künstliche Dringlichkeit. Tagesfrage als kleiner eigener Einstieg im Lernen. Laufende Prüfungen nicht durch Push-Navigation unterbrechen.
+
+Kartenpakete: Import-SVG (Pfeil in Ablage) statt Plus und einfaches Zahnrad für Paketeinstellungen. Leere virtuelle Sammelordner ausblenden; „Ohne Ordner“ erst bei mindestens einem losen Paket anzeigen.
