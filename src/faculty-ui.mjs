@@ -1,7 +1,7 @@
 import {DEGREES,semesterCount,MODULE_CODES,validCurriculum} from './learning/catalog-model.mjs';
 import {validatePack} from './learning/validate-pack.mjs';
 import {solutionText} from './learning/exam.mjs';
-import {ROLE_LABELS,STATUS_LABELS,reviewCounts,editedCard,parseIndexList} from './learning/community-model.mjs';
+import {ROLE_LABELS,STATUS_LABELS,reviewCounts,editedCard,parseIndexList,reviewOverviewProgress} from './learning/community-model.mjs';
 import {statusMark} from './community-status.mjs';
 import {icon,iconButton} from './icons.mjs';
 export function createFacultyUI({app,el,button,field,input,area,title,notify,root,cloud,packs,selectedPack=()=>'',progress,isCurrent,show,replacePack}){
@@ -12,8 +12,8 @@ export function createFacultyUI({app,el,button,field,input,area,title,notify,roo
  async function run(fn){if(busy)return;const g=generation;busy=true;const controls=[...app.querySelectorAll('button,input,textarea,select')].filter(n=>!n.disabled);for(const n of controls)n.disabled=true;try{await fn(g)}catch(e){if(valid(g))notify(e.message||'Aktion fehlgeschlagen.',true)}finally{if(valid(g)){busy=false;for(const n of controls)n.disabled=false}}}
  function reload(){view=null;busy=false;render()}
  function sectionHeading(label,sub){const p=panel();p.append(el('h2',label));if(sub)p.append(el('p',sub,'muted'));return p}
- function top(name='Studienkatalog & Prüfung'){app.replaceChildren();const h=el('div',null,'library-header');h.append(el('h1',name),iconButton(button('',()=>{stop();show('account')},'library-icon'),'back','Zum Konto',{only:true}));app.append(h)}
- function line(r){const card=el('article',null,'faculty-item community-item');card.append(el('strong',r.title),statusMark(el,r.stage));return card}
+ function top(name='Studienkatalog & Prüfung'){app.replaceChildren();const h=el('div',null,'library-header');h.append(el('h1',name),iconButton(button('',()=>{if(!busy)render()},'library-icon'),'refresh','Prüfstand aktualisieren',{only:true}),iconButton(button('',()=>{stop();show('account')},'library-icon'),'back','Zum Konto',{only:true}));app.append(h)}
+ function line(r){const card=el('article',null,'faculty-item community-item');card.append(el('strong',r.title),statusMark(el,r.stage));const p=reviewOverviewProgress(r);if(p){const box=el('div',null,'review-overview-progress '+p.phase),head=el('div',null,'review-overview-head'),bar=el('div',null,'progress'),fill=el('span');head.append(el('small',p.label),el('strong',p.done+' / '+p.total));bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',p.label);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(p.total));bar.setAttribute('aria-valuenow',String(p.done));fill.style.width=p.percent+'%';bar.append(fill);box.append(head,bar);if(p.complete)box.append(el('small','Alle Karten geprüft · Freigabe ausstehend'));card.append(box)}return card}
  const work=(label,operation,args,question=null)=>wrap(label,()=>{if(question&&!confirm(question))return;run(async g=>{await rpc(operation,args);if(valid(g)){notify('Gespeichert.');reload()}})});
  async function openReview(id,g){const res=await rpc('open',{id});if(!valid(g))return;view={...res,pack:validatePack(res.pack),checks:res.checks??{},index:0,editing:false,curriculum:res.curriculum??{degree:'',semester:'',module_code:'',module_name:'',event_name:''}};busy=false;paintReview()}
  function claim(r){run(async g=>{await rpc('claim',{id:r.id});await openReview(r.id,g)})}

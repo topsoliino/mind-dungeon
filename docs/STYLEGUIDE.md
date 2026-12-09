@@ -77,3 +77,5 @@ Studienkatalog: Status als Icon und Text (registriert = gelber Haken, eingeladen
 Status nur bei registrierten/angemeldeten/verifizierten Paketen zusätzlich in persönlichen Ordnerzeilen anzeigen; private Pakete nicht mit überflüssigen Badges füllen. Metadaten ohne erneutes Rendern des Ordners nachladen.
 
 Startseite auf drei große, vollständig antippbare Moduskarten reduzieren. Lernen als grüner primärer Einstieg, Abenteuer in ruhigem Violett, Prüfung in Blau; keine verschachtelten Buttons oder Verwaltungsblöcke. Kurze Begrüßung und je ein kurzer Kontext, sonst keine Statistik auf dem Dashboard. Lernfilter und alternative Lernmodi erst im Lernen-Untermenü. Eigene Dark-Mode-Farben mit explizitem Kontrast; Schriftgrößeneinstellung respektieren.
+
+Kompakter Review-Fortschritt direkt in berechtigten Paketzeilen: gelb für studentische, grün für dozierende Prüfung, numerischer Stand und zugänglicher Fortschrittsbalken. Keine Balken bei bereits abgeschlossenen Paketen; 100 % als Freigabe ausstehend kennzeichnen.
