@@ -35,3 +35,5 @@ Einstieg über Lernen, fünf Haupttabs bleiben. Themenpfad als vertikale Route m
 Serpentinenpfad mit gepunkteten geschwungenen Linien, zentralen tastbaren Knoten, knappen Themenlabels und größerem Boss am Ende. Sieben eindeutig unterscheidbare Pastellpaletten und passende lokale Vektordeko (Labor, Antike, Felder, Motivation, Meer, Schemata, Entwicklung). CSS-Lichtverläufe, weiche Schatten und dezenter Puls am nächsten Knoten; keine teuren WebGL-Effekte. Weltwahl bleibt sichtbar, aber gesperrte Abschnitte sind nicht startbar. Kein Einfluss auf die Lerninteraktion; kleine getönte Kampfanzeige, reduzierte Bewegung respektieren.
 
 Aktuelle offene Welt: kompakter Paketwechsel unter dem Weltbanner, aufklappbare Auswahl und klare Warnung; erst nach expliziter Bestätigung neu starten. Abgeschlossene Welten bleiben stabil.
+
+Konto: kompakte Datennutzungserklärung, lokaler Cache löschbar, irreversible Kontolöschung eingeklappt und erst nach Passwortbestätigung und expliziter Warnung. Keine irreführenden Aussagen zur vollständigen Offline-Verfügbarkeit oder Ende-zu-Ende-Verschlüsselung.

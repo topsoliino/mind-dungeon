@@ -1,0 +1,1 @@
+alter table public.memento_league add column photo_version text generated always as (case when photo is not null then md5(photo) end) stored;

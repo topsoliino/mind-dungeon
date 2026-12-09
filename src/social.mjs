@@ -23,7 +23,7 @@ export class Social{
  invite(id){return this.write('memento_friends',{sender:this.id,recipient:id})}
  accept(id){return this.change('memento_friends',eq('id',id),{accepted:true})}
  unfriend(id){return this.remove('memento_friends',eq('id',id))}
- async messages(id,before){const rows=await this.read('memento_messages',pair(this.id,id)+'&order=created_at.desc,id.desc&limit=100'+(before?'&created_at=lt.'+encodeURIComponent(before):''));return rows.reverse()}
+ async messages(id,before=null,after=null){const cursor=after??before,op=after?'gt':'lt',dir=after?'asc':'desc';let q=pair(this.id,id)+'&select=id,sender,recipient,body,created_at&order=created_at.'+dir+',id.'+dir+'&limit=50';if(cursor){const date=encodeURIComponent(cursor.created_at),key=encodeURIComponent(cursor.id);q+='&and=(or(created_at.'+op+'.'+date+',and(created_at.eq.'+date+',id.'+op+'.'+key+')))'}const rows=await this.read('memento_messages',q);return after?rows:rows.reverse()}
  send(id,body){body=String(body).trim();if(!body||body.length>2000)throw Error('Nachricht muss 1–2000 Zeichen enthalten.');return this.write('memento_messages',{sender:this.id,recipient:id,body})}
  catalog(){return this.read('memento_pack_catalog','order=title.asc')}
  async ownPacks(){return (await this.cloud.getPacks()).filter(x=>x.data&&isShareable(x.pack_id))}
@@ -31,7 +31,7 @@ export class Social{
  hide(packId){return this.remove('memento_pack_catalog',eq('owner',this.id)+'&'+eq('pack_id',packId))}
  exchanges(){return this.read('memento_pack_exchange','select=id,sender,recipient,kind,pack_id,title,created_at&order=created_at.desc')}
  request(p){return this.write('memento_pack_exchange',{sender:this.id,recipient:p.owner,kind:'request',pack_id:p.pack_id,title:p.title})}
- offer(id,p){if(!isShareable(p.pack_id))throw Error('Nur eigene importierte Pakete können verschickt werden.');return this.write('memento_pack_exchange',{sender:this.id,recipient:id,kind:'offer',pack_id:p.pack_id,title:p.data.title,payload:p.data})}
+ offer(id,p){if(!isShareable(p.pack_id))throw Error('Nur eigene importierte Pakete können verschickt werden.');return this.cloud.rpc('memento_offer_pack',{target_user:id,source_pack:p.pack_id})}
  dismiss(id){return this.remove('memento_pack_exchange',eq('id',id))}
  async importOffer(id){const offer=(await this.read('memento_pack_exchange',eq('id',id)+'&'+eq('recipient',this.id)+'&kind=eq.offer'))[0];const pack=receivedPack(offer);const existing=(await this.cloud.getPacks()).find(p=>p.pack_id===pack.packId&&p.data);if(!existing)await this.cloud.putPack(pack);await this.dismiss(id);return existing?validatePack(existing.data):pack}
 }
