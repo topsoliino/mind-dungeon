@@ -51,3 +51,5 @@ Persönliche Module und Veranstaltungen mit Ordnericons und eindeutigen Paketzuo
 
 ## Ladebildschirm und Lehrpersonen
 Pawlow hüpft und zwinkert, ruhige grüne Lichtfläche, Text „Schön, dass du da bist!“. Header/Nav beim Laden ausblenden; keine erzwungene Mindestdauer. Reduzierte Bewegung respektieren, Ladefehler mit echter Wiederholung. Fachliche Prüfung: sachliche, kompakte Arbeitsoberfläche statt Gamification, eine Karte mit vollständiger Lösung/Quelle pro Ansicht, direkte Buttons für korrekt/Korrektur, Fortschrittsanzeige, Entwurf und Gesamtfreigabe getrennt. Nur serverseitige Freigaben anzeigen; Version und persönliche Bearbeitung klar unterscheiden.
+
+Ordner: native Details mit sichtbaren Hinzufügen-Aktionen und stabilen Öffnungszuständen beim Speichern. Keine Namenseingabe über window.prompt; inline Formulare mit Abbrechen, Fehlermeldung und 44px-Touchzielen. Veranstaltung zeigt direkt Paket hinzufügen und Import in diesen Ordner. Bestehende Ordnerzuordnung erst nach bestätigter Aktion ändern.
