@@ -34,3 +34,5 @@ nav{gap:2px;padding-left:4px;padding-right:4px}nav button{width:min(20%,128px);f
 .battle-heading,.battle-bars{position:relative}.battle-impact{position:absolute;right:0;top:0;font-size:12px;font-weight:850;pointer-events:none;opacity:0;animation:battle-float .65s ease-out both}.battle-impact.good{color:#237a51}.battle-impact.bad{color:#b83d49}.battle-hud.hit .battle-heading .boss-art{animation:boss-hit .22s ease-out,battle-glow .45s ease-out}@keyframes battle-float{0%{opacity:1;transform:translateY(5px) scale(.8)}40%{opacity:1;transform:translateY(-6px) scale(1.1)}100%{opacity:0;transform:translateY(-18px)}}@keyframes battle-glow{40%{filter:drop-shadow(0 0 8px #f4d66c)}}
 @media(max-width:350px){.world-prop{width:clamp(35px,16%,var(--prop-size))}.map-pawlow{width:36px;height:36px}.world-progress .block{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.world-prop-art,.serpentine-line path,.map-pawlow img,.battle-impact,.battle-hud *{animation:none!important;transition:none!important}}
+
+.world-prop[style*="--prop-size:42px"]{opacity:.68}.map-pawlow{will-change:auto}
