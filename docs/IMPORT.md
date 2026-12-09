@@ -20,3 +20,5 @@ Alle IDs eindeutig innerhalb ihrer Ebene; categoryId und subcategoryId müssen e
 
 ## Weitere Formate
 Anki: Karten als Klartext (TXT) exportieren, optional HTML, Medienreferenzen und Zusatzspalten deaktivieren. Anki-Archive .apkg/.colpkg sind noch nicht direkt importierbar. Quizlet: eigene Lernsets exportieren mit Tab zwischen Begriff/Definition, neuer Zeile zwischen Karten. CSV/TSV: UTF-8, übliche Anführungszeichen und Kopfzeile. Einfache JSON-Arrays mit front/back, question/answer oder term/definition. Klassische Karten werden als short-text mit studyStyle flip gespeichert, im Lernmodus aufgedeckt und selbst bewertet; in Prüfungen schriftlich beantwortet. Verknüpfte Medien, Vorlagen, Anki-Wiederholungsdaten werden nicht übernommen. Vorschau und Warnhinweise prüfen. 5 MiB/3000 Karten pro Paket, bestehende Kontingente gelten.
+
+Für neue Textimporte sind Karten-IDs inhaltsbasiert und bleiben bei Umordnung gleich; der Paket-ID-Fingerprint ist ebenfalls unabhängig von der Reihenfolge. Inhaltliche Änderungen erzeugen dagegen neue IDs. Bei Memento-JSON bleiben explizite IDs erhalten.
