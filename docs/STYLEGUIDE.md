@@ -37,3 +37,6 @@ Serpentinenpfad mit gepunkteten geschwungenen Linien, zentralen tastbaren Knoten
 Aktuelle offene Welt: kompakter Paketwechsel unter dem Weltbanner, aufklappbare Auswahl und klare Warnung; erst nach expliziter Bestätigung neu starten. Abgeschlossene Welten bleiben stabil.
 
 Konto: kompakte Datennutzungserklärung, lokaler Cache löschbar, irreversible Kontolöschung eingeklappt und erst nach Passwortbestätigung und expliziter Warnung. Keine irreführenden Aussagen zur vollständigen Offline-Verfügbarkeit oder Ende-zu-Ende-Verschlüsselung.
+
+## Onboarding
+Fünf kurze, überspringbare Tutorialseiten mit Pawlow, klaren Fortschrittsanzeigen und unverbindlicher Beispielkarte. Registrierung getrennt von Login; Name, E-Mail, Passwortbestätigung, optionaler Avatar/Foto vor Absenden. Passwortanzeige umschaltbar, Datenschutz vor Registrierung erreichbar. Bestehende Konten nicht zu Neuregistrierung zwingen.
