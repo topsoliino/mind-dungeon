@@ -2,12 +2,12 @@ import {mergeMessages,messageCursor} from './sync.mjs';
 import {Social,otherParty,isShareable} from './social.mjs';
 import {appearance,pictureSrc} from './profile.mjs';
 import {icon,iconButton} from './icons.mjs';
-export function createSocialUI({app,el,button,field,input,area,title,notify,root,getCloud,getSave,getPacks,addPack,isCurrent,show}){
+export function createSocialUI({app,el,button,field,input,area,title,notify,root,getCloud,getSave,getPacks,addPack,isCurrent,show,leagueUI}){
  let generation=0,timer=null,chat=null,working=false,visibilityHandler=null,tab='chats';
  const panel=()=>el('section',null,'panel');
  const add=(n,...children)=>{n.append(...children);return n};
  const api=()=>new Social(getCloud());
- function stop(){generation++;if(timer!==null){clearTimeout(timer);timer=null}if(visibilityHandler){document.removeEventListener('visibilitychange',visibilityHandler);visibilityHandler=null}chat=null;working=false}
+ function stop(){leagueUI.stop();generation++;if(timer!==null){clearTimeout(timer);timer=null}if(visibilityHandler){document.removeEventListener('visibilitychange',visibilityHandler);visibilityHandler=null}chat=null;working=false}
  const valid=g=>g===generation&&isCurrent();
  async function run(fn,g=generation){if(working)return;working=true;try{await fn()}catch(e){if(valid(g))notify(e.message||'Verbindung fehlgeschlagen.',true)}finally{if(g===generation)working=false}}
  const click=(label,fn,cls='')=>button(label,()=>run(fn),cls);
@@ -22,12 +22,13 @@ export function createSocialUI({app,el,button,field,input,area,title,notify,root
    const byId=new Map(profiles.map(p=>[p.user_id,p])),accepted=friends.filter(f=>f.accepted),pending=friends.filter(f=>!f.accepted),incoming=pending.filter(f=>f.recipient===s.id).length;
    header.insertBefore(ico('plus','Freund hinzufügen',()=>openAdd(mine,friends,byId)),header.lastChild);
    const tabs=el('div',null,'social-tabs'),content=el('section',null,'social-list');app.append(tabs,content);
-   function paint(){content.replaceChildren();for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+   function paint(){leagueUI.stop();content.replaceChildren();for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.tab===tab));
+    if(tab==='ranking'){leagueUI.render(content);return}
     if(tab==='requests'){if(!pending.length)content.append(el('p','Keine offenen Freundschaftsanfragen.','muted'));for(const f of pending){const incoming=f.recipient===s.id,row=el('article',null,'social-contact');row.append(person(byId.get(otherParty(f,s.id)),incoming?'Möchte mit dir befreundet sein':'Anfrage gesendet'));const actions=el('div',null,'row');if(incoming)actions.append(click('Annehmen',async()=>{await s.accept(f.id);refresh()},'primary'));actions.append(click(incoming?'Ablehnen':'Zurückziehen',async()=>{await s.unfriend(f.id);refresh()}));row.append(actions);content.append(row)}return}
     if(!accepted.length)content.append(el('p','Noch keine Freunde. Über + kannst du jemanden hinzufügen.','muted'));
     for(const f of accepted){const id=otherParty(f,s.id),p=byId.get(id),n=exchanges.filter(x=>x.recipient===s.id&&x.sender===id).length,row=el('article',null,'social-contact');const main=button('',()=>tab==='chats'?openChat(p,id):openPacks(p,id,f.id),'social-contact-main');main.append(person(p,tab==='chats'?(n?n+' offene Paketangebote / Anfragen':'Privatchat'):'Lernpakete ansehen'),icon('chevron'));row.append(main);if(tab==='contacts')row.append(ico('chat','Privatchat öffnen',()=>openChat(p,id)));content.append(row)}
    }
-   for(const [id,label] of [['chats','Chats'],['contacts','Freundesliste'],['requests',incoming?'Anfragen ('+incoming+')':'Anfragen']]){if(id==='requests'&&!pending.length){if(tab===id)tab='chats';continue}const b=button(label,()=>{tab=id;paint()},'social-tab');b.dataset.tab=id;tabs.append(b)}paint();
+   for(const [id,label] of [['chats','Chats'],['contacts','Freundesliste'],['ranking','Rangliste'],['requests',incoming?'Anfragen ('+incoming+')':'Anfragen']]){if(id==='requests'&&!pending.length){if(tab===id)tab='chats';continue}const b=button(label,()=>{tab=id;paint()},'social-tab');b.dataset.tab=id;tabs.append(b)}paint();
   }catch(e){if(valid(g)){wait.remove();app.append(el('p',e.message||'Freunde konnten nicht geladen werden.'),button('Erneut versuchen',refresh,'primary'))}}
  }
  function openAdd(mine,friends,byId){stop();const g=generation,s=api();app.replaceChildren();const h=el('div',null,'library-header');h.append(el('h1','Freund hinzufügen'),ico('back','Zurück',refresh,'library-icon'));app.append(h);const p=panel(),code=input('text',mine.code);code.readOnly=true;p.append(field('Mein Freundescode',code),click('Code kopieren',async()=>{try{await navigator.clipboard.writeText(mine.code);notify('Code kopiert.')}catch{code.select();notify('Markierten Code kopieren.')}},'block'));const search=input('text');search.placeholder='Freundescode eingeben';search.autocapitalize='none';search.spellcheck=false;const found=el('div');p.append(field('Freundescode',search),click('Suchen',async()=>{const other=await s.find(search.value);if(!valid(g))return;found.replaceChildren();if(!other){found.append(el('p','Kein Mitglied gefunden.'));return}if(other.user_id===s.id){found.append(el('p','Das ist dein eigener Code.'));return}found.append(person(other));const f=friends.find(f=>otherParty(f,s.id)===other.user_id);if(f){found.append(el('p',f.accepted?'Bereits befreundet':'Anfrage bereits vorhanden.'));return}found.append(click('Freundschaft anfragen',async()=>{await s.invite(other.user_id);notify('Anfrage gesendet.');refresh()},'primary'))},'primary'),found);app.append(p)}
@@ -43,5 +44,5 @@ export function createSocialUI({app,el,button,field,input,area,title,notify,root
   async function poll(){if(loading||!valid(g)||chat!==id||document.hidden)return;loading=true;try{if(!initialized){const first=await s.messages(id);if(!valid(g))return;rows=first;hasOlder=first.length===50;initialized=true;idlePolls=0}else{const after=messageCursor(rows.at(-1)),fresh=await s.messages(id,null,after);if(!valid(g))return;rows=mergeMessages(rows,fresh);idlePolls=fresh.length?0:idlePolls+1;if(!after&&fresh.length===50)hasOlder=true}failures=0;paint();if(Date.now()-lastExchangeCheck>=60000){lastExchangeCheck=Date.now();fetchExchanges()}}catch(e){failures++;if(valid(g))notify(e.message,true)}finally{loading=false}}
   form.onsubmit=e=>{e.preventDefault();const body=draft.value;send.disabled=true;run(async()=>{await s.send(id,body);if(valid(g)){if(draft.value===body)draft.value='';idlePolls=0;await poll();schedule()}},g).finally(()=>{if(valid(g))send.disabled=false})};function schedule(){if(!valid(g)||chat!==id)return;if(timer!==null)clearTimeout(timer);if(document.hidden){timer=null;return}const delay=failures?Math.min(120000,15000*2**Math.min(3,failures)):idlePolls>=6?60000:idlePolls>=3?30000:15000;timer=setTimeout(async()=>{timer=null;await poll();schedule()},delay+Math.floor(Math.random()*2000))}visibilityHandler=()=>{if(!valid(g))return;if(document.hidden){if(timer!==null)clearTimeout(timer);timer=null}else{idlePolls=0;poll().finally(schedule)}};document.addEventListener('visibilitychange',visibilityHandler);poll().finally(schedule)
  }
- return {render,stop};
+ return {render,stop,selectTab(next){tab=['chats','contacts','ranking','requests'].includes(next)?next:'chats'}};
 }
