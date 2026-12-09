@@ -1,8 +1,8 @@
 import {FORMATS,topicKey,formatKey,filterExam,sampleExam,hasAnswer,answerText,solutionText,keywordHints,grade,examResult} from './exam.mjs';
 import {questionFormat} from './question-flow.mjs';
 import {icon,iconButton} from '../icons.mjs';
-export function createExamUI({app,el,button,field,input,area,title,notify,show,activeCards,progress,persist,action,root}){
- let exam=null,timer=null,config=null;
+export function createExamUI({app,el,button,field,input,area,title,notify,show,activeCards,scopeControl,progress,persist,action,root}){
+ let exam=null,timer=null,config=null,lastPool='';
  const append=(n,...children)=>{n.append(...children);return n};
  function stop(){if(timer!==null){clearInterval(timer);timer=null}}
  function abandon(){stop();exam=null}
@@ -12,11 +12,11 @@ export function createExamUI({app,el,button,field,input,area,title,notify,show,a
  function check(label,checked,change){const n=input('checkbox');n.checked=checked;n.onchange=()=>change(n.checked);return append(el('label',null,'choice'),n,el('span',label))}
  function setup(){
   stop();title('Prüfungssimulation','Wähle deine Themen und simuliere eine echte Prüfung. Die Lösungen erscheinen erst nach der Abgabe.');
-  const cards=activeCards(),topics=new Map(),formats=new Map();for(const c of cards){const k=topicKey(c);topics.set(k,{title:c.packTitle+' · '+c.q.topic,count:(topics.get(k)?.count??0)+1});const f=formatKey(c);formats.set(f,(formats.get(f)??0)+1)}
-  if(!config)config={topics:[...topics.keys()],formats:[...formats.keys()],count:20,minutes:20};
+  if(scopeControl)app.append(scopeControl());const cards=activeCards(),topics=new Map(),formats=new Map();for(const c of cards){const k=topicKey(c);topics.set(k,{title:c.packTitle+' · '+c.q.topic,count:(topics.get(k)?.count??0)+1});const f=formatKey(c);formats.set(f,(formats.get(f)??0)+1)}
+  const poolId=JSON.stringify([...topics.keys()].sort());if(!config||poolId!==lastPool){config={topics:[...topics.keys()],formats:[...formats.keys()],count:Math.max(1,Math.min(20,cards.length)),minutes:config?.minutes??20};lastPool=poolId}
   const selected=new Set(config.topics.filter(k=>topics.has(k))),types=new Set(config.formats.filter(k=>formats.has(k)));const count=input('number',String(config.count)),minutes=input('number',String(config.minutes));count.min='1';count.max='100';count.step='1';minutes.min='0';minutes.max='180';minutes.step='1';const info=el('p',null,'muted');const start=button('Prüfung starten',()=>{const pool=filterExam(cards,[...selected],[...types]);if(!count.reportValidity()||!minutes.reportValidity()||!Number.isInteger(Number(count.value))||!Number.isInteger(Number(minutes.value))||Number(count.value)<1||Number(count.value)>100||Number(minutes.value)<0||Number(minutes.value)>180)return;if(pool.length<Number(count.value)){notify('Es sind weniger passende Karten vorhanden. Bitte die Anzahl anpassen.',true);return}config={topics:[...selected],formats:[...types],count:Number(count.value),minutes:Number(minutes.value)};const now=Date.now();exam={id:crypto.randomUUID?.()??String(now)+'-'+Math.random(),cards:sampleExam(pool,config.count),answers:{},grades:{},gradeDrafts:{},index:0,startedAt:now,deadline:config.minutes?now+config.minutes*60000:null,finishedAt:null,saved:false};show('exam')},'primary');
   function update(){const n=filterExam(cards,[...selected],[...types]).length;info.textContent=n+' passende Karten verfügbar';count.max=String(Math.max(1,Math.min(100,n)));start.disabled=!n||Number(count.value)<1||Number(count.value)>Math.min(100,n)||!Number.isInteger(Number(count.value))||!Number.isInteger(Number(minutes.value))||Number(minutes.value)<0||Number(minutes.value)>180}
-  const tp=panel();tp.append(el('h2','Themen'));const checks=[];for(const [k,v] of topics){const row=check(v.title+' ('+v.count+')',selected.has(k),on=>{on?selected.add(k):selected.delete(k);update()});checks.push([k,row.querySelector('input')]);tp.append(row)}tp.append(append(el('div',null,'row'),button('Alle',()=>{for(const [k,n] of checks){n.checked=true;selected.add(k)}update()}),button('Keine',()=>{selected.clear();for(const [,n] of checks)n.checked=false;update()})));
+  const tp=panel();tp.append(el('h2','Themen nach Fragenpaket'));const checks=[];for(const [k,v] of topics){const row=check(v.title+' ('+v.count+')',selected.has(k),on=>{on?selected.add(k):selected.delete(k);update()});checks.push([k,row.querySelector('input')]);tp.append(row)}tp.append(append(el('div',null,'row'),button('Alle',()=>{for(const [k,n] of checks){n.checked=true;selected.add(k)}update()}),button('Keine',()=>{selected.clear();for(const [,n] of checks)n.checked=false;update()})));
   const fp=panel();fp.append(el('h2','Antwortformate'));for(const [k,n] of formats)fp.append(check((FORMATS[k]??k)+' ('+n+')',types.has(k),on=>{on?types.add(k):types.delete(k);update()}));
   count.oninput=minutes.oninput=update;app.append(tp,fp,field('Anzahl Fragen',count),field('Zeitlimit in Minuten (0 = unbegrenzt)',minutes),info,start);update()
  }

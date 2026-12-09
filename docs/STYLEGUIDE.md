@@ -45,3 +45,6 @@ Geschlossene Beta: Einladungscode Pflichtfeld, keine Einladungscodes im Frontend
 
 ## Lebendige Welten
 Je Welt fünf separate Vektor-Requisiten, über Anfang, Mitte und Ende verteilt; abhängig von der Pfadposition auf freien Randflächen, hinter Labels/Buttons und ohne Pointer-Events. Zwei ausgewählte Motive bewegen sich leicht, restliche bleiben ruhig. Pawlow zeigt nächste Station, erledigte gepunktete Segmente erhalten stärkeren Kontrast, einmalige kurze Laufanimation nach neuem Checkpoint. Mini-Pfad im kompakten Fragebildschirm, keine animierten Sperrbildschirme; CSS/SVG statt WebGL, prefers-reduced-motion beachten.
+
+## Lernbibliothek
+Persönliche Module und Veranstaltungen mit Ordnericons und eindeutigen Paketzuordnungen. Kompakter Lernbereich-Selektor in Lernen/Karten/Prüfung/Statistik; explizite Auswahl darf inaktive Pakete enthalten. Importassistent mit klarer Formaterkennung, Vorschau, Warnungen und Zielordner, kein Upload ohne Bestätigung. Klassische Karten ohne Tippzwang aufdecken und selbst bewerten, Prüfungslösungen erst nach Abgabe. Keine fremden HTML-Templates ausführen.
