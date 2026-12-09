@@ -30,3 +30,5 @@ Direktlink für eingeladene Lehrpersonen: https://topsoliino.github.io/mind-dung
 
 ## Kapazitätsfreigabe für 350 Nutzer
 Vor Erweiterung der Beta: docs/CAPACITY.md durchgehen, Staging-Lasttest ausführen, Provider-Usage abgleichen, SMTP konfigurieren, Wiederherstellung aus verschlüsseltem Backup testen. Kein Lasttest gegen das Produktivprojekt. Eine erfolgreiche Migration ist keine Kapazitätszusage.
+
+Web Push: docs/PUSH.md beachten. Vor Staging/Restore Cron deaktivieren und getrennte Dispatch-Credentials/URL konfigurieren; keine produktiven Push-Abos kopieren. Echten iPhone-Test mit installierter App und geschlossenem Browser durchführen.

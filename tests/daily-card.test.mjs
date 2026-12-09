@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {dailyCard,normalizePushPrefs,pushRoute} from '../src/learning/daily-card.mjs';
+test('all push categories are opt-in',()=>{assert.equal(Object.values(normalizePushPrefs({})).some(Boolean),false);assert.equal(normalizePushPrefs({daily:true,chat:1}).daily,true);assert.equal(normalizePushPrefs({daily:true,chat:1}).chat,false)});
+test('daily card stable across ordering and empty pool safe',()=>{const cards=[{key:'a'},{key:'b'},{key:'c'}];assert.equal(dailyCard(cards,'2026-12-09').key,dailyCard([...cards].reverse(),'2026-12-09').key);assert.equal(dailyCard([],'2026-12-09'),null);assert.equal(dailyCard([{key:'a'}],'2026-12-09').key,'a')});
+test('notification routes limited to app destinations',()=>{assert.equal(pushRoute('daily'),'daily');assert.equal(pushRoute('friends'),'friends');assert.equal(pushRoute('https://example.invalid'),'home')});
