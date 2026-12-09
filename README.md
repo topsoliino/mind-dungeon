@@ -83,3 +83,5 @@ Opt-in je installierter PWA und Konto, alle Kategorien standardmäßig aus: Frag
 Kartenpakete: Kopfzeile mit Bearbeiten, Import-Pfeil und einfachem Zahnrad. Der virtuelle Sammelordner „Ohne Ordner“ erscheint ausschließlich bei mindestens einem nicht zugeordneten Paket; kein persistenter Zusatzordner.
 
 Die Wochenrangliste ist in Freunde → Rangliste integriert (weiterhin alle teilnehmenden Mitglieder, nicht nur bestätigte Freunde). Hauptnavigation mit vier Reitern, keine doppelte Liga-Verknüpfung auf dem Lernbildschirm. Teilnahme, Foto-Freigabe und Austritt unter Konto → Rangliste. Bestehende Rangpunkte und Opt-ins bleiben unverändert. Liga-Mitteilungen öffnen den Ranglistenreiter direkt.
+
+Konto: getrennte Reiter Profil (Bild, Name, E-Mail, Prüfbereich), Bearbeiten (Name/Avatar/Foto) und Einstellungen (Anzeige, Freunde & Sichtbarkeit, Rangliste, Mitteilungen, App & Hilfe, Daten & Privatsphäre, Abmelden). Einstellungsgruppen initial geschlossen, laden erst beim Öffnen, bleiben nach Speichern geöffnet. Ranglisten-Einstieg öffnet direkt die passende Einstellungsgruppe. Keine Änderungen an gespeicherten Präferenzen oder Backend.

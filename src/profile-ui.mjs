@@ -13,3 +13,5 @@ export function profileEditor({save,root,el,field,input,button,action,update,not
  panel.append(el('h2','Dein Profil'),img);form.append(field('Profilname',name),el('h3','Profilbild auswählen'),chooser,field('Eigenes Foto auswählen',upload),note,el('p','Dein Foto wird verkleinert und nur im eigenen Lernprofil gespeichert.','muted'),submit);panel.append(form);refresh();return panel
 }
 export function updateProfileButton(buttonNode,save,root,el){buttonNode.replaceChildren();if(save){const img=el('img',null,'profile-thumb');img.alt='';img.src=pictureSrc(save.progress?.profileAppearance,root);buttonNode.append(img,el('span','Konto'));buttonNode.setAttribute('aria-label','Konto von '+save.name)}else{buttonNode.textContent='Konto';buttonNode.setAttribute('aria-label','Konto')}}
+
+export function profileOverview({save,email,root,el}){const section=el('section',null,'account-profile'),img=el('img',null,'profile-preview');img.alt='Dein Profilbild';img.src=pictureSrc(save.progress?.profileAppearance,root);section.append(img,el('h2',save.name),el('p',email??'Angemeldet','muted'));return section}
