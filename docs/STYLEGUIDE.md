@@ -42,3 +42,6 @@ Konto: kompakte Datennutzungserklärung, lokaler Cache löschbar, irreversible K
 Fünf kurze, überspringbare Tutorialseiten mit Pawlow, klaren Fortschrittsanzeigen und unverbindlicher Beispielkarte. Registrierung getrennt von Login; Name, E-Mail, Passwortbestätigung, optionaler Avatar/Foto vor Absenden. Passwortanzeige umschaltbar, Datenschutz vor Registrierung erreichbar. Bestehende Konten nicht zu Neuregistrierung zwingen.
 
 Geschlossene Beta: Einladungscode Pflichtfeld, keine Einladungscodes im Frontend. Liga zeigt serverseitig gewertete Karten, nicht den persönlichen Wochenzähler. Bei ausgeschöpftem Zeit-/Tagesbudget keine Lernantwort verwerfen; Unterschied transparent anzeigen.
+
+## Lebendige Welten
+Je Welt fünf separate Vektor-Requisiten, über Anfang, Mitte und Ende verteilt; abhängig von der Pfadposition auf freien Randflächen, hinter Labels/Buttons und ohne Pointer-Events. Zwei ausgewählte Motive bewegen sich leicht, restliche bleiben ruhig. Pawlow zeigt nächste Station, erledigte gepunktete Segmente erhalten stärkeren Kontrast, einmalige kurze Laufanimation nach neuem Checkpoint. Mini-Pfad im kompakten Fragebildschirm, keine animierten Sperrbildschirme; CSS/SVG statt WebGL, prefers-reduced-motion beachten.
