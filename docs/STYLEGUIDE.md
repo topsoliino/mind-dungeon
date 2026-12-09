@@ -68,4 +68,4 @@ Mitteilungen: zusammenklappbarer Kontobereich, klare freiwillige Kategorien, Uhr
 
 Kartenpakete: Import-SVG (Pfeil in Ablage) statt Plus und einfaches Zahnrad für Paketeinstellungen. Leere virtuelle Sammelordner ausblenden; „Ohne Ordner“ erst bei mindestens einem losen Paket anzeigen.
 
-Rangliste: eigener Freunde-Reiter neben Chats und Freundesliste, keine separate Hauptnavigation. Freundschaftsanfragen bei Bedarf als kompakte zusätzliche Zeile. Rangliste zeigt nur Wochenstand und Platzierungen; Teilnahme/Foto-Freigabe/Austritt ausschließlich im Konto. Bei Tabwechsel Foto-Lazy-Loading beenden.
+Rangliste: eigener Freunde-Reiter neben Chats und Freundesliste, keine separate Hauptnavigation. Freundschaftsanfragen bei Bedarf als kompakte zusätzliche Zeile. Rangliste zeigt direkt die Platzierungen ohne separaten Wochenstand-Block; Teilnahme/Foto-Freigabe/Austritt ausschließlich im Konto. Bei Tabwechsel Foto-Lazy-Loading beenden.
