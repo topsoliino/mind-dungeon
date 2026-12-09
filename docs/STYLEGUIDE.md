@@ -48,3 +48,6 @@ Je Welt fünf separate Vektor-Requisiten, über Anfang, Mitte und Ende verteilt;
 
 ## Lernbibliothek
 Persönliche Module und Veranstaltungen mit Ordnericons und eindeutigen Paketzuordnungen. Kompakter Lernbereich-Selektor in Lernen/Karten/Prüfung/Statistik; explizite Auswahl darf inaktive Pakete enthalten. Importassistent mit klarer Formaterkennung, Vorschau, Warnungen und Zielordner, kein Upload ohne Bestätigung. Klassische Karten ohne Tippzwang aufdecken und selbst bewerten, Prüfungslösungen erst nach Abgabe. Keine fremden HTML-Templates ausführen.
+
+## Ladebildschirm und Lehrpersonen
+Pawlow hüpft und zwinkert, ruhige grüne Lichtfläche, Text „Schön, dass du da bist!“. Header/Nav beim Laden ausblenden; keine erzwungene Mindestdauer. Reduzierte Bewegung respektieren, Ladefehler mit echter Wiederholung. Fachliche Prüfung: sachliche, kompakte Arbeitsoberfläche statt Gamification, eine Karte mit vollständiger Lösung/Quelle pro Ansicht, direkte Buttons für korrekt/Korrektur, Fortschrittsanzeige, Entwurf und Gesamtfreigabe getrennt. Nur serverseitige Freigaben anzeigen; Version und persönliche Bearbeitung klar unterscheiden.

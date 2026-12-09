@@ -22,3 +22,6 @@ Supabase Leaked Password Protection ist Pro+; keine Tarifänderung erfolgt. Meme
 
 ## Sicherheitslimits
 Die Liga zählt akzeptierte Antwort-Events statt clientseitiger Statistik. Limits und Downloadbudgets siehe README. Bei Ausschöpfung bleiben gespeicherte Daten erhalten. Supabase Usage kontrollieren; das selbst berechnete Budget ist kein Provider-Hardcap. Externe Bot-/DDoS-Abwehr vor dem gesamten Data/Auth-API-Gateway wäre zusätzliche Infrastruktur. Vor Ausweitung der Beta echte Lasttests in Staging. Bestehende App-Installationen aktualisieren.
+
+## Betreiber- und Lehrpersonenrolle
+Einmalige Betreiberaktivierung: Im SQL Editor nur wenn review_owner leer ist einen starken zufälligen Aktivierungscode erzeugen, dessen SHA-256-Hash und Ablauf in memento_release_private.review_activation speichern. Code vertraulich an den Betreiber geben; nach Login im Prüfbereich einlösen. Niemals Code oder persönliche Nutzer-UUID in Git speichern. Betreiber prüft Hochschulidentität (z. B. institutionelle E-Mail/öffentliche Hochschulseite) vor Rollenfreigabe. Keine automatische Prüfung von Lehrbefähigung. Vor Freigabe End-to-End-Test mit unterschiedlichen Konten: Anträge, unberechtigte Rollenvergabe, fremder Prüfauftrag, vollständige Freigabe, geändertes Paket und Rollenentzug. Datenschutzhinweise ergänzt, Betreiberangaben weiterhin offen.
