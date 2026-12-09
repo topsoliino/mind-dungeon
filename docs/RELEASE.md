@@ -25,3 +25,5 @@ Die Liga zählt akzeptierte Antwort-Events statt clientseitiger Statistik. Limit
 
 ## Betreiber- und Lehrpersonenrolle
 Einmalige Betreiberaktivierung: Im SQL Editor nur wenn review_owner leer ist einen starken zufälligen Aktivierungscode erzeugen, dessen SHA-256-Hash und Ablauf in memento_release_private.review_activation speichern. Code vertraulich an den Betreiber geben; nach Login im Prüfbereich einlösen. Niemals Code oder persönliche Nutzer-UUID in Git speichern. Betreiber prüft Hochschulidentität (z. B. institutionelle E-Mail/öffentliche Hochschulseite) vor Rollenfreigabe. Keine automatische Prüfung von Lehrbefähigung. Vor Freigabe End-to-End-Test mit unterschiedlichen Konten: Anträge, unberechtigte Rollenvergabe, fremder Prüfauftrag, vollständige Freigabe, geändertes Paket und Rollenentzug. Datenschutzhinweise ergänzt, Betreiberangaben weiterhin offen.
+
+Direktlink für eingeladene Lehrpersonen: https://topsoliino.github.io/mind-dungeon/beta/?view=faculty . Auch hier gilt die bestehende Einladungs- und E-Mail-Bestätigungspflicht. Keine öffentliche Freischaltung ohne Betreiberentscheidung.
