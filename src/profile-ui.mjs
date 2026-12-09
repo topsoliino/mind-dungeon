@@ -1,4 +1,5 @@
 import {AVATARS,appearance,pictureSrc,profilePatch,compressPhoto} from './profile.mjs';
+import {ROLE_LABELS} from './learning/community-model.mjs';
 export function profileEditor({save,root,el,field,input,button,action,update,notify}){
  const panel=el('section',null,'panel profile-panel'),form=el('form');let selected=appearance(save.progress?.profileAppearance),request=0,reading=false;
  const img=el('img',null,'profile-preview');img.alt='Vorschau des Profilbildes';img.src=pictureSrc(selected,root);
@@ -14,4 +15,4 @@ export function profileEditor({save,root,el,field,input,button,action,update,not
 }
 export function updateProfileButton(buttonNode,save,root,el){buttonNode.replaceChildren();if(save){const img=el('img',null,'profile-thumb');img.alt='';img.src=pictureSrc(save.progress?.profileAppearance,root);buttonNode.append(img,el('span','Konto'));buttonNode.setAttribute('aria-label','Konto von '+save.name)}else{buttonNode.textContent='Konto';buttonNode.setAttribute('aria-label','Konto')}}
 
-export function profileOverview({save,email,root,el}){const section=el('section',null,'account-profile'),img=el('img',null,'profile-preview');img.alt='Dein Profilbild';img.src=pictureSrc(save.progress?.profileAppearance,root);section.append(img,el('h2',save.name),el('p',email??'Angemeldet','muted'));return section}
+export function profileOverview({save,email,root,el,cloud}){const section=el('section',null,'account-profile'),img=el('img',null,'profile-preview');img.alt='Dein Profilbild';img.src=pictureSrc(save.progress?.profileAppearance,root);section.append(img,el('h2',save.name),el('p',email??'Angemeldet','muted'));if(cloud){const role=el('p','','community-role');section.append(role);cloud.rpc('memento_community',{operation:'role_status',args:{}}).then(r=>{if(section.isConnected)role.textContent=ROLE_LABELS[r.role]??''}).catch(()=>{})}return section}
