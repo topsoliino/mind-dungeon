@@ -7,3 +7,5 @@ export function editedCard(pack,original,draft){return validatePack({...pack,que
 export function parseIndexList(value){const s=String(value).trim();if(!/^\d+(?:\s*,\s*\d+)*$/.test(s))throw Error('Antwortnummern mit Komma trennen.');return s.split(',').map(x=>Number(x.trim())-1)}
 
 export function reviewOverviewProgress(r){const p=r?.review_progress;if(!p||!['queued','moderating','invited','reviewing'].includes(r.stage)||!['student','teacher'].includes(p.phase)||!Number.isInteger(p.total)||p.total<=0||!Number.isInteger(p.done)||p.done<0||p.done>p.total)return null;return {...p,percent:Math.round(100*p.done/p.total),label:p.phase==='teacher'?'Dozierenden-Review':'Studentisches Review',complete:p.done===p.total}}
+
+export function privateQuotaLabel(role,count){return role==='admin'?count+' private Pakete · kein Kontingent':count+' / 5 private Paketplätze belegt'}

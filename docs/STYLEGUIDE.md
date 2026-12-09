@@ -81,3 +81,5 @@ Startseite auf drei große, vollständig antippbare Moduskarten reduzieren. Lern
 Kompakter Review-Fortschritt direkt in berechtigten Paketzeilen: gelb für studentische, grün für dozierende Prüfung, numerischer Stand und zugänglicher Fortschrittsbalken. Keine Balken bei bereits abgeschlossenen Paketen; 100 % als Freigabe ausstehend kennzeichnen.
 
 Beta-Einladungen als eingeklappte Admin-Gruppe im Rollenreiter. Einmalig angezeigte Codes kopierbar, getrennt von Statusübersicht, Widerruf mit Bestätigung. Keine Codes in Logs, URL oder lokalem Speicher.
+
+Admin-Konten: kein Fünf-Slot-Zähler, stattdessen tatsächliche Anzahl privater Pakete und Hinweis auf fehlendes Privatkontingent. Für alle anderen Rollen unverändert.
