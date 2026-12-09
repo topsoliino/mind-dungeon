@@ -75,3 +75,5 @@ Kontobereich: drei gleichwertige Tabs, Profilansicht ohne Editierfelder, Bearbei
 Studienkatalog: Status als Icon und Text (registriert = gelber Haken, eingeladen bleibt registriert, angemeldet = grüne Sanduhr, verifiziert = grüner Schild mit Haken). Review zeigt je Karte Frage, Lösung und Quelle, drei klare Aktionen Löschen/Bearbeiten/Geprüft; jede Entscheidung wird gespeichert. Keine automatische Verifikation, Pflicht-Einordnung erst nach vollständiger Prüfung. Rollenverwaltung ausschließlich Admin.
 
 Status nur bei registrierten/angemeldeten/verifizierten Paketen zusätzlich in persönlichen Ordnerzeilen anzeigen; private Pakete nicht mit überflüssigen Badges füllen. Metadaten ohne erneutes Rendern des Ordners nachladen.
+
+Startseite auf drei große, vollständig antippbare Moduskarten reduzieren. Lernen als grüner primärer Einstieg, Abenteuer in ruhigem Violett, Prüfung in Blau; keine verschachtelten Buttons oder Verwaltungsblöcke. Kurze Begrüßung und je ein kurzer Kontext, sonst keine Statistik auf dem Dashboard. Lernfilter und alternative Lernmodi erst im Lernen-Untermenü. Eigene Dark-Mode-Farben mit explizitem Kontrast; Schriftgrößeneinstellung respektieren.
