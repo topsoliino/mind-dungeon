@@ -9,4 +9,4 @@ export const BOSS_ORDER=Object.freeze([
 ]);
 export function worldOrder(packs,progress={}){const available=packs.map(p=>p.packId);const old=Array.isArray(progress.adventure?.packOrder)?progress.adventure.packOrder.filter(x=>typeof x==='string'):[];return [...new Set([...old,...available])].slice(0,BOSS_ORDER.length)}
 export function worldTheme(id){return BOSS_ORDER.find(x=>x.id===id)??BOSS_ORDER[0]}
-export const pathX=i=>[50,28,50,72][i%4];
+export const pathX=i=>[34,27,57,72,48,29,39,68,64,33][i%10];
