@@ -1,2 +1,39 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {mountMapMotion} from '../src/world-atmosphere-ui.mjs';
-test('parallax coalesces scroll, respects reduced motion and disposes observers/listeners',()=>{const events=new Map(),values=new Map(),classes=new Set(),pending=new Map();let id=0,disconnected=false;const media={matches:false,addEventListener:(k,fn)=>events.set('media',fn),removeEventListener:()=>events.delete('media')};const win={matchMedia:()=>media,requestAnimationFrame:fn=>{pending.set(++id,fn);return id},cancelAnimationFrame:id=>pending.delete(id),addEventListener:(k,v)=>events.set(k,v),removeEventListener:k=>events.delete(k),IntersectionObserver:class{observe(){}disconnect(){disconnected=true}}};const path={isConnected:true,style:{setProperty:(k,v)=>values.set(k,v)},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},getBoundingClientRect:()=>({top:-100}),querySelectorAll:()=>[]};const stop=mountMapMotion(path,{win});assert.equal(values.get('--depth-shift'),'12px');events.get('scroll')();events.get('scroll')();assert.equal(pending.size,1);for(const [i,fn] of pending){pending.delete(i);fn()}media.matches=true;events.get('media')();assert.equal(values.get('--depth-shift'),'0px');assert.equal(classes.has('motion-enabled'),false);events.get('scroll')();assert.equal(pending.size,0);stop();assert.equal(events.size,0);assert.equal(disconnected,true)});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mountMapMotion} from '../src/world-atmosphere-ui.mjs';
+import {skyPlan} from '../src/atlas-sky.mjs';
+
+test('clouds vary by world, remain stable across redraws and cap moving elements',()=>{
+ const lab=skyPlan('behaviorists',3300);
+ assert.deepEqual(lab,skyPlan('behaviorists',3300));
+ assert.notDeepEqual(lab,skyPlan('galen',3300));
+ assert.ok(new Set(lab.near.map(c=>c.shape)).size>2);
+ assert.ok(lab.near.every(c=>c.top>=0&&c.top<3300));
+ assert.equal(skyPlan('lewin',300000).near.length,32);
+});
+
+test('native scroll needs no JS tracking, motion follows visibility and user preferences',()=>{
+ const events=new Map(),classes=new Set(),visible=new Set();
+ const toggle=set=>(k,on)=>on?set.add(k):set.delete(k);
+ let disconnected=false,notify;
+ const cloud={classList:{toggle:toggle(visible)}};
+ const media={matches:false,addEventListener:(k,fn)=>events.set(k,fn),removeEventListener:k=>events.delete(k)};
+ const win={matchMedia:()=>media,IntersectionObserver:class{
+  constructor(fn){notify=fn}
+  observe(n){assert.equal(n,cloud)}
+  disconnect(){disconnected=true}
+ }};
+ const path={classList:{toggle:toggle(classes)},querySelectorAll:s=>s.includes('.cloud-drift')?[cloud]:[]};
+ const stop=mountMapMotion(path,{win});
+ assert.ok(classes.has('motion-enabled'));
+ notify([{target:cloud,isIntersecting:true}]);
+ assert.ok(visible.has('in-view'));
+ notify([{target:cloud,isIntersecting:false}]);
+ assert.ok(!visible.has('in-view'));
+ media.matches=true;
+ events.get('change')();
+ assert.ok(!classes.has('motion-enabled'));
+ stop();
+ assert.equal(events.size,0);
+ assert.equal(disconnected,true);
+});

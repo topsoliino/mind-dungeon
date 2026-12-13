@@ -64,6 +64,26 @@ try:
                 open_path(i)
                 check()
                 if os.getenv("ATLAS_SHOTS"): page.screenshot(path=f'/tmp/world{i}-{w}.png')
+            # Scroll in both directions. Clouds may drift sideways but must stay
+            # vertically anchored to the path, including after scrolling stops.
+            page.mouse.move(w//2,h//2)
+            def sky_state():
+                return page.evaluate("""()=>{
+                  const path=document.querySelector('.serpentine');
+                  const y=path.getBoundingClientRect().top;
+                  const clouds=[...path.querySelectorAll('.cloud-drift')];
+                  return [scrollY,...clouds.map(c=>c.getBoundingClientRect().top-y),
+                     getComputedStyle(path.querySelector('.depth-far')).backgroundPositionY]
+                }""")
+            start=sky_state()
+            for dy in [510,780,-840,420,-320]:
+                page.mouse.wheel(0,dy)
+                page.wait_for_timeout(70)
+                assert sky_state()[1:]==start[1:]
+            page.wait_for_timeout(220)
+            end=sky_state()
+            assert end[0]>start[0] and len(end)>2 and end[1:]==start[1:]
+            assert page.locator('.cloud-drift.in-view').count()>0
             print("Passed",w,flush=True)
         page.emulate_media(reduced_motion="reduce")
         page.set_viewport_size(dict(width=320,height=568))

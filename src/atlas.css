@@ -30,9 +30,6 @@ body[data-page=adventure] main{padding:0}
 .atlas-menu .world-pack-control{padding:0;background:transparent}
 .atlas .serpentine{margin:0;overflow:visible;clip-path:inset(-27px 0 0);box-shadow:inset 0 0 55px #1835550a;
  background:linear-gradient(90deg,var(--sky),transparent 40% 60%,var(--sky)),var(--floor)}
-.atlas .serpentine:before{background:radial-gradient(ellipse at 12% 45%,#fff8 0 4%,transparent 4.4%),radial-gradient(ellipse at 89% 75%,#fff7 0 3%,transparent 3.4%),radial-gradient(circle at 85% 12%,#fff9 0 3px,transparent 4px);background-size:100% 277px}
-.atlas .depth-far{background:radial-gradient(ellipse 42% 28% at 0% 40%,var(--rim) 0 60%,transparent 61%),radial-gradient(ellipse 45% 28% at 100% 60%,var(--rim) 0 60%,transparent 61%);background-size:100% 360px;background-position:0 var(--depth-shift);opacity:.12}
-.atlas .depth-near{background:radial-gradient(ellipse 25% 30% at -6% 45%,#fff9 0 80%,transparent 81%),radial-gradient(ellipse 20% 27% at 105% 55%,#fff9 0 80%,transparent 81%);background-size:100% 240px;background-position:0 var(--near-shift);opacity:.68}
 
 .atlas .map-step{height:218px;scroll-margin-top:36px}
 .atlas .map-step:first-of-type{margin:0}
@@ -98,7 +95,6 @@ body[data-page=adventure] main{padding:0}
 .atlas .map-step .map-node.boss{left:var(--node-x)}
 .atlas .map-step .map-node.boss.next{border-color:#ffcf48}
 .atlas .vista.world-prop img{top:-3%}
-.atlas .serpentine:before{inset:-27px 0 0}
 .atlas .map-depth{inset:-27px 0 0}
 .atlas .map-encounter{z-index:6}
 .atlas .encounter-message{background:var(--dm-surface-fff)}
@@ -111,13 +107,11 @@ body[data-page=adventure] main{padding:0}
 }
 @media(prefers-reduced-motion:reduce){.atlas *,.atlas *::before,.atlas *::after{animation:none!important;transition:none!important}}
 .atlas .atlas-bar .block{margin:0;width:46px;height:48px}
-.atlas .depth-far{background-image:var(--atlas-pattern);opacity:.16}
 .atlas .map-step[data-side=right]:not(.is-boss) .map-label{left:clamp(30%,var(--node-x),32%)}
 .atlas .map-step[data-side=left]:not(.is-boss) .map-label{left:clamp(68%,var(--node-x),70%)}
 .atlas .map-step:not(.is-boss) .map-label{max-width:58%}
 .atlas .map-label strong{text-wrap:balance}
 .atlas .map-step .map-label .atlas-start{max-width:100%;padding-inline:12px}
-.atlas .serpentine::before{background-color:transparent}
 .atlas .serpentine{background:none}
 .atlas .map-depth{background:linear-gradient(90deg,var(--sky),transparent 40% 60%,var(--sky)),var(--floor);z-index:-1}
 
@@ -150,3 +144,15 @@ body:has(.atlas-menu:modal){overflow:hidden}
 .atlas .map-step.current-step .map-label .atlas-start{padding-inline:9px}
 .atlas .map-step .map-label{grid-template-columns:minmax(0,1fr)}
 .atlas .map-step.current-step:not(.is-boss) .map-label{width:60%;max-width:60%}
+/* All vertical offsets are in map coordinates, including during inertial scrolling. */
+.atlas .serpentine::before{content:none}
+.atlas .depth-far{background:var(--atlas-pattern) 0 0 / 100% 360px repeat-y;opacity:.13}
+.atlas .cloud-bank{background-size:100% 1736px;color:var(--rim);pointer-events:none}
+.atlas .cloud-drift{position:absolute;display:block;max-width:320px}
+.atlas .cloud-drift svg{display:block;width:100%;height:auto}
+:root[data-theme=dark] .atlas .cloud-bank{opacity:.19}
+@media (prefers-reduced-motion:no-preference){
+ .atlas .motion-enabled .cloud-drift{animation-name:cloud-wind;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate;animation-play-state:paused}
+ .atlas .motion-enabled .cloud-drift.in-view{animation-play-state:running}
+ @keyframes cloud-wind{from{transform:translateX(0)}to{transform:translateX(var(--wind))}}
+}
