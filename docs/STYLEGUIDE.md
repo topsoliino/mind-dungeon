@@ -85,3 +85,5 @@ Beta-Einladungen als eingeklappte Admin-Gruppe im Rollenreiter. Einmalig angezei
 Admin-Konten: kein Fünf-Slot-Zähler, stattdessen tatsächliche Anzahl privater Pakete und Hinweis auf fehlendes Privatkontingent. Für alle anderen Rollen unverändert.
 
 Bosskämpfe: kompakte Phasenleiste, sichtbarer LP-Schaden, Phasensieg, animierte Aura und finaler Erinnerungsduell-Hinweis. Keine künstliche Zeitstrafe; reduzierte Bewegung respektieren. Antwortoptionen nur bei neuer Darbietung mischen, nie bei Auswahl oder Redraw.
+
+Begleiter: kleine Vektormaskottchen im bestehenden Stil, keine Vollbildunterbrechung. Pawlow hüpft oder lässt den Kopf hängen, Ping Pong flattert oder seufzt, Dr. Loewi nickt oder denkt nach. Bei Falschantwort klar korrigieren, Schwierigkeit anerkennen und Lernfähigkeit realistisch bestärken (DBT-inspiriertes Cheerleading, kein therapeutischer Anspruch). Nur gelegentliche Ermutigung vor einer neuen Frage; keine Signale vor Prüfungsabgabe. Hochformat bevorzugen, bei fehlendem Plattform-Lock nur Drehhinweis, Zustand erhalten.

@@ -5,3 +5,6 @@ export function decorSlots(count){if(count<1)return [];const n=Math.max(2,count)
 export function pathPoint(index,t=0){const u=Math.max(0,Math.min(1,t)),v=1-u,x=pathX(index),nx=pathX(index+1),y=MAP_NODE_Y+index*MAP_ROW,ny=y+MAP_ROW;return {x:(v*v*(1+2*u))*x+(u*u*(3-2*u))*nx,y:v*v*v*y+3*v*v*u*(y+76)+3*v*u*u*(ny-76)+u*u*u*ny}}
 export function pathFrontier(stages){if(!stages.length)return -1;const i=stages.findIndex(s=>s.unlocked&&!s.complete);return i>=0?i:stages.every(s=>s.complete)?stages.length-1:-1}
 export function travelSegment(stages,stageId){const target=pathFrontier(stages),from=stages.findIndex(s=>s.id===stageId&&s.complete);return from>=0&&target===from+1?{from,to:target}:null}
+
+// A failed or paused attempt may be on an earlier, already completed station. Never move it to the frontier implicitly.
+export function markerStation(stages,run){if(run&&['lost','running'].includes(run.status)){const i=stages.findIndex(s=>s.id===run.stageId&&s.unlocked);if(i>=0)return i}return pathFrontier(stages)}
