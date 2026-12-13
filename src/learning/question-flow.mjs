@@ -1,2 +1,6 @@
 export function questionFormat(q){return q.type==='single-choice'?{title:'Single Choice',hint:'Eine Antwort · direkt antippen',icon:'single',direct:true}:q.type==='multiple-choice'?{title:'Multiple Choice',hint:'Mehrere Antworten auswählen',icon:'multiple',direct:false}:{title:q.type==='short-text'?'Offener Kurztext':'Freitext',hint:'Antwort eingeben',icon:'text',direct:false}}
 export function answerReady(q,v){if(q.type==='single-choice')return Number.isInteger(v)&&v>=0&&v<q.choices.length;if(q.type==='multiple-choice')return Array.isArray(v)&&v.length>0&&new Set(v).size===v.length&&v.every(i=>Number.isInteger(i)&&i>=0&&i<q.choices.length);return typeof v==='string'&&!!v.trim()}
+
+// Display permutation only: all selections retain their canonical index for grading and ranking.
+export function shuffledIndices(q,random=Math.random){const order=Array.from({length:q.choices?.length??0},(_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}return order}
+export function questionLayout(previous,index,q,random=Math.random){const signature=JSON.stringify([q.type,q.choices,q.correctIndex,q.correctIndices]);if(previous?.index===index&&previous.signature===signature)return previous;return {index,signature,order:shuffledIndices(q,random)}}

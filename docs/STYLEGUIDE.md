@@ -83,3 +83,5 @@ Kompakter Review-Fortschritt direkt in berechtigten Paketzeilen: gelb für stude
 Beta-Einladungen als eingeklappte Admin-Gruppe im Rollenreiter. Einmalig angezeigte Codes kopierbar, getrennt von Statusübersicht, Widerruf mit Bestätigung. Keine Codes in Logs, URL oder lokalem Speicher.
 
 Admin-Konten: kein Fünf-Slot-Zähler, stattdessen tatsächliche Anzahl privater Pakete und Hinweis auf fehlendes Privatkontingent. Für alle anderen Rollen unverändert.
+
+Bosskämpfe: kompakte Phasenleiste, sichtbarer LP-Schaden, Phasensieg, animierte Aura und finaler Erinnerungsduell-Hinweis. Keine künstliche Zeitstrafe; reduzierte Bewegung respektieren. Antwortoptionen nur bei neuer Darbietung mischen, nie bei Auswahl oder Redraw.
