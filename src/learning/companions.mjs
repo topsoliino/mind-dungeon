@@ -5,9 +5,14 @@ export const COMPANIONS=Object.freeze({
  loewi:{name:'Dr. Loewi',positive:['Korrekt. Ein erfreulicher Befund.','Gut. Der Abruf war erfolgreich.','Ein überzeugendes Ergebnis.','Richtig. Sehr ordentlich.'],negative:['Nicht korrekt. Prüfen wir den entscheidenden Unterschied.','Die Antwort stimmt noch nicht. Vergleiche sie mit der Musterlösung.','Ein Fehlversuch. Eine erneute Abfrage kann hilfreich sein.','Interessant. Welche Annahme war hier ausschlaggebend?'],tips:['Ein kleiner Hinweis: Begründe deine Auswahl im Kopf.','Auch ein Fehlversuch liefert Informationen.','Wiederholung und aktiver Abruf sind sinnvoll.','Konzentrieren wir uns auf die nächste Frage.','Qualität vor Tempo.']}
 });
 const pick=(xs,random)=>xs[Math.min(xs.length-1,Math.floor(random()*xs.length))];
+// A spotlight is scheduled by answer occurrence, not by render or answer correctness.
 export function companionCue(previous,index,random=Math.random){
  if(previous?.index===index)return previous;
- const due=previous?.nextTip??index+3+Math.floor(random()*3),tip=index>=due;
+ const due=previous?.nextScene??index+Math.floor(random()*2),spotlight=index>=due;
  const roll=random(),id=roll<.5?'pawlow':roll<.8?'pingpong':'loewi',c=COMPANIONS[id];
- return {index,id,positive:pick(c.positive,random),negative:pick(c.negative,random),tip:tip?pick(c.tips,random):null,nextTip:tip?index+4+Math.floor(random()*3):due};
+ const sceneNumber=(previous?.sceneNumber??0)+Number(spotlight);
+ return {index,id,positive:pick(c.positive,random),negative:pick(c.negative,random),spotlight,
+ tip:spotlight&&sceneNumber%2===0?pick(c.tips,random):null,
+ sceneNumber,nextScene:spotlight?index+3+Math.floor(random()*3):due};
 }
+export function showSpotlight(cue,feedback,seenIndex){return !!cue?.spotlight&&typeof feedback==='boolean'&&seenIndex!==cue.index}
