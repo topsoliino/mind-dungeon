@@ -4,45 +4,52 @@ import {WORLD_DETAILS} from './learning/world-atmosphere.mjs'
 import {worldTheme} from './learning/worlds.mjs'
 export const scenes={
  behaviorists:{
+  brief:'Strom für Tempo oder Schutz. Leerer Akku? Speichern lädt ihn auf.',spark:'ϟ',
   prop:'lever',wing:'meter',sign:'ϟ',ink:'#142c59',light:'#55dffc',motion:'rotate(-28deg)',
   line:'Was passiert, wenn du den Hebel umlegst?',rule:'Eine Ladung bringt Tempo oder Schutz. Ist der Akku leer, wähle Notstrom für Schutz oder Speichern zum Aufladen.',
-  finale:'Hochspannung! Die Sicherung braucht jetzt zwei Ladungen.',win:'Die Spulen verstummen.',state:r=>'Strom '+r.reserve+' / 2',
+  finale:'Hochspannung! Schutz kostet jetzt zwei Ladungen.',win:'Die Spulen verstummen.',state:r=>'Strom '+r.reserve+' / 2',
   path:'M0 164V68H60V28H86V68H120V158H280V68H314V28H340V68H400V200H0',
   detail:'M0 96H74V34L52 22 80 6 M400 96H326V34L348 22 320 6 M24 122H95V85H136 M376 122H305V85H264 M54 40H93M54 50H93M307 40H346M307 50H346'},
  galen:{
+  brief:'Vier volle Gefäße bringen Tempo. Ausgleich heilt und schützt ab zwei.',spark:'◆',
   prop:'amphora',wing:'herbs',sign:'◈',ink:'#562946',light:'#ffc468',motion:'rotate(38deg)',
   line:'Vier Gefäße. Wann gießt du um?',rule:'Fülle vier Gefäße für die doppelte Ernte. Ausgleich heilt ab einem Gefäß und schützt ab zwei.',
-  finale:'Doppelter Zufluss! Jeder Treffer beim Füllen lädt zwei Gefäße.',win:'Vier Quellen sprudeln im Garten.',state:r=>'Gefäße '+r.reserve+' / 4',
+  finale:'Doppelter Zufluss! Füllen lädt zwei Gefäße.',win:'Vier Quellen sprudeln im Garten.',state:r=>'Gefäße '+r.reserve+' / 4',
   path:'M0 200V30L110 0H142V20H120V30H112V165H270V30H258V20H245V0H285L400 30V200H365V57H308V165H90V57H35V200Z',
   detail:'M0 47L130 9M270 9L400 47M20 53V164M27 53V164M99 35V156M105 35V156M295 35V156M301 35V156M373 53V164M380 53V164'},
  lewin:{
+  brief:'Mit dem Feld gehst du schneller, dagegen schützt es dich.',spark:'➜',
   prop:'magnet',wing:'arrows',sign:'↗',ink:'#123e40',light:'#bded79',motion:'translateX(-42%)',
   line:'Spürst du, wohin das Feld zieht?',rule:'Mit der Kraft gehst du zwei Schritte. Gegen die Kraft bist du bei Fehlern geschützt.',
-  finale:'Polsprung! Nach jeder Antwort dreht sich das Feld.',win:'Die Feldlinien geben den Pass frei.',state:r=>'Feld '+(r.phase===2&&r.index%2?'← links':'rechts →'),
+  finale:'Polsprung! Das Feld dreht sich nach jeder Antwort.',win:'Die Feldlinien geben den Pass frei.',state:r=>'Feld '+(r.phase===2&&r.index%2?'← links':'rechts →'),
   path:'M0 200V36L90 106 124 86 209 165 296 80 320 96 400 21V200',
   detail:'M0 88Q120 -40 200 95T400 88M0 104Q120 -24 200 111T400 104M0 120Q120 -8 200 127T400 120M0 136Q120 8 200 143T400 136'},
  herzberg:{
+  brief:'Licht macht den Antrieb schneller. Wartung lädt die Lampe.',spark:'✦',
   prop:'lamp',wing:'steps',sign:'✦',ink:'#503222',light:'#ffcf52',motion:'translateY(-28%) rotate(16deg)',
   line:'Wie lange hält dein Licht?',rule:'Der Antrieb nutzt Licht für doppelte Schritte. Wartung lädt nach. Bei leerer Lampe schützt der Antrieb.',
-  finale:'Gipfelaufstieg! Der Antrieb braucht jetzt zwei Lichter.',win:'Alle Terrassen leuchten.',state:r=>'Licht '+r.reserve+' / 3',
+  finale:'Gipfel! Der Antrieb braucht zwei Lichter.',win:'Alle Terrassen leuchten.',state:r=>'Licht '+r.reserve+' / 3',
   path:'M0 200V18H40V48H88V78H128V108H165V150H240V108H280V78H320V48H360V18H400V200',
   detail:'M0 28H32V58H80V88H120V118H160M240 118H288V88H328V58H368V28H400'},
  hippocampus:{
+  brief:'Freier Abruf bringt Tempo. Eine Perle schützt dich.',spark:'○',
   prop:'shell',wing:'coral',sign:'◎',ink:'#0b3050',light:'#41f2d8',motion:'translateY(-40%) scale(1.1)',
   line:'Welche Erinnerung taucht wieder auf?',rule:'Freier Abruf bringt zwei Schritte. Die Muschel verbraucht eine Perle für Schutz.',
-  finale:'Tiefsee! Freier Abruf bringt bei Fehlerkarten oder leerer Muschel eine Perle.',win:'Das Archiv taucht aus der Tiefe auf.',state:r=>'Perlen '+r.reserve+' / 2',
+  finale:'Freier Abruf bei Fehlerkarten oder leerer Muschel bringt eine Perle.',win:'Das Archiv taucht aus der Tiefe auf.',state:r=>'Perlen '+r.reserve+' / 2',
   path:'M0 200V67Q36 55 60 113T200 155Q340 155 350 84T400 50V200',
   detail:'M23 170Q0 130 23 90T23 4M54 168Q76 123 54 88T54 48M346 170Q320 123 346 88T346 48M377 170Q400 130 377 90T377 4'},
  roediger:{
+  brief:'Eine Karte schützt. Die andere bringt Tempo und übernimmt den Schutz.',spark:'❧',
   prop:'cards',wing:'chair',sign:'❧',ink:'#39244f',light:'#edafff',motion:'rotateY(155deg)',
   line:'Welche Karte hältst du bereit?',rule:'Die angezeigte Karte schützt. Die andere bringt zwei Schritte und wird bei Erfolg zum Schutz.',
-  finale:'Spiegelgarten! Nach einem Treffer schützt die jeweils andere Karte.',win:'Der Garten öffnet sich.',state:r=>'Schutz · '+(r.reserve?'Nähe':'Ruhe'),
+  finale:'Spiegelwechsel! Nach Treffern schützt die andere Karte.',win:'Der Garten öffnet sich.',state:r=>'Schutz · '+(r.reserve?'Nähe':'Ruhe'),
   path:'M0 200V0H130Q15 70 150 180H250Q385 70 270 0H400V200',
   detail:'M18 180Q90 50 0 15M48 120Q99 65 80 23M382 180Q310 50 400 15M352 120Q301 65 320 23'},
  piaget:{
+  brief:'Gleiche Formen verdoppeln den Anbau. Umbauen schützt dich.',spark:'▲',
   prop:'blocks',wing:'ramp',sign:'◇',ink:'#59273e',light:'#ffa575',motion:'rotate(90deg) translateX(-10%)',
   line:'Und wenn der nächste Stein nicht passt?',rule:'Gleiche Formen verdoppeln den Anbau. Umbauen wechselt deinen Stein und schützt dich.',
-  finale:'Formwechsel! Nach jedem Treffer wechselt das Ziel.',win:'Die Brücke zur letzten Insel steht.',state:r=>'Stein '+(r.reserve?'▲':'■')+' · Ziel '+(r.phase===2&&r.correct%2?'▲':'■'),
+  finale:'Nach jedem Treffer wechselt die Zielform.',win:'Die Brücke zur letzten Insel steht.',state:r=>'Stein '+(r.reserve?'▲':'■')+' · Ziel '+(r.phase===2&&r.correct%2?'▲':'■'),
   path:'M0 200V52L45 5 90 52V95H134V152H260V110H310V70H333V25H390V70H400V200',
   detail:'M0 52H90M45 52V95H90M0 95H45V144H0M310 70H400M350 70V110H310M350 110H400'}
 }
@@ -60,6 +67,7 @@ export function arena({el,root,run:r,mode}){
  const a=scenes[r.theme],final=r.phase===2
  const box=el('div',null,'arena '+mode+(final?' climax':''))
  box.setAttribute('aria-hidden','true')
+ box.dataset.scene=r.theme
  for(const k of ['ink','light','motion'])box.style.setProperty('--'+k,a[k])
  const bg=el('div',null,'horizon')
  // Only static, local artwork goes into this SVG.
@@ -78,6 +86,13 @@ export function arena({el,root,run:r,mode}){
  cast.innerHTML=`<svg viewBox="0 0 160 160" width="100%" height="100%"><g fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">${poses[r.theme]}</g></svg>`
  cast.prepend(img('bosses/'+r.theme,'portrait'))
  box.append(bg,prop(a.wing,'wing'),cast,prop(mode==='won'?WORLD_DETAILS[r.theme].prop:a.prop,'relic'))
+ const fx=el('div',null,'arena-fx')
+ for(let i=0;i<6;i++){
+  const spark=el('span',a.spark)
+  spark.style.setProperty('--angle',i*60+'deg')
+  fx.append(spark)
+ }
+ box.insertBefore(fx,cast)
  const count={galen:4,behaviorists:2,herzberg:3,hippocampus:2}[r.theme]
  if(count){
   const lamps=el('div',null,'lamps')
@@ -93,10 +108,10 @@ export function curtain(ctx,go,pause,replay){
  title.tabIndex=-1
  card.append(el('strong','WELT '+(r.worldIndex+1)+' · '+t.world,'act'),title,
   arena({...ctx,mode:start?'opening':r.status}),el('h2',start?'„'+a.line+'“':won?(replay?'Bereits gesammelt · ':'Erhalten · ')+WORLD_DETAILS[r.theme].artifact:r.title))
- if(start)card.append(el('p',a.rule),el('p','Ziel · '+r.target+' Schritte. Bei drei verlorenen Herzen oder sechs Fehlern endet der Versuch. Fehlerkarten holst du nach.','muted'))
+ if(start)card.append(el('p',a.brief),el('p',r.target+' Schritte · 3 Herzen · Ende bei 6 Fehlern','muted'))
  else card.append(el('p',r.correct+' von '+r.index+' richtig · '+r.missedKeys.length+(r.missedKeys.length===1?' Fehlerkarte':' Fehlerkarten')),
   el('p',won?(replay?'Wiederholung abgeschlossen.':r.worldIndex===6?'Alle sieben Welten geschafft!':'Welt '+(r.worldIndex+2)+' freigeschaltet!'):
-   (r.playerHp?'Sechs Fehler. ':'Keine Herzen mehr. ')+'Schau dir die Lösungen der Fehlerkarten an und versuche dieselbe Etappe erneut. Dein Lernfortschritt bleibt erhalten.'))
+   (r.playerHp?'Sechs Fehler. ':'Keine Herzen mehr. ')+'Prüfe deine Fehlerkarten und starte erneut. Dein Fortschritt bleibt.'))
  card.append(button(start?'Direkt zur Frage':won?'Zum Lernpfad':'Zur Etappe',go,'primary'))
  if(start){
   card.classList.add('entrance')
@@ -129,14 +144,15 @@ export function challenge(ctx,s){
    status.textContent='Vorschau · '+result+' · '+a.state(preview)+(preview.status==='lost'?' · Versuch endet':'')
   }else{
    const next=advanceRun(r,true,s.move)
-   const change=' → '+next.reserve
+   const change=next.reserve===r.reserve?'':' → '+next.reserve
    const aim=r.points===r.target?'Nachholen':r.phase===2?'Finale':'Auftakt'
    status.textContent=(aim==='Auftakt'?'':aim+' · ')+state+(change&&['galen','herzberg','hippocampus','behaviorists'].includes(r.theme)?change:'')+' · ♥ '+r.playerHp+' · ✕ '+r.wrong+'/6'
    status.setAttribute('aria-label',aim+', '+state+', '+r.playerHp+' Herzen, '+r.wrong+' von sechs Fehlern')
   }
  }
  redraw()
- wrap.append(arena({...ctx,run:preview,mode:feedback?(ok?'success':'miss'):s.phaseIntro?'reveal':'turn'}),status)
+ const board=arena({...ctx,run:preview,mode:feedback?(ok?'success':options[s.move].guard?'blocked':'miss'):s.phaseIntro?'reveal':'turn'})
+ wrap.append(board,status)
  if(!feedback&&ok===null){
   const help=button('?',()=>{
    const dialog=el('dialog',null,'arena-help')
@@ -154,15 +170,22 @@ export function challenge(ctx,s){
   },'arena-info')
   help.setAttribute('aria-label','Spielzüge erklären')
   wrap.append(help)
-  if(r.wrong===5)wrap.append(el('strong','Auch mit Schutz beendet der nächste Fehler den Versuch.','break-line'))
+  if(r.wrong===5)wrap.append(el('strong','Letzte Chance – auch mit Schutz.','break-line'))
   if(s.phaseIntro)wrap.append(el('strong',a.finale,'break-line'))
-  if(isRecall(r))wrap.append(el('strong','↻ Fehlerkarte · noch einmal abrufen','break-line'))
+  if(isRecall(r))wrap.append(el('strong','↻ Fehlerkarte','break-line'))
   const row=el('div',null,'tactics')
   const buttons=options.map((m,i)=>{
    const b=button(m.name,()=>{
+    if(i===s.move)return
+    board.dataset.action=options[i].guard?'protect':'advance'
     s.move=i
     buttons.forEach((v,j)=>v.setAttribute('aria-pressed',String(i===j)))
     redraw()
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     const prop=board.querySelector('.relic')
+     prop.getAnimations().forEach(animation=>animation.cancel())
+     prop.animate([{transform:'none'},{transform:a.motion},{transform:'none'}],{duration:270,easing:'ease-out'})
+    }
    })
    b.setAttribute('aria-pressed',String(i===s.move))
    b.append(el('small','✓ '+(m.gain?'+'+m.gain:'Abruf')+(m.heal?' +♥':'')+' · ✕ '+(m.guard?'Schutz':'−1 ♥')))

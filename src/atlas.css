@@ -156,3 +156,21 @@ body:has(.atlas-menu:modal){overflow:hidden}
  .atlas .motion-enabled .cloud-drift.in-view{animation-play-state:running}
  @keyframes cloud-wind{from{transform:translateX(0)}to{transform:translateX(var(--wind))}}
 }
+/* Each night palette keeps its own hue. Scenery stays in path coordinates. */
+:root[data-theme=dark] .atlas[data-world]{
+ --sky:color-mix(in srgb,var(--world-accent) 48%,#101728);
+ --floor:color-mix(in srgb,var(--world-depth) 42%,#0d1320)
+}
+:root[data-theme=dark] .atlas .cloud-bank{opacity:.8}
+:root[data-theme=dark] .atlas .cloud-drift svg{opacity:.42}
+.atlas .depth-far{opacity:.085}
+.atlas[data-world=hippocampus] .map-depth{background:repeating-linear-gradient(117deg,#ffffff22 0 24px,transparent 28px 75px,#ffffff14 80px 105px,transparent 110px 180px),linear-gradient(90deg,var(--sky),var(--floor),var(--sky))}
+@media(prefers-reduced-motion:no-preference){
+ .atlas[data-world=hippocampus] .motion-enabled .cloud-drift svg{animation:reef-rise 7s ease-in-out infinite alternate paused}
+ .atlas:is([data-world=galen],[data-world=roediger],[data-world=piaget]) .motion-enabled .cloud-drift svg{animation:petal-turn 9s ease-in-out infinite alternate paused}
+ .atlas[data-world=herzberg] .motion-enabled .cloud-drift svg{animation:glint 4s ease-in-out infinite alternate paused}
+ .atlas[data-world] .motion-enabled .cloud-drift.in-view svg{animation-play-state:running}
+ @keyframes reef-rise{to{transform:translateY(-28px)}}
+ @keyframes petal-turn{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}
+ @keyframes glint{from{opacity:.3}to{opacity:.9;transform:scale(1.09)}}
+}

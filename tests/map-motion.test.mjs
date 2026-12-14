@@ -37,3 +37,14 @@ test('native scroll needs no JS tracking, motion follows visibility and user pre
  assert.equal(events.size,0);
  assert.equal(disconnected,true);
 });
+
+import {BOSS_ORDER} from '../src/learning/worlds.mjs'
+import {scenes} from '../src/arena.mjs'
+test('K17–19: concise rules, distinct gestures and silhouettes without hue',()=>{
+ const themes=BOSS_ORDER.map(({id})=>scenes[id])
+ for(const field of ['prop','motion','spark','line'])assert.equal(new Set(themes.map(t=>t[field])).size,7)
+ for(const theme of themes)assert.ok(theme.brief.split(/\s+/).length<=16)
+ const paths=BOSS_ORDER.map(({id})=>decodeURIComponent(skyPlan(id,1200).tile).match(/<g color=.*?<g transform="translate\(0 0\)">(.*?)<\/g>/)?.[1])
+ assert.ok(paths.every(Boolean))
+ assert.equal(new Set(paths.map(p=>p.replace(/#[\da-f]+/ig,'#000'))).size,7)
+})

@@ -68,3 +68,50 @@
 .arena-help p{margin:5px 0}
 .arena-help h3,.arena-help button{margin-top:16px}
 .intent{text-wrap:balance}
+.challenge{margin-bottom:12px}
+.arena-fx{position:absolute;inset:0;pointer-events:none}
+.arena-fx span{position:absolute;left:50%;top:50%;color:white;text-shadow:0 0 6px var(--light);opacity:0;font:900 24px/1 system-ui}
+.arena[data-scene=galen]{--flight:translateY(-56px) rotate(45deg)}
+.arena[data-scene=lewin]{--flight:translateX(85px)}
+.arena[data-scene=herzberg]{--flight:translateY(-52px) scale(1.8)}
+.arena[data-scene=hippocampus]{--flight:translate(16px,-58px) scale(1.6)}
+.arena[data-scene=roediger]{--flight:translateY(-40px) rotate(140deg)}
+.arena[data-scene=piaget]{--flight:translate(40px,-40px) rotate(180deg)}
+.arena[data-scene=behaviorists]{--flight:skewX(-20deg) scale(1.65)}
+.arena.blocked:after,.arena[data-action=protect]:after{
+ content:'';position:absolute;inset:0;border:4px solid #70ffdf;border-radius:inherit;box-shadow:inset 0 0 16px #47fff4aa;pointer-events:none
+}
+.arena.miss:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 18px #f55c61}
+.tactics button:active{scale:.97}
+@media(prefers-reduced-motion:no-preference){
+ .tactics button{transition:scale .14s}
+ .tactics button[aria-pressed=true]{animation:arm .2s ease-out}
+ .arena:is(.reveal,.won) .wing{animation:arrive .4s ease-out}
+ .arena:is(.opening,.reveal,.won,.success) .arena-fx span{animation:scatter .34s ease-out both}
+ .arena:is(.opening,.won) .arena-fx span{animation-duration:.65s}
+ .arena:is(.miss,.lost) .arena-fx span{animation:collapse .29s ease-in both}
+ .arena.blocked .relic{animation:activate .3s ease-out}
+ .arena.blocked:after,.arena[data-action=protect]:after{animation:ward .31s ease-out}
+ .arena.turn .wing,.arena.opening .wing{animation:ready 1.8s ease-in-out 2}
+ .arena .lamps .lit{animation:ignite .32s ease-out}
+ .arena .lamps i:nth-child(even){animation-delay:.06s}
+ .challenge .break-line,.challenge .intent{animation:dispatch .18s ease-out}
+ .curtain .act,.curtain h2{animation:dispatch .25s ease-out}
+ .arena-help[open]{animation:dispatch .16s ease-out}
+ @keyframes ready{50%{translate:0 -6%;rotate:4deg}}
+ @keyframes arrive{from{translate:-24px 12px;opacity:.1}}
+ @keyframes arm{50%{scale:1.025}}
+ @keyframes ward{from{opacity:0;transform:scale(.7)}55%{opacity:1;transform:scale(.98)}}
+ @keyframes ignite{from{transform:scale(.4);opacity:.2}70%{transform:scale(1.32)}}
+ @keyframes dispatch{from{opacity:.35;transform:translateY(4px)}}
+ @keyframes scatter{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(26px) scale(.25)}
+  30%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translateX(90px) var(--flight)}
+ }
+ @keyframes collapse{
+  0%{opacity:0;transform:rotate(var(--angle)) translateX(115px)}
+  35%{opacity:.9}
+  100%{opacity:0;transform:rotate(var(--angle)) translateX(36px) scale(.5)}
+ }
+}

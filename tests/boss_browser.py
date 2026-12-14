@@ -96,6 +96,10 @@ try:
             check()
             matrix()
             snap('open')
+            if i%2:
+                assert not page.locator('.arena').evaluate('(e)=>e.getAnimations({subtree:true}).length')
+            else:
+                assert page.locator('.arena').evaluate('(e)=>e.getAnimations({subtree:true}).length')
             page.locator('.curtain .primary').tap()
             matrix()
             snap('turn')
@@ -115,6 +119,8 @@ try:
                     snap('phase')
                 page.locator('.tactics button').nth(turn%2).tap()
                 answer(turn!=1)
+                if turn==1:
+                    assert page.locator('.arena.blocked,.arena.miss').count()==1
                 if turn<2:matrix()
                 if turn<2:snap(['hit','miss'][turn])
                 if i==0 and turn==0:

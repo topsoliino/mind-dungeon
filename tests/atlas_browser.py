@@ -63,7 +63,13 @@ try:
             for i in range(7):
                 open_path(i)
                 check()
-                if os.getenv("ATLAS_SHOTS"): page.screenshot(path=f'/tmp/world{i}-{w}.png')
+                if os.getenv("ATLAS_SHOTS"):
+                    page.screenshot(path=f'/tmp/world{i}-{w}.png')
+                    page.evaluate("document.documentElement.dataset.theme='dark'")
+                    check()
+                    page.wait_for_timeout(180)
+                    page.screenshot(path=f'/tmp/night{i}-{w}.png')
+                    page.evaluate("document.documentElement.dataset.theme='light'")
             # Scroll in both directions. Clouds may drift sideways but must stay
             # vertically anchored to the path, including after scrolling stops.
             page.mouse.move(w//2,h//2)
