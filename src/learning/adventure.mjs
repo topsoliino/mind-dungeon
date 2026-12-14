@@ -1,3 +1,4 @@
+import {encounter,resolve} from './encounters.mjs';
 import {reviewCard} from './schedule.mjs';
 import {BOSS_ORDER,worldOrder} from './worlds.mjs';
 const fingerprint=keys=>{let h=2166136261;for(const c of JSON.stringify([...keys].sort()))h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0).toString(36)};
@@ -29,7 +30,7 @@ export function startAdventure(progress,stage,stages,now=Date.now(),random=Math.
  const active={id,stageId:stage.id,packId:stage.packId,kind:stage.kind,title:stage.title,art:stage.art??null,theme:stage.theme??null,worldIndex:stage.worldIndex??0,chapter:stage.chapter,keys:keys.slice(0,rules.limit),index:0,correct:0,wrong:0,target:rules.target,bossMax:rules.bossMax,playerMax:rules.playerMax,bossHp:rules.bossMax,playerHp:rules.playerMax,status:'running',startedAt:now,...(plan?{keys:plan.keys,phase:plan.phase,phaseSizes:plan.phaseSizes,phaseEnd:plan.phaseEnd,missedKeys:plan.missedKeys,recallKeys:plan.recallKeys,battleVersion:plan.battleVersion}:{})};
  return {...progress,adventure:{...progress.adventure,active}};
 }
-export function advanceRun(run,correct){if(run?.status!=='running'||run.index>=run.keys.length||typeof correct!=='boolean')throw Error('Dieser Abschnitt ist bereits beendet.');const next={...run,index:run.index+1,correct:run.correct+Number(correct),wrong:run.wrong+Number(!correct)};if(run.kind==='boss'&&run.battleVersion===2){return advancePhasedBoss(run,next,correct)}if(run.kind==='boss'){next.bossHp=Math.max(0,run.bossHp-Number(correct));next.playerHp=Math.max(0,run.playerHp-Number(!correct));if(!next.bossHp)next.status='won';else if(!next.playerHp||next.index>=next.keys.length)next.status='lost'}else if(next.index>=next.keys.length)next.status=next.correct>=next.target?'won':'lost';return next}
+export function advanceRun(run,correct,choice=0){if(run?.status!=='running'||run.index>=run.keys.length||typeof correct!=='boolean')throw Error('Dieser Abschnitt ist bereits beendet.');const next={...run,index:run.index+1,correct:run.correct+Number(correct),wrong:run.wrong+Number(!correct)};if(run.battleVersion===3)return resolve(run,next,correct,choice);if(run.kind==='boss'&&run.battleVersion===2){return advancePhasedBoss(run,next,correct)}if(run.kind==='boss'){next.bossHp=Math.max(0,run.bossHp-Number(correct));next.playerHp=Math.max(0,run.playerHp-Number(!correct));if(!next.bossHp)next.status='won';else if(!next.playerHp||next.index>=next.keys.length)next.status='lost'}else if(next.index>=next.keys.length)next.status=next.correct>=next.target?'won':'lost';return next}
 function advancePhasedBoss(run,next,correct){
  const key=run.keys[run.index];next.keys=[...run.keys];next.phaseSizes=[...run.phaseSizes];next.missedKeys=[...run.missedKeys];next.recallKeys=[...run.recallKeys];
  if(!correct){next.playerHp=Math.max(0,run.playerHp-bossDamage(run));if(!next.missedKeys.includes(key))next.missedKeys.push(key);if(!next.playerHp){next.status='lost';return next}
@@ -42,9 +43,9 @@ function advancePhasedBoss(run,next,correct){
  if(next.phase===3){next.recallKeys=[...new Set([...next.recallKeys,...next.missedKeys])];const final=next.keys.slice(next.index);const extra=next.recallKeys.filter(k=>!final.includes(k));next.keys.push(...extra);next.phaseSizes[2]+=extra.length;next.target+=extra.length}
  next.bossMax=next.phaseSizes[next.phase-1];next.bossHp=next.bossMax;next.phaseEnd=next.index+next.bossMax;return next
 }
-export function commitAdventureAnswer(progress,runId,key,correct,rating,now=Date.now()){
- const run=progress.adventure?.active;if(run?.id!==runId||run.status!=='running'||run.keys[run.index]!==key)throw Error('Abenteuer wurde bereits geändert. Öffne den Lernpfad erneut.');
- const next=advanceRun(run,correct),p=reviewCard(progress,key,correct,rating,now),adventure={...p.adventure,active:next};
+export function commitAdventureAnswer(progress,runId,key,correct,rating,now=Date.now(),choice=0,index){
+ const run=progress.adventure?.active;if((index!==undefined&&run?.index!==index)||run?.id!==runId||run.status!=='running'||run.keys[run.index]!==key)throw Error('Abenteuer wurde bereits geändert. Öffne den Lernpfad erneut.');
+ const next=advanceRun(run,correct,choice),p=reviewCard(progress,key,correct,rating,now),adventure={...p.adventure,active:next};
  if(next.status!=='running'){next.finishedAt=now;adventure.lastResult={stageId:run.stageId,title:run.title,kind:run.kind,status:next.status,correct:next.correct,answered:next.index,at:now};if(next.status==='won'){const prev=adventure.completed?.[run.stageId];adventure.completed={...adventure.completed,[run.stageId]:{at:now,bestCorrect:Math.max(prev?.bestCorrect??0,next.correct),wins:(prev?.wins??0)+1}}}}
  return {...p,adventure};
 }
@@ -55,7 +56,9 @@ export function resumeCards(run,cards){if(!run||!Array.isArray(run.keys))return 
 export function startWorldAdventure(progress,stageId,packs,cards,now=Date.now(),random=Math.random,id=String(now)+'-'+Math.random()){
  const worlds=buildWorlds(packs,cards,progress),world=worlds.find(w=>w.stages.some(s=>s.id===stageId));if(!world?.unlocked)throw Error('Besiege zuerst den Boss der vorherigen Welt.');
  const order=worldOrder(packs,progress),p={...progress,adventure:{...progress.adventure,packOrder:order}};
- return startAdventure(p,world.stages.find(s=>s.id===stageId),world.stages,now,random,id)
+ const result=startAdventure(p,world.stages.find(s=>s.id===stageId),world.stages,now,random,id)
+ if(result.adventure.active.kind==="boss")result.adventure.active=encounter(result.adventure.active)
+ return result
 }
 
 // The current world can change packs, but earlier boss victories cannot be bypassed.

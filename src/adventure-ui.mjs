@@ -1,5 +1,6 @@
+import {scenes} from './arena.mjs';
 import {vista,pattern} from './atlas.mjs';
-import {buildWorlds,pathStatus,battleRules,worldPackOptions,BOSS_PHASES,bossDamage} from './learning/adventure.mjs';
+import {buildWorlds,pathStatus,worldPackOptions,BOSS_PHASES,bossDamage} from './learning/adventure.mjs';
 import {BOSS_ORDER,worldTheme,pathX} from './learning/worlds.mjs';
 import {icon,iconButton} from './icons.mjs';
 import {folderPath} from './learning/organizer.mjs';
@@ -24,7 +25,7 @@ export function adventureMap({app,el,button,title,root,packs,cards,progress,sele
  const menu=el('dialog',null,'atlas-menu');menu.setAttribute('aria-label','Welten und Fragenpakete');
  const close=iconButton(button('',()=>menu.close()),'close','Schließen',{only:true});
  menu.append(close,el('h2','Deine Welten'));
- if(current?.status==='running'){const box=el('section',null,'panel hero');box.append(el('h2','Abenteuer fortsetzen'),el('p',current.title+' · '+(current.battleVersion===2?'Phase '+current.phase+'/3 · '+current.playerHp+' LP':current.index+' / '+current.keys.length+' Fragen beantwortet')),button('Fortsetzen',resume,'primary'),button('Versuch beenden',abandon,'block'));menu.append(box)}
+ if(current?.status==='running'){const box=el('section',null,'panel hero');box.append(el('h2','Abenteuer fortsetzen'),el('p',current.title+' · '+(current.battleVersion===3?current.points+' / '+current.target+' Schritte · '+current.playerHp+' Herzen':current.battleVersion===2?'Phase '+current.phase+'/3 · '+current.playerHp+' LP':current.index+' / '+current.keys.length+' Fragen beantwortet')),button('Fortsetzen',resume,'primary'),button('Versuch beenden',abandon,'block'));menu.append(box)}
  const selector=el('div',null,'world-selector');selector.setAttribute('role','group');selector.setAttribute('aria-label','Weltenübersicht');for(const w of worlds){const b=button('',()=>setSelected(String(w.index)),'world-chip');palette(b,w.theme);b.setAttribute('aria-pressed',String(w.index===world.index));b.setAttribute('aria-label','Welt '+(w.index+1)+': '+w.theme.title+(w.complete?', abgeschlossen':w.unlocked?', verfügbar':', gesperrt'));b.append(bossArt(el,root,w.theme.id),el('span',(w.index+1)+' · '+w.theme.world),icon(w.complete?'check':w.unlocked?'cards':'lock'));selector.append(b)}menu.append(el('p',finished+' / 7 Bosse besiegt','world-total'),selector);
 
  menu.append(el('h3',theme.world),el('p',world.pack?.title??'Noch kein Fragenpaket zugewiesen'));
@@ -83,7 +84,7 @@ node.setAttribute('aria-label',s.title+' · '+(s.complete?'Wiederholen':s.unlock
   label.append(button(action,node.onclick,'atlas-start'));
  }
  label.append(el('strong',s.title));label.title=[s.chapter,s.title].filter(Boolean).join(' · ');
- if(s.kind==='boss'){row.classList.add('is-boss');const rules=battleRules(s.keys.length);label.append(el('small','3 Phasen · '+rules.target+' Treffer · '+rules.playerMax+' LP'))}
+ if(s.kind==='boss'){row.classList.add('is-boss');const a=scenes[theme.id];label.querySelector('strong').append(el('span',' · '+a.sign+' '+['Strom speichern','Gefäße füllen','Feld umlenken','Licht tanken','Perlen nutzen','Schutz wechseln','Steine drehen'][world.index]))}
  row.append(node,label);path.append(row)}
  pawlowOnMap({el,root,path,stages,travel,celebrate,run:atStation});map.append(path);const footer=el('div',null,'world-footer');footer.append(el('strong',world.complete?'Welt abgeschlossen!':theme.title),el('p',world.complete?(world.index===6?'Alle sieben Bosse besiegt.':'Die nächste Welt ist freigeschaltet.'):'Schließe alle Checkpoints ab und besiege den Boss.'));if(world.complete){footer.append(el('p','Erinnerungsstück: '+WORLD_DETAILS[theme.id].artifact,'world-reward'));if(canRevealNext(worlds,world.index))footer.append(button('Nächste Welt entdecken',()=>revealNext(worlds,world.index),'primary'))}map.append(footer);if(!world.unlocked)window.scrollTo(0,0);return mountMapMotion(path);
 }
