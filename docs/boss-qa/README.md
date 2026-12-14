@@ -1,5 +1,22 @@
 # Mobile Bosskämpfe · Prüfstand vom 14.12.2026
 
+## Ergänzung zu K16–K19 · 14.12.2026
+
+[Stand ffa3296](https://github.com/topsoliino/mind-dungeon/commit/ffa32961dfb4346ed3711970c9d65b57cda3235d) · [Sieben Pfade bei Tag und Nacht](worlds.webp) · [Alle sieben Auftritte, Zugwahl und Treffer im mobilen Browser](arenas.mp4)
+
+Chromium 158, 153 Node-Tests bestanden. Der Atlas-Test prüfte alle sieben Welten bei 320, 375, 390 und 430 px mit beiden Farbschemata. Der Bosslauf führte erneut durch alle sieben Siege und Niederlagen. Für die zusätzliche Aufnahme lief jede Welt mit Bewegung bei 390 × 844. Die Testseite lädt zwischen Welten neu, um den nächsten freigeschalteten Spielstand einzusetzen.
+
+| Kriterium | Befund für alle sieben Welten |
+|---|---|
+| K16 · Bewegung | Auftritt im Browser mit und ohne Bewegung stichprobenweise automatisch geprüft. Unterschiedliche Reaktionen für Schutz und Schaden. Gelb bis die vollständige Bewegungsfolge je Boss mit beiden Einstellungen gesichtet ist. |
+| K17 · Klarheit | Grün. Kurze Regeln, Zugfolgen an den Tasten, vollständige Hilfe auf Abruf. Keine wiederholten Pakettitel. |
+| K18 · Charakter | Eigene Requisiten, Dialoge und Effekte. Gelb bis Angriff, Schutz und Finale aller sieben in direkten Vergleichen ohne Statustext geprüft sind. |
+| K19 · Kulisse | Grün im lokalen Browsertest. Sieben Silhouetten, sieben Nachtpaletten, positionsstabile Pfade und pausierende Hintergrundbewegung außerhalb des Sichtfelds. |
+
+Die ausstehenden Geräte- und Personentests aus dem vorherigen Durchlauf bleiben offen.
+
+## Vorheriger Durchlauf K01–K15
+
 **Keine Freigabe.** Getesteter Code [c847dba](https://github.com/topsoliino/mind-dungeon/commit/c847dba8a2f1c1589744a3c541e9fb7921552e46) auf Basis 4045165. [Qualitätsstandard](../BOSS_DESIGN_STANDARD.md) · [Konzepte](../BOSS_ARENAS.md) · [Bisheriger Kampf und neuer Einstieg](comparison.webp) · [Browseraufnahme Labor](lab.mp4).
 
 ## Ablauf und Ergebnisse
