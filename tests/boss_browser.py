@@ -75,6 +75,8 @@ try:
                     if ok:
                         for item in page.locator('.rubric-panel label.choice').all():item.tap()
                     page.locator('.quiz-footer .primary').tap()
+            if page.locator('.companion-spotlight').count():
+                page.locator('.spotlight-continue').tap()
             page.locator('.rating.red').wait_for()
             assert page.locator('.rating.green').is_enabled()==ok,q['id']
             check()
@@ -158,6 +160,13 @@ try:
             print(i,seen,flush=True)
         assert len(seen)==5
         # Both encounter types can be abandoned, including directly from the boss entrance.
+        page.evaluate('localStorage.clear()')
+        open_path(0,-1)
+        page.locator('.atlas-start').tap()
+        page.get_by_role('button',name='Bosskampf verlassen',exact=True).tap()
+        page.get_by_role('button',name='Bosskampf abbrechen',exact=True).tap()
+        page.locator('.atlas-start').wait_for()
+        assert page.evaluate('JSON.parse(localStorage.saved).progress.adventure.active') is None
         for done,name in [(0,'Abschnitt'),(-1,'Bosskampf')]:
             page.evaluate('localStorage.clear()')
             open_path(0,done)
