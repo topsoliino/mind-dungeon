@@ -133,6 +133,7 @@ try:
                 if i==0 and turn==2:
                     prompt=page.locator('.quiz-question').inner_text()
                     page.locator('.quiz-toolbar button').first.tap()
+                    page.get_by_role('button',name='Pausieren',exact=True).tap()
                     open_path(i,-1)
                     page.locator('.atlas-start').tap()
                     assert page.locator('.quiz-question').inner_text()==prompt
@@ -156,6 +157,38 @@ try:
             assert 'Erneut' in page.locator('.atlas-start').inner_text()
             print(i,seen,flush=True)
         assert len(seen)==5
+        # Both encounter types can be abandoned, including directly from the boss entrance.
+        for done,name in [(0,'Abschnitt'),(-1,'Bosskampf')]:
+            page.evaluate('localStorage.clear()')
+            open_path(0,done)
+            page.locator('.atlas-start').tap()
+            if done==-1:
+                page.get_by_role('button',name='Bosskampf verlassen',exact=True).tap()
+                page.get_by_role('button',name='Weiterspielen',exact=True).tap()
+                page.locator('.curtain .primary').tap()
+            answer(True)
+            page.locator('.rating.yellow').tap()
+            before=page.evaluate('JSON.parse(localStorage.saved).progress')
+            assert before['adventure']['active']['index']==1
+            page.get_by_role('button',name=name+' verlassen',exact=True).tap()
+            page.get_by_role('button',name='Weiterspielen',exact=True).tap()
+            assert page.locator('.quiz-question').is_visible()
+            # Failed save must not abandon the run or discard its UI state.
+            page.get_by_role('button',name=name+' verlassen',exact=True).tap()
+            page.evaluate('localStorage.fail=1')
+            page.get_by_role('button',name=name+' abbrechen',exact=True).tap()
+            page.get_by_text('Offline',exact=True).wait_for()
+            assert page.locator('.quiz-question').is_visible()
+            page.get_by_role('button',name=name+' verlassen',exact=True).tap()
+            page.get_by_role('button',name=name+' abbrechen',exact=True).tap()
+            page.locator('.atlas-start').wait_for()
+            after=page.evaluate('JSON.parse(localStorage.saved).progress')
+            assert after['adventure']['active'] is None
+            assert after['adventure'].get('completed')==before['adventure'].get('completed')
+            assert {k:v for k,v in after.items() if k!='adventure'}=={k:v for k,v in before.items() if k!='adventure'}
+            page.locator('.atlas-start').tap()
+            if done==-1:page.locator('.curtain .primary').tap()
+            assert page.evaluate('JSON.parse(localStorage.saved).progress.adventure.active.index')==0
         page.close()
         browser.close()
         assert not errors,errors
