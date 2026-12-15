@@ -118,7 +118,7 @@ export function curtain(ctx,go,pause,replay){
   const head=el('div',null,'entrance-head')
   head.append(card.firstChild,button('Weiter ›',go,'skip-arena'))
   card.prepend(head)
-  card.append(button('Pausieren',pause,'block'))
+  card.append(button('Bosskampf verlassen',pause,'block'))
  }else if(r.missedKeys.length){
   const review=el('details',null,'arena-review')
   review.append(el('summary','Fehlerkarten durchgehen'))
